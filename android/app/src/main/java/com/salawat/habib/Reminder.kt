@@ -13,11 +13,21 @@ import android.os.Build
 import java.util.Calendar
 
 object Reminder {
-    /** في أندرويد 8+ الصوت جزء من القناة ولا يتغير بعد إنشائها، فلكل صوت قناته */
-    private fun channelFor(sound: String) = "reminder_$sound"
-
+    // في أندرويد 8+ الصوت جزء من القناة ولا يتغير بعد إنشائها، فلكل صوت قناته (انظر channel)
     const val ACTION_REMIND = "com.salawat.habib.REMIND"
     const val ACTION_MIDNIGHT = "com.salawat.habib.MIDNIGHT"
+    const val ACTION_NUDGE = "com.salawat.habib.NUDGE"
+    const val ACTION_ADD = "com.salawat.habib.ADD"
+    const val NUDGE_ID = 2
+
+    private val NUDGE_LINES = listOf(
+        "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ",
+        "صلِّ على الحبيب ﷺ — صلاةٌ واحدة يصلّي الله عليك بها عشرًا",
+        "«أكثِروا عليَّ من الصلاة» — هل صلّيت عليه ﷺ الآن؟",
+        "دقيقة للحبيب ﷺ: عشر صلوات وأنت مكانك",
+        "«صلّوا عليَّ فإن صلاتكم تبلغني حيث كنتم»",
+        "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ"
+    )
 
     private val HADITH = listOf(
         "«مَن صلّى عليَّ صلاةً واحدة، صلّى الله عليه بها عشرًا» رواه مسلم",
@@ -55,47 +65,91 @@ object Reminder {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 5); set(Calendar.MILLISECOND, 0)
         }
         am.setAndAllowWhileIdle(AlarmManager.RTC, mid.timeInMillis, pi(c, ACTION_MIDNIGHT, 11))
+        scheduleNudge(c)
     }
 
-    fun notify(c: Context) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    /** التذكير المتكرر: الموعد القادم على رأس كل فترة، داخل الساعات التي اختارها فقط */
+    fun scheduleNudge(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val p = pi(c, ACTION_NUDGE, 12)
+        if (!Store.nudgeOn(c)) { am.cancel(p); return }
+        val every = Store.nudgeEvery(c); val from = Store.nudgeFrom(c); val to = Store.nudgeTo(c)
+        val now = Calendar.getInstance()
+        val t = (now.clone() as Calendar).apply { set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+        for (i in 0 until 3 * 24 * 60 / 5) { // نبحث خطوة خطوة (5 دقائق) عن أقرب موعد مناسب
+            t.add(Calendar.MINUTE, 5 - t.get(Calendar.MINUTE) % 5)
+            val m = t.get(Calendar.HOUR_OF_DAY) * 60 + t.get(Calendar.MINUTE)
+            val inside = if (from <= to) m in from..to else (m >= from || m <= to)
+            val start = if (from <= to || m >= from) m - from else m + 24 * 60 - from
+            if (inside && start % every == 0 && t.timeInMillis > now.timeInMillis + 30_000) { at(am, t.timeInMillis, p); return }
+        }
+    }
+
+    private fun channel(c: Context, nm: NotificationManager, kind: String, label: String): String {
         val sound = Store.sound(c).let { if (Sounds.has(c, it)) it else "default" }
-        val channel = channelFor(sound)
+        val id = "${kind}_$sound"
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.deleteNotificationChannel("daily") // قناة الإصدارات السابقة
             val names = mapOf("voice" to "بصوت الصلاة على النبي ﷺ", "chime" to "بنغمة هادئة", "default" to "بصوت الجهاز", "silent" to "بلا صوت")
-            nm.createNotificationChannel(NotificationChannel(channel, "التذكير اليومي (${names[sound]})",
+            nm.createNotificationChannel(NotificationChannel(id, "$label (${names[sound]})",
                 if (sound == "silent") NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT).apply {
                 setSound(Sounds.uri(c, sound), Sounds.attrs)
             })
         }
+        return id
+    }
 
+    private fun builder(c: Context, ch: String): android.app.Notification.Builder {
+        @Suppress("DEPRECATION")
+        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, ch)
+                else android.app.Notification.Builder(c).apply { setSound(Sounds.uri(c, Store.sound(c))) }
+        val open = PendingIntent.getActivity(c, 3,
+            Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        return b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open).setAutoCancel(true)
+    }
+
+    private fun canNotify(c: Context) = Build.VERSION.SDK_INT < 33 ||
+        c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun nudge(c: Context) {
+        if (!canNotify(c)) return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = channel(c, nm, "nudge", "التذكير المتكرر")
+        val niyya = Store.niyyat(c)
+        val s = Store.streak(c)
+        val title = NUDGE_LINES.random()
+        val text = buildString {
+            append("صلّيت اليوم ${s.today} مرة")
+            if (niyya.isNotEmpty()) append(" · نيتك: ").append(niyya.random())
+        }
+        fun add(n: Int, code: Int) = android.app.Notification.Action.Builder(null, "صلّيت $n ✓",
+            PendingIntent.getBroadcast(c, code, Intent(c, AlarmReceiver::class.java).setAction(ACTION_ADD).putExtra("n", n),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()
+        val b = builder(c, ch).setContentTitle(title).setContentText(text)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+            .addAction(add(10, 21)).addAction(add(33, 22)).addAction(add(100, 23))
+        nm.notify(NUDGE_ID, b.build())
+    }
+
+    fun notify(c: Context) {
+        if (!canNotify(c)) return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) nm.deleteNotificationChannel("daily") // قناة الإصدارات السابقة
+        val ch = channel(c, nm, "reminder", "التذكير اليومي")
         val s = Store.streak(c); val thr = Store.threshold(c)
         val friday = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
         val hadith = HADITH.random()
-        val (title, text) = when {
+        val (title, body) = when {
             s.todayOk -> "ما شاء الله! صلّيت اليوم ${s.today} مرة ✓" to "زِد من الصلاة على الحبيب ﷺ — $hadith"
             s.current > 0 -> "🔥 سلسلتك ${s.current} ${daysWord(s.current)} بانتظارك" to
                 "باقٍ ${thr - s.today} صلاة لتحافظ عليها اليوم. $hadith"
             friday -> "🌙 يوم الجمعة — أكثِروا من الصلاة عليه ﷺ" to hadith
             else -> "صلِّ على الحبيب ﷺ" to "$hadith — ابدأ سلسلتك اليوم"
         }
-        val open = PendingIntent.getActivity(c, 3,
-            Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        @Suppress("DEPRECATION")
-        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, channel)
-                else android.app.Notification.Builder(c).apply { setSound(Sounds.uri(c, sound)) }
-        b.setSmallIcon(R.drawable.ic_notif)
-            .setColor(0xFFD9B45F.toInt())
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(android.app.Notification.BigTextStyle().bigText(text))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-        nm.notify(1, b.build())
+        val niyya = Store.niyyat(c)
+        val text = if (niyya.isEmpty()) body else "$body\nنيتك: ${niyya.joinToString(" · ")}"
+        nm.notify(1, builder(c, ch).setContentTitle(title).setContentText(text)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(text)).build())
     }
 }
 
@@ -104,6 +158,14 @@ class AlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             Reminder.ACTION_REMIND -> Reminder.notify(c)
             Reminder.ACTION_MIDNIGHT -> {}
+            Reminder.ACTION_NUDGE -> { Reminder.nudge(c) }
+            Reminder.ACTION_ADD -> {
+                val n = intent.getIntExtra("n", 0)
+                if (n > 0) Store.addPending(c, n)
+                (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(Reminder.NUDGE_ID)
+                MainActivity.current?.pullPending()
+                android.widget.Toast.makeText(c, "تقبّل الله ✓ أُضيف $n", android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
         StreakWidget.updateAll(c)
         Reminder.schedule(c)

@@ -16,7 +16,8 @@ const fresh = () => ({
   adhkar: {},          // "YYYY-MM-DD" -> { id: عدد }
   log: {},             // "YYYY-MM-DD" -> [{ n, t, src }] قيود الإضافة
   badges: [],
-  set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false }
+  set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false },
+  niyya: { mode: "daily", sel: ["amr", "hubb", "ashr", "dream"] } // daily: نية واحدة تتجدد كل يوم، multi: نوايا يختارها
 });
 const NATIVE = window.AndroidBridge || null;
 let S;
@@ -24,13 +25,13 @@ try {
   let raw = localStorage.getItem(KEY);
   // في أندرويد: إن مُسحت ذاكرة الصفحة تُستعاد البيانات من النسخة المحفوظة في التطبيق
   if (!raw && NATIVE) { try { raw = NATIVE.getState() || null; } catch {} }
-  S = Object.assign(fresh(), JSON.parse(raw || "{}")); S.set = Object.assign(fresh().set, S.set);
+  S = Object.assign(fresh(), JSON.parse(raw || "{}")); S.set = Object.assign(fresh().set, S.set); S.niyya = Object.assign(fresh().niyya, S.niyya);
 } catch { S = fresh(); }
 // داخل تطبيق أندرويد: نسخة كاملة تُحفظ في التطبيق أيضًا، ويأخذ منها الويدجت والتذكير
 function save() {
   const full = JSON.stringify(S);
   localStorage.setItem(KEY, full);
-  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: S.set.goal, full })); } catch {}
+  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: S.set.goal, full, niyya: todayNiyyat().map(x => x.t) })); } catch {}
 }
 
 // ---------- التاريخ ----------
@@ -149,6 +150,7 @@ function renderHome() {
   $("formula").classList.toggle("long", f.text.length > 60);
   $("dateLine").textContent = `${DAYS[now.getDay()]} ${AR(now.getDate())} ${MONTHS[now.getMonth()]}`;
 
+  renderNiyyaCard();
   renderLog();
   if ("setAppBadge" in navigator) { (st.cur ? navigator.setAppBadge(st.cur) : navigator.clearAppBadge()).catch(() => {}); }
 }
@@ -263,7 +265,52 @@ $("undo").onclick = () => {
 $("formula").onclick = () => { open("settings"); renderSettings(); };
 $("widget").onclick = () => go("streak");
 $("goTreasures").onclick = () => go("treasures");
-$("dreamCard").onclick = () => openSection("dream");
+// ---------- النوايا ----------
+const dayIndex = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const niyyaOfDay = () => NIYYAT[dayIndex() % NIYYAT.length];
+function todayNiyyat() {
+  if (S.niyya.mode === "daily") return [niyyaOfDay()];
+  const l = NIYYAT.filter(x => S.niyya.sel.includes(x.id));
+  return l.length ? l : [niyyaOfDay()];
+}
+function renderNiyyaCard() {
+  const l = todayNiyyat();
+  $("nIcon").textContent = l[0].icon;
+  if (S.niyya.mode === "daily") {
+    $("nTitle").textContent = "نية اليوم: " + l[0].t;
+    $("nSub").textContent = "جدّد نيتك قبل أن تصلّي عليه ﷺ · اضغط لترى النوايا كلها";
+  } else {
+    $("nTitle").textContent = `نواياك اليوم (${AR(l.length)})`;
+    $("nSub").textContent = l.map(x => x.t).join(" · ");
+  }
+}
+function renderNiyyat() {
+  seg($("nMode"), ["daily", "multi"], S.niyya.mode, v => v === "daily" ? "نية واحدة تتجدد كل يوم" : "نوايا متعددة كل يوم", v => S.niyya.mode = v);
+  const daily = S.niyya.mode === "daily", today = niyyaOfDay(), L = $("nList");
+  $("nHint").textContent = daily ? "يعرض التطبيق كل يوم نية جديدة. لتختار نواياك بنفسك اختر «نوايا متعددة»."
+    : `اختر ما تستحضره من النوايا (${AR(S.niyya.sel.length)} مختارة)، وتبقى معك كل يوم.`;
+  L.innerHTML = "";
+  NIYYAT.forEach(n => {
+    const on = daily ? n.id === today.id : S.niyya.sel.includes(n.id);
+    const b = document.createElement("div"); b.className = "ni" + (on ? " on" : ""); b.setAttribute("role", "button");
+    b.innerHTML = `<span class="ck">${on ? "✓" : ""}</span><span class="nb"><b></b><p></p><small></small></span>`;
+    b.querySelector("b").textContent = n.icon + " " + n.t;
+    if (daily && on) b.querySelector("b").insertAdjacentHTML("beforeend", '<span class="tag">اليوم</span>');
+    b.querySelector("p").textContent = n.d; b.querySelector("small").textContent = n.s;
+    if (n.sec) {
+      const m = document.createElement("span"); m.className = "more"; m.textContent = "صفته ﷺ وما يُرجى به هذا الفضل ›";
+      m.onclick = e => { e.stopPropagation(); close($("nSheet")); openSection(n.sec); };
+      b.querySelector(".nb").appendChild(m);
+    }
+    if (!daily) b.onclick = () => {
+      const i = S.niyya.sel.indexOf(n.id);
+      if (i >= 0) S.niyya.sel.splice(i, 1); else S.niyya.sel.push(n.id);
+      save(); renderNiyyat(); renderNiyyaCard();
+    };
+    L.appendChild(b);
+  });
+}
+$("niyyaCard").onclick = () => { renderNiyyat(); open("nSheet"); };
 
 // ---------- السلسلة ----------
 let calMonth = new Date(); calMonth.setDate(1);
@@ -421,7 +468,7 @@ function seg(el, values, cur, fmt, onPick) {
   el.innerHTML = "";
   values.forEach(v => {
     const b = document.createElement("button"); b.textContent = fmt(v); b.classList.toggle("on", v === cur);
-    b.onclick = () => { onPick(v); save(); renderSettings(); renderAll(); };
+    b.onclick = () => { onPick(v); save(); if ($("nSheet").classList.contains("on")) renderNiyyat(); else renderSettings(); renderAll(); };
     el.appendChild(b);
   });
 }
@@ -436,7 +483,7 @@ function renderSettings() {
   });
   $("swVib").classList.toggle("on", S.set.vib); $("swSnd").classList.toggle("on", S.set.snd);
   $("remBox").hidden = !NATIVE;
-  $("apkBtn").hidden = !!NATIVE || !/Android/i.test(navigator.userAgent);
+  $("apkBtn").hidden = IN_APP || !/Android/i.test(navigator.userAgent);
   if (NATIVE) {
     let r = { on: true, h: 20, m: 0 }; try { r = JSON.parse(NATIVE.getReminder()); } catch {}
     $("swRem").classList.toggle("on", r.on);
@@ -449,8 +496,29 @@ function renderSettings() {
       b.onclick = () => { try { NATIVE.setSound(id); } catch {} renderSettings(); };
       sg.appendChild(b);
     });
+    let nu = { on: true, every: 30, fh: 8, fm: 0, th: 23, tm: 0 }; try { nu = Object.assign(nu, JSON.parse(NATIVE.getNudge())); } catch {}
+    $("swNudge").classList.toggle("on", nu.on); $("nudgeOpts").hidden = !nu.on;
+    $("nudgeFrom").value = `${pad(nu.fh)}:${pad(nu.fm)}`; $("nudgeTo").value = `${pad(nu.th)}:${pad(nu.tm)}`;
+    const ns = $("nudgeSeg"); ns.innerHTML = "";
+    [15, 30, 60, 120].forEach(v => {
+      const b = document.createElement("button"); b.textContent = v === 60 ? "ساعة" : v === 120 ? "ساعتين" : `${v} دقيقة`;
+      b.classList.toggle("on", v === nu.every); b.onclick = () => setNudge(nu.on, v); ns.appendChild(b);
+    });
+    ns.dataset.every = nu.every;
+    try { $("verTxt").textContent = `الإصدار ${NATIVE.appVersion()} · يتحقق تلقائيًا عند فتح التطبيق`; } catch {}
   }
 }
+function setNudge(on, every = +$("nudgeSeg").dataset.every || 30) {
+  const [fh, fm] = ($("nudgeFrom").value || "08:00").split(":").map(Number);
+  const [th, tm] = ($("nudgeTo").value || "23:00").split(":").map(Number);
+  try { NATIVE.setNudge(on, every, fh, fm, th, tm); } catch {}
+  renderSettings();
+  toast(on ? `🔔 تذكير كل ${every === 60 ? "ساعة" : every === 120 ? "ساعتين" : every + " دقيقة"} من ${pad(fh)}:${pad(fm)} إلى ${pad(th)}:${pad(tm)}` : "أُوقف التذكير المتكرر");
+}
+$("swNudge").onclick = () => setNudge(!$("swNudge").classList.contains("on"));
+$("nudgeFrom").onchange = $("nudgeTo").onchange = () => setNudge(true);
+$("updBtn").onclick = () => { try { NATIVE.checkUpdate(); toast("جارٍ التحقق من التحديثات…"); } catch {} };
+window.onUpdateStatus = msg => toast(msg);
 function setReminder(on) {
   const [h, m] = ($("remTime").value || "20:00").split(":").map(Number);
   try { NATIVE.setReminder(on, h, m); } catch {}
@@ -528,7 +596,11 @@ setInterval(() => { if (todayKey() !== lastKey) { lastKey = todayKey(); renderAl
 let deferred;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("install").classList.add("on"); });
 $("installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").classList.remove("on"); };
-$("apkBanner").hidden = !!NATIVE || !/Android/i.test(navigator.userAgent);
+// بطاقة تحميل التطبيق: لا تظهر داخل التطبيق، ولا بعد إخفائها أو تثبيت الموقع على الشاشة
+const IN_APP = !!NATIVE || /SalawatApp/.test(navigator.userAgent);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+$("apkBanner").hidden = IN_APP || standalone || !/Android/i.test(navigator.userAgent) || localStorage.getItem("apk-hide") === "1";
+$("apkX").onclick = () => { localStorage.setItem("apk-hide", "1"); $("apkBanner").hidden = true; };
 if (!NATIVE && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 renderHome();

@@ -132,11 +132,26 @@ header h1 small{display:block;font-family:"Tajawal";font-size:12px;color:var(--m
 .entry button{color:var(--mute);font-size:13px;padding:4px 10px;border-radius:9px;border:1px solid var(--line)}
 .empty{color:var(--mute);font-size:13px;text-align:center;padding:6px 0}
 
+[hidden]{display:none!important}
 .apk-banner{display:flex;gap:12px;align-items:center;margin-top:14px;text-decoration:none;color:inherit;border-color:rgba(217,180,95,.45)}
 .apk-banner .ic{font-size:24px}
 .apk-banner b{display:block;font-size:15px;color:var(--gold2)}
 .apk-banner small{display:block;font-size:12px;color:var(--ink2);margin-top:2px;line-height:1.5}
-.apk-banner .pill{margin-right:auto;flex:none}
+.apk-banner .pill{margin-right:auto;flex:none;text-decoration:none}
+.apk-banner .x{flex:none;width:30px;height:30px;border-radius:50%;color:var(--mute);font-size:14px;margin-right:-4px}
+.nintro{margin:0 0 12px;font-size:13.5px;line-height:1.85;color:var(--ink2)}
+.nmode{margin-bottom:8px}
+.nhint{font-size:12.5px;color:var(--mute);margin:4px 2px 6px;line-height:1.6}
+.ni{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:right;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--card);margin-top:8px}
+.ni .ck{flex:none;width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:14px;color:#1a1206;margin-top:2px}
+.ni.on{border-color:var(--gold);background:rgba(217,180,95,.09)}
+.ni.on .ck{background:var(--gold);border-color:var(--gold)}
+.ni .nb{flex:1;min-width:0}
+.ni b{display:block;font-size:15px;color:var(--gold2)}
+.ni p{margin:4px 0 0;font-family:"Amiri",serif;font-size:15px;line-height:1.8;color:var(--ink)}
+.ni small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+.ni .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--gold);color:#1a1206;margin-right:6px;font-weight:700;vertical-align:middle}
+.ni .more{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--emerald2);font-weight:700}
 /* رؤيته في المنام */
 .dream-card{display:flex;width:100%;gap:14px;align-items:center;text-align:right;margin-top:12px;position:relative;overflow:hidden;
   background:radial-gradient(circle at 15% 20%,rgba(240,213,142,.18),transparent 45%),linear-gradient(160deg,#1a2a4a,#0f1a2e);border-color:#2d3f66}
@@ -290,11 +305,12 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
       </div>
     </div>
     <div class="friday" id="friday" hidden></div>
-    <a class="card apk-banner" id="apkBanner" href="https://github.com/aseelstoreps-spec/salawat/releases/latest/download/salawat.apk" hidden>
+    <div class="card apk-banner" id="apkBanner" hidden>
       <span class="ic">📱</span>
       <span><b>حمّل تطبيق أندرويد</b><small>ويدجت على الشاشة الرئيسية، وتذكير يومي، وحفظ أقوى لبياناتك</small></span>
-      <span class="pill gold">تحميل</span>
-    </a>
+      <a class="pill gold" href="https://github.com/aseelstoreps-spec/salawat/releases/latest/download/salawat.apk">تحميل</a>
+      <button class="x" id="apkX" aria-label="إخفاء">✕</button>
+    </div>
 
     <div class="formula" id="formula" role="button" aria-label="تغيير الصيغة"></div>
 
@@ -334,9 +350,9 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
       <span class="ch">‹</span>
     </button>
 
-    <button class="card dream-card" id="dreamCard">
-      <span class="moon">☾</span>
-      <span><b>رؤيته ﷺ في المنام</b><small>«مَن رآني في المنام فقد رآني» — صفته ﷺ، والأسباب التي يُرجى بها هذا الفضل</small></span>
+    <button class="card dream-card" id="niyyaCard">
+      <span class="moon" id="nIcon">🤍</span>
+      <span><b id="nTitle">نيتك اليوم</b><small id="nSub"></small></span>
       <span class="ch">‹</span>
     </button>
 
@@ -417,6 +433,13 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
     <div class="row"><div>وقت التذكير</div><input type="time" id="remTime" class="time"></div>
     <div class="row"><div>صوت الإشعار<small>اختر الصوت، ثم اضغط «تجربة» لتسمعه</small></div><button class="pill" id="testSound">▶ تجربة</button></div>
     <div class="seg" id="soundSeg"></div>
+    <div class="row"><div>تذكير متكرر بالصلاة على النبي ﷺ<small>إشعار خلال اليوم، فيه زر «صلّيت» يُضيف العدد مباشرة</small></div><button class="sw" id="swNudge" aria-label="التذكير المتكرر"></button></div>
+    <div id="nudgeOpts">
+      <div class="row"><div>كل</div><div class="seg" id="nudgeSeg"></div></div>
+      <div class="row"><div>من الساعة</div><input type="time" id="nudgeFrom" class="time"></div>
+      <div class="row"><div>إلى الساعة</div><input type="time" id="nudgeTo" class="time"></div>
+    </div>
+    <div class="row"><div>تحديث التطبيق<small id="verTxt">يتحقق التطبيق تلقائيًا عند فتحه</small></div><button class="pill" id="updBtn">⟳ تحقّق الآن</button></div>
   </div>
   <a class="btn" id="apkBtn" href="https://github.com/aseelstoreps-spec/salawat/releases/latest/download/salawat.apk" style="text-align:center;text-decoration:none" hidden>📱 تحميل تطبيق أندرويد (ويدجت + تذكير يومي)</a>
   <button class="btn" id="exportBtn">⬇ حفظ نسخة احتياطية</button>
@@ -459,6 +482,16 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
   </div>
   <div class="under"><button class="pill" id="dUndo">↶ تراجع</button><button class="pill" id="dReset">⟲ من جديد</button></div>
   <button class="btn gold" data-close>رجوع</button>
+</div></div>
+
+<!-- النوايا -->
+<div class="sheet" id="nSheet"><div class="box">
+  <h2>نوايا الصلاة على النبي ﷺ</h2>
+  <p class="nintro">«إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى» — استحضر أكثر من نية في صلاتك عليه ﷺ، فتُؤجَر على كل نية بإذن الله.</p>
+  <div class="seg nmode" id="nMode"></div>
+  <div id="nHint" class="nhint"></div>
+  <div id="nList"></div>
+  <button class="btn gold" data-close>تم</button>
 </div></div>
 
 <div class="toast" id="toast"></div>

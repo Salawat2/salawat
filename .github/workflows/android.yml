@@ -44,7 +44,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest salawat.apk \
+          echo "{\"code\": $GITHUB_RUN_NUMBER, \"notes\": $(git log -1 --pretty=%s | tr -d '\n' | jq -Rs .)}" > version.json
+          gh release create latest salawat.apk version.json \
             --target "$GITHUB_SHA" \
             --title "تطبيق أندرويد — إصدار $GITHUB_RUN_NUMBER" \
             --notes "حمّل salawat.apk على جوالك وثبّته. بعد التثبيت: اضغط مطولًا على الشاشة الرئيسية ← الأدوات (Widgets) ← «صلِّ على الحبيب» لإضافة الويدجت."

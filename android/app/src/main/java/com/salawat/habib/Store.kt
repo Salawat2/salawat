@@ -33,6 +33,7 @@ object Store {
             .putInt("thr", o.optInt("thr", 100))
             .putInt("goal", o.optInt("goal", 300))
             .putString("full", o.optString("full", prefs(c).getString("full", "") ?: ""))
+            .putString("niyya", o.optJSONArray("niyya")?.toString() ?: prefs(c).getString("niyya", "[]"))
             .commit()
     }
 
@@ -80,6 +81,23 @@ object Store {
     // صوت الإشعار: voice أو chime أو default أو silent
     fun sound(c: Context): String = prefs(c).getString("sound", null) ?: if (Sounds.has(c, "voice")) "voice" else "chime"
     fun setSound(c: Context, s: String) = prefs(c).edit().putString("sound", s).apply()
+
+    /** نوايا اليوم كما اختارها في الصفحة */
+    fun niyyat(c: Context): List<String> = try {
+        val a = org.json.JSONArray(prefs(c).getString("niyya", "[]")); List(a.length()) { a.getString(it) }
+    } catch (e: Exception) { emptyList() }
+
+    // التذكير المتكرر خلال اليوم
+    fun nudgeOn(c: Context) = prefs(c).getBoolean("nu_on", true)
+    fun nudgeEvery(c: Context) = prefs(c).getInt("nu_every", 30)
+    fun nudgeFrom(c: Context) = prefs(c).getInt("nu_from", 8 * 60)
+    fun nudgeTo(c: Context) = prefs(c).getInt("nu_to", 23 * 60)
+    fun setNudge(c: Context, on: Boolean, every: Int, from: Int, to: Int) = prefs(c).edit()
+        .putBoolean("nu_on", on).putInt("nu_every", every.coerceIn(15, 240))
+        .putInt("nu_from", from).putInt("nu_to", to).apply()
+
+    fun lastUpdateCheck(c: Context) = prefs(c).getLong("upd_at", 0)
+    fun setLastUpdateCheck(c: Context) = prefs(c).edit().putLong("upd_at", System.currentTimeMillis()).apply()
 
     fun askedNotif(c: Context) = prefs(c).getBoolean("asked_notif", false)
     fun setAskedNotif(c: Context) = prefs(c).edit().putBoolean("asked_notif", true).apply()

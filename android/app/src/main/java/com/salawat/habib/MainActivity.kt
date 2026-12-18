@@ -48,6 +48,7 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.textZoom = 100
+            settings.userAgentString = settings.userAgentString + " SalawatApp"
             addJavascriptInterface(Bridge(), "AndroidBridge")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
@@ -71,6 +72,7 @@ class MainActivity : Activity() {
 
         Reminder.schedule(this)
         askNotificationPermission()
+        Updater.check(this, manual = false)
     }
 
     private fun askNotificationPermission() {
@@ -154,6 +156,27 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun testSound() = Sounds.play(ctx, Store.sound(ctx))
+
+        @JavascriptInterface
+        fun getNudge(): String = JSONObject().put("on", Store.nudgeOn(ctx)).put("every", Store.nudgeEvery(ctx))
+            .put("fh", Store.nudgeFrom(ctx) / 60).put("fm", Store.nudgeFrom(ctx) % 60)
+            .put("th", Store.nudgeTo(ctx) / 60).put("tm", Store.nudgeTo(ctx) % 60).toString()
+
+        @JavascriptInterface
+        fun setNudge(on: Boolean, every: Int, fh: Int, fm: Int, th: Int, tm: Int) {
+            Store.setNudge(ctx, on, every, fh * 60 + fm, th * 60 + tm)
+            Reminder.scheduleNudge(ctx)
+        }
+
+        @JavascriptInterface
+        fun appVersion(): String = Updater.versionName(ctx)
+
+        @JavascriptInterface
+        fun checkUpdate() = runOnUiThread {
+            Updater.check(ctx, manual = true) { msg ->
+                web.evaluateJavascript("window.onUpdateStatus && onUpdateStatus(${JSONObject.quote(msg)})", null)
+            }
+        }
 
         @JavascriptInterface
         fun getState(): String = Store.fullState(ctx)
