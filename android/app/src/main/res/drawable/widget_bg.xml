@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="24dp" />
-    <gradient android:angle="315" android:startColor="#183530" android:endColor="#0C1A16" />
-    <stroke android:width="1dp" android:color="#24463D" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient android:angle="300" android:startColor="#1E443B" android:centerColor="#122A24" android:endColor="#0A1612" />
+            <stroke android:width="1dp" android:color="#5C4A22" />
+        </shape>
+    </item>
+    <!-- توهّج ذهبي خفيف في الزاوية -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient android:type="radial" android:gradientRadius="180dp" android:centerX="0.95" android:centerY="0.0"
+                android:startColor="#26F0D58E" android:endColor="#00F0D58E" />
+        </shape>
+    </item>
+</layer-list>

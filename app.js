@@ -17,6 +17,11 @@ const fresh = () => ({
   log: {},             // "YYYY-MM-DD" -> [{ n, t, src }] قيود الإضافة
   badges: [],
   set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false },
+  act: {},           // "YYYY-MM-DD" -> { story, niyya } لتحديات اليوم
+  chests: {},        // صناديق التحديات المفتوحة
+  qdone: {},         // التحديات التي أُعلن إنجازها
+  light: 0,          // ✦ نور من الصناديق
+  months: {},        // تحديات الشهر المكتملة
   niyya: { mode: "daily", sel: ["amr", "hubb", "ashr", "dream"] } // daily: نية واحدة تتجدد كل يوم، multi: نوايا يختارها
 });
 const NATIVE = window.AndroidBridge || null;
@@ -29,9 +34,10 @@ try {
 } catch { S = fresh(); }
 // داخل تطبيق أندرويد: نسخة كاملة تُحفظ في التطبيق أيضًا، ويأخذ منها الويدجت والتذكير
 function save() {
+  if (typeof checkQuests === "function" && S.qdone) try { checkQuests(); } catch {}
   const full = JSON.stringify(S);
   localStorage.setItem(KEY, full);
-  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: S.set.goal, full, niyya: todayNiyyat().map(x => x.t) })); } catch {}
+  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: S.set.goal, full, niyya: todayNiyyat().map(x => x.icon + " " + x.t), niyyaAll: NIYYAT.map(x => x.icon + " " + x.t), niyyaMode: S.niyya.mode })); } catch {}
 }
 
 // ---------- التاريخ ----------
@@ -151,6 +157,7 @@ function renderHome() {
   $("dateLine").textContent = `${DAYS[now.getDay()]} ${AR(now.getDate())} ${MONTHS[now.getMonth()]}`;
 
   renderNiyyaCard();
+  renderQuestChip();
   renderLog();
   if ("setAppBadge" in navigator) { (st.cur ? navigator.setAppBadge(st.cur) : navigator.clearAppBadge()).catch(() => {}); }
 }
@@ -266,7 +273,7 @@ $("formula").onclick = () => { open("settings"); renderSettings(); };
 $("widget").onclick = () => go("streak");
 $("goTreasures").onclick = () => go("treasures");
 // ---------- النوايا ----------
-const dayIndex = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const dayIndex = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 const niyyaOfDay = () => NIYYAT[dayIndex() % NIYYAT.length];
 function todayNiyyat() {
   if (S.niyya.mode === "daily") return [niyyaOfDay()];
@@ -310,7 +317,96 @@ function renderNiyyat() {
     L.appendChild(b);
   });
 }
-$("niyyaCard").onclick = () => { renderNiyyat(); open("nSheet"); };
+$("niyyaCard").onclick = () => { mark("niyya"); renderNiyyat(); open("nSheet"); };
+
+// ---------- التحديات ----------
+function mark(what) { const k = todayKey(), a = (S.act[k] = S.act[k] || {}); if (!a[what]) { a[what] = 1; save(); } }
+const entriesOf = k => (S.log[k] || []).filter(e => keyOf(new Date(e.t)) === k);
+function questsFor(k) {
+  const d = parseKey(k), di = dayIndex(d), fri = d.getDay() === 5, goal = S.set.goal * (fri ? 2 : 1);
+  const main = { id: "goal", icon: fri ? "🕌" : "🎯", t: fri ? `يوم الجمعة: ضاعِف هدفك — ${AR(goal)} صلاة` : `صلِّ ${AR(goal)} صلاة اليوم`, goal };
+  return [main, QUESTS[di % QUESTS.length], QUESTS[(di + 3) % QUESTS.length]].map(q => {
+    let v = 0;
+    switch (q.id) {
+      case "goal": v = countOf(k); break;
+      case "times3": v = (S.log[k] || []).length; break;
+      case "morning": v = entriesOf(k).filter(e => new Date(e.t).getHours() < 12).reduce((a, e) => a + e.n, 0); break;
+      case "evening": v = entriesOf(k).filter(e => new Date(e.t).getHours() >= 18).reduce((a, e) => a + e.n, 0); break;
+      case "dhikr": v = ADHKAR.filter(x => ((S.adhkar[k] || {})[x.id] || 0) >= x.goal).length; break;
+      case "story": case "niyya": v = (S.act[k] || {})[q.id] || 0; break;
+      case "chests": v = Math.floor(countOf(k) / 100); break;
+    }
+    return Object.assign({}, q, { v: Math.min(v, q.goal), done: v >= q.goal });
+  });
+}
+function monthInfo(now = new Date()) {
+  const y = now.getFullYear(), m = now.getMonth(), target = 30; let done = 0;
+  for (let i = 1; i <= now.getDate(); i++) done += questsFor(keyOf(new Date(y, m, i))).filter(q => q.done).length;
+  return { ym: `${y}-${pad(m + 1)}`, done: Math.min(done, target), target, name: MONTHS[m], left: new Date(y, m + 1, 0).getDate() - now.getDate() };
+}
+// يُعلن إنجاز كل تحدٍّ مرة واحدة، وتحدي الشهر عند اكتماله
+function checkQuests() {
+  const k = todayKey(), qs = questsFor(k), had = S.qdone[k] || [];
+  const fresh = qs.filter(q => q.done && !had.includes(q.id));
+  if (fresh.length) {
+    S.qdone = { [k]: had.concat(fresh.map(q => q.id)) };
+    toast(qs.every(q => q.done) ? "🎁 أنجزت تحديات اليوم كلها! افتح الصندوق" : `✓ أنجزت تحديًا: ${fresh[0].t}`);
+  }
+  const mi = monthInfo();
+  if (mi.done >= mi.target && !S.months[mi.ym]) { S.months[mi.ym] = 1; setTimeout(() => toast(`🏆 أتممت تحدي ${mi.name}! بارك الله فيك`), 2400); }
+}
+function renderQuestChip() {
+  const qs = questsFor(todayKey()), n = qs.filter(q => q.done).length, got = S.chests[todayKey()];
+  $("qcS").textContent = got ? "✓ فتحت صندوق اليوم — أحسنت" : n === 3 ? "🎁 صندوقك جاهز، افتحه الآن" : qs.find(q => !q.done).t;
+  $("qcT").textContent = `تحديات اليوم ${AR(n)}/3`;
+  $("qcBar").style.width = (n / 3) * 100 + "%";
+}
+$("qChip").onclick = () => go("streak");
+function renderChallenges() {
+  const st = streakInfo(), k = todayKey(), qs = questsFor(k);
+  $("hDays").textContent = AR(st.cur);
+  $("hTitle").textContent = st.cur ? `${AR(st.cur)} ${st.cur === 1 ? "يوم" : st.cur <= 10 ? "أيام" : "يومًا"} على التوالي` : "ابدأ سلسلتك اليوم";
+  $("hSub").textContent = st.todayOk ? "✓ حافظت على سلسلتك اليوم، أكمِلها غدًا" : `صلِّ ${AR(Math.max(0, S.set.thr - countOf(k)))} صلاة اليوم لتشتعل السلسلة`;
+  $("hLight").textContent = AR(S.light);
+  const wk = $("hWeek"); wk.innerHTML = "";
+  const sat = addDays(new Date(), -((new Date().getDay() + 1) % 7)); // الأسبوع من السبت
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(sat, i), c = countOf(keyOf(d)), e = document.createElement("div");
+    const ok = c >= S.set.thr, today = keyOf(d) === k;
+    e.className = (ok ? "ok" : c > 0 ? "part" : "") + (today ? " today" : "");
+    e.innerHTML = `${today ? "اليوم" : DAYS[d.getDay()]}<i>${ok ? "✓" : ""}</i>`;
+    wk.appendChild(e);
+  }
+  const done = qs.filter(q => q.done).length;
+  $("qLeft").textContent = `${AR(done)} من 3`;
+  const L = $("qList"); L.innerHTML = "";
+  qs.forEach(q => {
+    const e = document.createElement("div"); e.className = "quest" + (q.done ? " done" : "");
+    e.innerHTML = `<span class="qi">${q.icon}</span><div class="qb"><b></b><div class="qbar"><i style="width:${(q.v / q.goal) * 100}%"></i><span dir="ltr">${AR(q.v)} / ${AR(q.goal)}</span></div></div><span class="qr">${q.done ? "✅" : "🎁"}</span>`;
+    e.querySelector("b").textContent = q.t;
+    L.appendChild(e);
+  });
+  const got = S.chests[k], ready = done === 3 && !got, cb = $("chestBtn");
+  cb.className = "chest" + (ready ? " ready" : got ? " got" : "");
+  $("chestIc").textContent = got ? "✨" : "🎁";
+  $("chestT").textContent = got ? "فتحت صندوق اليوم ✓" : ready ? "افتح صندوق اليوم!" : "صندوق اليوم";
+  $("chestS").textContent = got ? "عُد غدًا لتحديات جديدة" : ready ? "اضغط لتأخذ جائزتك" : `أكمل التحديات الثلاثة ليُفتح (${AR(done)}/3)`;
+
+  const mi = monthInfo();
+  $("mTitle").textContent = `تحدي ${mi.name}: أكمل ${AR(mi.target)} تحديًا يوميًا`;
+  $("mSub").textContent = mi.done >= mi.target ? "🏆 أتممته! لك وسام الشهر" : `باقٍ ${AR(mi.left)} ${mi.left === 1 ? "يوم" : "أيام"} على نهاية الشهر`;
+  $("mBar").style.width = (mi.done / mi.target) * 100 + "%";
+  $("mTxt").textContent = `${AR(mi.done)}/${AR(mi.target)}`; $("mTxt").dir = "ltr";
+  $("mBadge").classList.toggle("won", mi.done >= mi.target);
+}
+$("chestBtn").onclick = () => {
+  const k = todayKey();
+  if (S.chests[k] || !questsFor(k).every(q => q.done)) return;
+  S.chests[k] = 1; S.light += 30; save();
+  const r = REWARDS[Math.floor(Math.random() * REWARDS.length)];
+  $("cText").textContent = r.t; $("cSrc").textContent = r.s;
+  tick(true); sparks("chestBtn"); open("cSheet"); renderChallenges(); renderQuestChip();
+};
 
 // ---------- السلسلة ----------
 let calMonth = new Date(); calMonth.setDate(1);
@@ -319,6 +415,7 @@ function level(c) {
   const p = c / S.set.goal; return p >= 0.66 ? "l3" : p >= 0.33 ? "l2" : "l1";
 }
 function renderStreak() {
+  renderChallenges();
   const st = streakInfo();
   $("sCur").textContent = AR(st.cur); $("sLong").textContent = AR(st.longest);
   $("sTotal").textContent = AR(total()); $("sBest").textContent = AR(best());
@@ -453,14 +550,14 @@ function renderVirtues() {
       g.items.forEach(it => body.appendChild(item(it)));
     });
     if (v.note) { const n = document.createElement("div"); n.className = "note"; n.textContent = v.note; body.appendChild(n); }
-    e.querySelector("button").onclick = () => e.classList.toggle("open");
+    e.querySelector("button").onclick = () => { e.classList.toggle("open"); if (v.story && e.classList.contains("open")) mark("story"); };
     L.appendChild(e);
   });
 }
 function openSection(id) {
   go("virtues");
   const el = $("sec-" + id); if (!el) return;
-  el.classList.add("open"); setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  el.classList.add("open"); if ((VIRTUES.find(v => v.id === id) || {}).story) mark("story"); setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
 }
 
 // ---------- الإعدادات ----------

@@ -45,18 +45,19 @@ class StreakWidget : AppWidgetProvider() {
         fun views(c: Context): RemoteViews {
             val s = Store.streak(c); val thr = Store.threshold(c); val goal = Store.goal(c)
             val v = RemoteViews(c.packageName, R.layout.widget)
-            v.setTextViewText(R.id.w_streak, s.current.toString())
-            v.setTextViewText(R.id.w_streak_lbl, if (s.current > 0) "${daysWord(s.current)} 🔥" else "ابدأ اليوم")
-            v.setTextViewText(R.id.w_today, "${s.today} / $goal")
+            v.setTextViewText(R.id.w_streak, if (s.current > 0) "🔥 ${s.current} ${daysWord(s.current)}" else "🔥 ابدأ اليوم")
+            v.setTextViewText(R.id.w_today, s.today.toString())
+            v.setTextViewText(R.id.w_goal, "/ $goal")
             v.setProgressBar(R.id.w_bar, goal, minOf(s.today, goal), false)
+            val next = 100 - s.today % 100
             v.setTextViewText(R.id.w_status, when {
-                s.today >= goal -> "✓ أتممت هدف اليوم"
-                s.todayOk -> "✓ حافظت على سلسلتك اليوم"
+                s.today >= goal -> "✓ أتممت هدف اليوم · $next للكنز التالي"
+                s.todayOk -> "✓ حافظت على سلسلتك · $next للكنز التالي"
                 s.current > 0 -> "باقٍ ${thr - s.today} لتحافظ على السلسلة"
                 else -> "صلِّ ${thr - s.today} لتبدأ سلسلتك"
             })
-            val next = 100 - s.today % 100
-            v.setTextViewText(R.id.w_next, "$next للكنز التالي")
+            val niyya = Store.niyyaToday(c)
+            v.setTextViewText(R.id.w_niyya, if (niyya.isEmpty()) "🤍 جدّد نيتك قبل الصلاة عليه ﷺ" else "نية اليوم: $niyya")
 
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             for ((id, n, code) in listOf(Triple(R.id.w_plus, 1, 1), Triple(R.id.w_plus100, 100, 4))) {

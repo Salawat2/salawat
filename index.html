@@ -139,6 +139,51 @@ header h1 small{display:block;font-family:"Tajawal";font-size:12px;color:var(--m
 .apk-banner small{display:block;font-size:12px;color:var(--ink2);margin-top:2px;line-height:1.5}
 .apk-banner .pill{margin-right:auto;flex:none;text-decoration:none}
 .apk-banner .x{flex:none;width:30px;height:30px;border-radius:50%;color:var(--mute);font-size:14px;margin-right:-4px}
+.hero{padding:18px 16px 14px;background:radial-gradient(120% 90% at 85% 0%,rgba(233,138,74,.22),transparent 60%),var(--card)}
+.htop{display:flex;align-items:center;gap:14px}
+.hflame{position:relative;width:78px;height:78px;border-radius:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 70%,#4a2a14,#1c1410);border:1px solid #5a3a22;flex:none}
+.hflame .fl{position:absolute;top:-14px;font-size:30px;filter:drop-shadow(0 0 10px rgba(233,138,74,.7));animation:flick 2.4s ease-in-out infinite}
+.hflame b{font-size:34px;font-weight:800;color:var(--gold2);margin-top:8px}
+@keyframes flick{50%{transform:scale(1.08) rotate(-3deg)}}
+.hinfo{flex:1;min-width:0}.hinfo b{display:block;font-size:19px}.hinfo small{display:block;font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.6}
+.light{flex:none;padding:6px 10px;border-radius:999px;background:rgba(240,213,142,.1);border:1px solid rgba(240,213,142,.3);color:var(--gold2);font-size:13px}
+.hweek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px;text-align:center}
+.hweek div{font-size:11px;color:var(--mute)}
+.hweek i{display:grid;place-items:center;width:32px;height:32px;margin:5px auto 0;border-radius:50%;border:1.5px dashed #2f4a42;font-style:normal;font-size:15px;color:#1a1206}
+.hweek .ok i{background:linear-gradient(135deg,var(--ember),var(--gold2));border:0;box-shadow:0 0 12px rgba(233,138,74,.45)}
+.hweek .part i{border-style:solid;border-color:var(--gold)}
+.hweek .today{color:var(--gold2);font-weight:700}
+.qleft{margin-right:auto;font-size:12px;color:var(--mute);font-weight:400}
+.quest{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.quest .qi{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:var(--bg2);flex:none}
+.quest .qb{flex:1;min-width:0}.quest .qb b{display:block;font-size:14px;margin-bottom:7px}
+.qbar{position:relative;height:16px;border-radius:999px;background:var(--bg2);overflow:hidden}
+.qbar i{position:absolute;inset-block:0;right:0;border-radius:999px;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .5s}
+.qbar span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink);text-shadow:0 1px 2px #000}
+.quest.done .qbar i{background:linear-gradient(90deg,var(--emerald2),var(--emerald))}
+.quest .qr{font-size:24px;flex:none;filter:grayscale(1) opacity(.45)}
+.quest.done .qr{filter:none}
+.chest{display:flex;align-items:center;gap:12px;width:100%;text-align:right;margin-top:12px;padding:12px;border-radius:16px;border:1px dashed var(--line);color:var(--mute)}
+.chest .ce{font-size:30px;filter:grayscale(1) opacity(.5)}
+.chest b{display:block;font-size:14.5px}.chest small{display:block;font-size:12px;margin-top:2px}
+.chest.ready{border:0;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1206;animation:pulse 1.6s infinite}
+.chest.ready .ce{filter:none}
+.chest.got{border-style:solid;color:var(--emerald2)}.chest.got .ce{filter:none}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(240,213,142,.12)}}
+.month{display:flex;align-items:center;gap:12px}
+.mbadge{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,#2a2342,#1b2a3a);border:1px solid #3a3a5a;flex:none;filter:grayscale(.6)}
+.mbadge.won{filter:none;box-shadow:0 0 18px rgba(240,213,142,.35)}
+.mb{flex:1;min-width:0}.mb b{display:block;font-size:14.5px}.mb small{display:block;font-size:12px;color:var(--ink2);margin:3px 0 8px}
+.mtxt{font-weight:800;color:var(--gold2);font-size:15px;flex:none}
+.qchip{display:flex;width:100%;gap:12px;align-items:center;text-align:right;margin-top:12px}
+.qchip .ic{font-size:24px}.qchip b{display:block;font-size:15px;color:var(--gold2)}.qchip small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+.qcbar{width:64px;height:8px;border-radius:999px;background:var(--bg2);overflow:hidden;margin-right:auto;flex:none;position:relative}
+.qcbar i{position:absolute;inset-block:0;right:0;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.qchip .ch{color:var(--mute);font-size:22px}
+.bigchest{font-size:72px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3) rotate(-15deg)}}
+.cgain{display:inline-block;margin:4px 0 12px;padding:6px 14px;border-radius:999px;background:rgba(240,213,142,.12);color:var(--gold2);font-weight:800}
+.csrc{display:block;color:var(--mute);font-size:12px;margin-bottom:6px}
 .nintro{margin:0 0 12px;font-size:13.5px;line-height:1.85;color:var(--ink2)}
 .nmode{margin-bottom:8px}
 .nhint{font-size:12.5px;color:var(--mute);margin:4px 2px 6px;line-height:1.6}
@@ -350,6 +395,7 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
       <span class="ch">‹</span>
     </button>
 
+    <button class="card qchip" id="qChip"><span class="ic">🎯</span><span><b id="qcT">تحديات اليوم</b><small id="qcS"></small></span><span class="qcbar"><i id="qcBar"></i></span><span class="ch">‹</span></button>
     <button class="card dream-card" id="niyyaCard">
       <span class="moon" id="nIcon">🤍</span>
       <span><b id="nTitle">نيتك اليوم</b><small id="nSub"></small></span>
@@ -368,6 +414,29 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
 
   <!-- السلسلة والإحصاءات -->
   <section class="view" id="v-streak">
+    <div class="card hero">
+      <div class="htop">
+        <div class="hflame"><span class="fl">🔥</span><b id="hDays">0</b></div>
+        <div class="hinfo"><b id="hTitle">يوم متتالي</b><small id="hSub"></small></div>
+        <div class="light" title="نور: تجمعه من صناديق التحديات">✦ <b id="hLight">0</b></div>
+      </div>
+      <div class="hweek" id="hWeek"></div>
+    </div>
+
+    <div class="sec-title">🎯 تحديات اليوم <span class="qleft" id="qLeft"></span></div>
+    <div class="card quests">
+      <div id="qList"></div>
+      <button class="chest" id="chestBtn"><span class="ce" id="chestIc">🎁</span><span><b id="chestT"></b><small id="chestS"></small></span></button>
+    </div>
+
+    <div class="sec-title">🏆 تحدي الشهر</div>
+    <div class="card month">
+      <div class="mbadge" id="mBadge">🏅</div>
+      <div class="mb"><b id="mTitle"></b><small id="mSub"></small><div class="qbar"><i id="mBar"></i></div></div>
+      <span class="mtxt" id="mTxt"></span>
+    </div>
+
+    <div class="sec-title">إحصاءاتك</div>
     <div class="stats">
       <div class="card stat"><b id="sCur">0</b><span>🔥 السلسلة الحالية</span></div>
       <div class="card stat"><b id="sLong">0</b><span>🏅 أطول سلسلة</span></div>
@@ -410,7 +479,7 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
 <nav>
   <div class="in">
     <button data-v="home" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>الصلاة</button>
-    <button data-v="streak"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 3 2.5 3 4 0-3 0-5 0-7z"/></svg>السلسلة</button>
+    <button data-v="streak"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 3 2.5 3 4 0-3 0-5 0-7z"/></svg>التحديات</button>
     <button data-v="treasures"><svg viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg>الكنوز</button>
     <button data-v="adhkar"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="9" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/><path d="M12 18v3"/></svg>الأذكار</button>
     <button data-v="virtues"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.3L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.7z"/></svg>الفضل</button>
@@ -482,6 +551,16 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
   </div>
   <div class="under"><button class="pill" id="dUndo">↶ تراجع</button><button class="pill" id="dReset">⟲ من جديد</button></div>
   <button class="btn gold" data-close>رجوع</button>
+</div></div>
+
+<!-- صندوق التحديات -->
+<div class="sheet reward" id="cSheet"><div class="box" style="text-align:center">
+  <div class="bigchest">🎁</div>
+  <h2 id="cTitle">فتحت صندوق اليوم!</h2>
+  <div class="cgain" id="cGain">+30 ✦ نور</div>
+  <p class="nintro" id="cText"></p>
+  <small class="csrc" id="cSrc"></small>
+  <button class="btn gold" data-close>الحمد لله</button>
 </div></div>
 
 <!-- النوايا -->

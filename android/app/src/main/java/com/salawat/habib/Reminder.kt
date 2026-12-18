@@ -115,12 +115,11 @@ object Reminder {
         if (!canNotify(c)) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val ch = channel(c, nm, "nudge", "التذكير المتكرر")
-        val niyya = Store.niyyat(c)
         val s = Store.streak(c)
         val title = NUDGE_LINES.random()
         val text = buildString {
             append("صلّيت اليوم ${s.today} مرة")
-            if (niyya.isNotEmpty()) append(" · نيتك: ").append(niyya.random())
+            Store.niyyaToday(c).takeIf { it.isNotEmpty() }?.let { append(" · نيتك: ").append(it) }
         }
         fun add(n: Int, code: Int) = android.app.Notification.Action.Builder(null, "صلّيت $n ✓",
             PendingIntent.getBroadcast(c, code, Intent(c, AlarmReceiver::class.java).setAction(ACTION_ADD).putExtra("n", n),
@@ -146,7 +145,7 @@ object Reminder {
             friday -> "🌙 يوم الجمعة — أكثِروا من الصلاة عليه ﷺ" to hadith
             else -> "صلِّ على الحبيب ﷺ" to "$hadith — ابدأ سلسلتك اليوم"
         }
-        val niyya = Store.niyyat(c)
+        val niyya = if (Store.niyyaDaily(c)) listOf(Store.niyyaToday(c)).filter { it.isNotEmpty() } else Store.niyyat(c)
         val text = if (niyya.isEmpty()) body else "$body\nنيتك: ${niyya.joinToString(" · ")}"
         nm.notify(1, builder(c, ch).setContentTitle(title).setContentText(text)
             .setStyle(android.app.Notification.BigTextStyle().bigText(text)).build())

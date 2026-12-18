@@ -34,6 +34,8 @@ object Store {
             .putInt("goal", o.optInt("goal", 300))
             .putString("full", o.optString("full", prefs(c).getString("full", "") ?: ""))
             .putString("niyya", o.optJSONArray("niyya")?.toString() ?: prefs(c).getString("niyya", "[]"))
+            .putString("niyya_all", o.optJSONArray("niyyaAll")?.toString() ?: prefs(c).getString("niyya_all", "[]"))
+            .putString("niyya_mode", o.optString("niyyaMode", prefs(c).getString("niyya_mode", "daily") ?: "daily"))
             .commit()
     }
 
@@ -86,6 +88,22 @@ object Store {
     fun niyyat(c: Context): List<String> = try {
         val a = org.json.JSONArray(prefs(c).getString("niyya", "[]")); List(a.length()) { a.getString(it) }
     } catch (e: Exception) { emptyList() }
+
+    /** نية تظهر في الويدجت: نية اليوم المتجددة (تُحسب هنا فتتغير بعد منتصف الليل دون فتح التطبيق)، أو إحدى نواياه المختارة */
+    fun niyyaDaily(c: Context) = prefs(c).getString("niyya_mode", "daily") == "daily"
+
+    fun niyyaToday(c: Context): String {
+        val all = try { org.json.JSONArray(prefs(c).getString("niyya_all", "[]")) } catch (e: Exception) { org.json.JSONArray() }
+        val cal = Calendar.getInstance()
+        if (prefs(c).getString("niyya_mode", "daily") == "daily" && all.length() > 0) {
+            val utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+                clear(); set(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+            }
+            return all.getString(((utc.timeInMillis / 86_400_000L) % all.length()).toInt())
+        }
+        val sel = niyyat(c); if (sel.isEmpty()) return ""
+        return sel[cal.get(Calendar.HOUR_OF_DAY) % sel.size]
+    }
 
     // التذكير المتكرر خلال اليوم
     fun nudgeOn(c: Context) = prefs(c).getBoolean("nu_on", true)
