@@ -7,4 +7,17 @@
         <item name="android:statusBarColor">@color/ic_bg</item>
         <item name="android:navigationBarColor">@color/ic_bg</item>
     </style>
+    <style name="NotifBtn">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/notif_btn</item>
+        <item name="android:textColor">#B8892E</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+    </style>
 </resources>

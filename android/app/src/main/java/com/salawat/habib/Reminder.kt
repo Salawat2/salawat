@@ -152,6 +152,24 @@ object Reminder {
     private fun canNotify(c: Context) = Build.VERSION.SDK_INT < 33 ||
         c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    /** أزرار التسجيل السريع «صلّيت 1 / 10 / 15 / 100» — أندرويد يسمح بثلاثة أزرار عادية فقط، فنستعمل تخطيطًا مخصصًا */
+    private fun withButtons(c: Context, b: android.app.Notification.Builder, title: String, text: String, id: Int): android.app.Notification.Builder {
+        fun views(layout: Int) = android.widget.RemoteViews(c.packageName, layout).apply {
+            setTextViewText(R.id.n_title, title)
+            if (layout == R.layout.notif_big) setTextViewText(R.id.n_text, text)
+            listOf(R.id.b1 to 1, R.id.b10 to 10, R.id.b15 to 15, R.id.b100 to 100).forEach { (v, n) ->
+                setOnClickPendingIntent(v, PendingIntent.getBroadcast(c, id * 1000 + n,
+                    Intent(c, AlarmReceiver::class.java).setAction(ACTION_ADD).putExtra("n", n).putExtra("id", id)
+                        .setData(android.net.Uri.parse("salawat://add/$id/$n")),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            }
+        }
+        return b.setContentTitle(title).setContentText(text)
+            .setStyle(android.app.Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(views(R.layout.notif_small))
+            .setCustomBigContentView(views(R.layout.notif_big))
+    }
+
     fun nudge(c: Context) {
         if (!canNotify(c)) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -162,12 +180,7 @@ object Reminder {
             append("صلّيت اليوم ${s.today} مرة")
             Store.niyyaToday(c).takeIf { it.isNotEmpty() }?.let { append(" · نيتك: ").append(it) }
         }
-        fun add(n: Int, code: Int) = android.app.Notification.Action.Builder(null, "صلّيت $n ✓",
-            PendingIntent.getBroadcast(c, code, Intent(c, AlarmReceiver::class.java).setAction(ACTION_ADD).putExtra("n", n),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()
-        val b = builder(c, ch).setContentTitle(title).setContentText(text)
-            .setStyle(android.app.Notification.BigTextStyle().bigText(text))
-            .addAction(add(10, 21)).addAction(add(33, 22)).addAction(add(100, 23))
+        val b = withButtons(c, builder(c, ch), title, text, NUDGE_ID)
         nm.notify(NUDGE_ID, b.build())
     }
 
@@ -188,8 +201,7 @@ object Reminder {
         }
         val niyya = if (Store.niyyaDaily(c)) listOf(Store.niyyaToday(c)).filter { it.isNotEmpty() } else Store.niyyat(c)
         val text = if (niyya.isEmpty()) body else "$body\nنيتك: ${niyya.joinToString(" · ")}"
-        nm.notify(1, builder(c, ch).setContentTitle(title).setContentText(text)
-            .setStyle(android.app.Notification.BigTextStyle().bigText(text)).build())
+        nm.notify(1, withButtons(c, builder(c, ch), title, text, 1).build())
     }
 }
 
@@ -203,7 +215,7 @@ class AlarmReceiver : BroadcastReceiver() {
             Reminder.ACTION_ADD -> {
                 val n = intent.getIntExtra("n", 0)
                 if (n > 0) Store.addPending(c, n)
-                (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(Reminder.NUDGE_ID)
+                (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(intent.getIntExtra("id", Reminder.NUDGE_ID))
                 MainActivity.current?.pullPending()
                 android.widget.Toast.makeText(c, "تقبّل الله ✓ أُضيف $n", android.widget.Toast.LENGTH_SHORT).show()
             }

@@ -267,7 +267,10 @@ function renderLog() {
   const k = dayFor(), log = S.log[k] || [], el = $("log");
   const legacy = countOf(k) - log.reduce((a, e) => a + e.n, 0); // ما سُجّل قبل ميزة السجل
   el.innerHTML = "";
-  if (!log.length && legacy <= 0) { el.innerHTML = `<div class="empty">لم تسجّل شيئًا ${pickDay ? "لأمس" : "اليوم"} بعد</div>`; return; }
+  const box = $("logBox"), cnt = log.length + (legacy > 0 ? 1 : 0);
+  box.hidden = !cnt;
+  if (!cnt) { box.open = false; return; }
+  $("logSum").textContent = `🗒 سجلّ ${pickDay ? "الأمس" : "اليوم"} (${AR(cnt)}) · اضغط للعرض والتعديل`;
   for (let i = log.length - 1; i >= 0; i--) {
     const en = log[i], d = new Date(en.t), row = document.createElement("div");
     row.className = "entry";
