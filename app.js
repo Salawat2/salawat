@@ -17,6 +17,8 @@ const fresh = () => ({
   log: {},             // "YYYY-MM-DD" -> [{ n, t, src }] قيود الإضافة
   badges: [],
   set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false },
+  goals: {},         // "YYYY-MM-DD" -> هدف اليوم الذي وضعه التطبيق
+  emerg: {},         // أيام الحالة الطارئة
   read: {},          // القصص المقروءة
   act: {},           // "YYYY-MM-DD" -> { story, niyya } لتحديات اليوم
   chests: {},        // صناديق التحديات المفتوحة
@@ -38,7 +40,7 @@ function save() {
   if (typeof checkQuests === "function" && S.qdone) try { checkQuests(); } catch {}
   const full = JSON.stringify(S);
   localStorage.setItem(KEY, full);
-  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: S.set.goal, full, niyya: todayNiyyat().map(x => x.icon + " " + x.t), niyyaAll: NIYYAT.map(x => x.icon + " " + x.t), niyyaMode: S.niyya.mode })); } catch {}
+  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: goalFor(), emerg: Object.keys(S.emerg), full, niyya: todayNiyyat().map(x => x.icon + " " + x.t), niyyaAll: NIYYAT.map(x => x.icon + " " + x.t), niyyaMode: S.niyya.mode })); } catch {}
 }
 
 // ---------- التاريخ ----------
@@ -49,14 +51,36 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const countOf = k => S.days[k] || 0;
 
+// ---------- الهدف اليومي يضعه التطبيق ----------
+// متوسط آخر 7 أيام (دون أيام الطوارئ) + 10%، مقرَّبًا لأقرب 50، بين 100 و3000، ولا يقفز أكثر من 100 عن هدف الأمس
+const EMERG = 33, EMERG_PER_MONTH = 3;
+function goalFor(k = todayKey()) {
+  if (S.emerg[k]) return EMERG;
+  if (S.goals[k]) return S.goals[k];
+  const d = parseKey(k), hist = [];
+  for (let i = 1; i <= 7; i++) { const kk = keyOf(addDays(d, -i)), c = S.days[kk] || 0; if (c > 0 && !S.emerg[kk]) hist.push(c); }
+  let g = 100;
+  if (hist.length) {
+    const avg = hist.reduce((a, b) => a + b, 0) / hist.length;
+    g = Math.ceil((avg * 1.1) / 50) * 50;
+    const prev = S.goals[keyOf(addDays(d, -1))];
+    if (prev) g = Math.min(g, prev + 100);
+  }
+  g = Math.max(100, S.set.thr, Math.min(3000, g));
+  if (k === todayKey()) S.goals[k] = g; // يثبت طوال اليوم
+  return g;
+}
+const thrFor = k => S.emerg[k] ? Math.min(S.set.thr, EMERG) : S.set.thr;
+const emergLeft = () => { const ym = todayKey().slice(0, 7); return EMERG_PER_MONTH - Object.keys(S.emerg).filter(k => k.startsWith(ym)).length; };
+
 // ---------- الحسابات ----------
 function streakInfo() {
-  const thr = S.set.thr, t = new Date();
-  const todayOk = countOf(keyOf(t)) >= thr;
+  const t = new Date(), ok = k => countOf(k) >= thrFor(k);
+  const todayOk = ok(keyOf(t));
   let cur = 0, d = todayOk ? t : addDays(t, -1);
-  while (countOf(keyOf(d)) >= thr) { cur++; d = addDays(d, -1); }
+  while (ok(keyOf(d))) { cur++; d = addDays(d, -1); }
   // أطول سلسلة عبر كل الأيام المسجّلة
-  const keys = Object.keys(S.days).filter(k => S.days[k] >= thr).sort();
+  const keys = Object.keys(S.days).filter(k => S.days[k] >= thrFor(k)).sort();
   let longest = 0, run = 0, prev = null;
   for (const k of keys) {
     const dt = parseKey(k);
@@ -113,7 +137,7 @@ function sparks(id = "counter") {
 
 // ---------- الرئيسية ----------
 function renderHome() {
-  const k = todayKey(), n = countOf(k), goal = S.set.goal, st = streakInfo();
+  const k = todayKey(), n = countOf(k), goal = goalFor(k), st = streakInfo();
   const shown = countOf(dayFor());
   $("today").textContent = AR(shown);
   $("dayLbl").textContent = pickDay ? "أمس" : "اليوم";
@@ -129,7 +153,7 @@ function renderHome() {
   // الويدجت
   $("wDays").textContent = AR(st.cur);
   $("wFlame").classList.toggle("dead", st.cur === 0);
-  const left = Math.max(0, S.set.thr - n);
+  const left = Math.max(0, thrFor(k) - n);
   $("wTitle").textContent = st.cur ? `سلسلة ${AR(st.cur)} ${st.cur === 1 ? "يوم" : st.cur <= 10 ? "أيام" : "يومًا"}` : "ابدأ سلسلتك اليوم";
   $("wSub").innerHTML = st.todayOk
     ? `أحسنت! حافظت على سلسلتك اليوم ✓ · أطول سلسلة: ${AR(st.longest)}`
@@ -140,7 +164,7 @@ function renderHome() {
   for (let i = 6; i >= 0; i--) {
     const d = addDays(new Date(), -i), c = countOf(keyOf(d)), el = document.createElement("i");
     el.textContent = i === 0 ? "اليوم" : DAYS[d.getDay()];
-    if (c >= S.set.thr) el.classList.add("ok"); else if (c > 0) el.classList.add("part");
+    if (c >= thrFor(keyOf(d))) el.classList.add("ok"); else if (c > 0) el.classList.add("part");
     if (i === 0) el.classList.add("today");
     wk.appendChild(el);
   }
@@ -160,6 +184,8 @@ function renderHome() {
   renderNiyyaCard();
   renderQuestChip();
   renderStoryDay();
+  renderFeed();
+  renderEmerg();
   renderLog();
   if ("setAppBadge" in navigator) { (st.cur ? navigator.setAppBadge(st.cur) : navigator.clearAppBadge()).catch(() => {}); }
 }
@@ -191,7 +217,7 @@ function add(amount, e, src = "manual", dayKey = todayKey()) {
     sparks(src === "tasbeeh" ? "counter" : "today");
     // عند إضافة عدد كبير دفعة واحدة تظهر مكافأة واحدة تجمع الكنوز الجديدة
     setTimeout(() => showReward(hundreds * 100, S.treasures - 1, newOnes, isToday), 350);
-  } else if (isToday && before < S.set.goal && after >= S.set.goal) toast("🎉 أتممت هدف اليوم، زادك الله نورًا");
+  } else if (isToday && before < goalFor() && after >= goalFor()) toast("🎉 أتممت هدف اليوم، زادك الله نورًا");
   checkBadges();
 }
 
@@ -347,23 +373,69 @@ function renderLib() {
     e.onclick = () => openStory(i); L.appendChild(e);
   });
 }
-function openStory(i, list = rdList) {
-  rdList = list; rdIdx = (i + list.length) % list.length; const x = list[rdIdx];
-  $("rdCat").textContent = catOf(x.cat).icon + " " + catOf(x.cat).t;
-  $("rdNo").textContent = `${AR(rdIdx + 1)} / ${AR(list.length)}`;
-  $("rdT").textContent = x.h; $("rdB").textContent = x.t; $("rdS").textContent = "المصدر: " + x.s;
+// القارئ عامّ: قصة أو فضيلة أو نية أو كنز
+const storyItem = x => ({ c: catOf(x.cat).icon + " " + catOf(x.cat).t, h: x.h, t: x.t, s: x.s, l: x.l, sid: x.id });
+let rdItems = [];
+function openReader(items, i) {
+  rdItems = items; rdIdx = (i + items.length) % items.length; const x = items[rdIdx];
+  $("rdCat").textContent = x.c; $("rdNo").textContent = `${AR(rdIdx + 1)} / ${AR(items.length)}`;
+  $("rdT").textContent = x.h; $("rdB").textContent = x.t; $("rdS").textContent = x.s ? "المصدر: " + x.s : "";
   $("rdL").innerHTML = x.l ? "<b>💡 العبرة: </b>" : ""; if (x.l) $("rdL").append(x.l); $("rdL").hidden = !x.l;
-  if (!S.read[x.id]) { S.read[x.id] = 1; }
-  mark("story"); save();
+  if (x.sid) { S.read[x.sid] = 1; mark("story"); save(); }
   open("rdSheet"); $("rdSheet").querySelector(".box").scrollTop = 0;
   if ($("libSheet").classList.contains("on")) renderLib();
   renderStoryDay();
 }
-$("rdPrev").onclick = () => openStory(rdIdx - 1, rdList);
-$("rdNext").onclick = () => openStory(rdIdx + 1, rdList);
-$("rdShare").onclick = () => { const x = rdList[rdIdx]; shareText(`📜 ${x.h}\n\n${x.t}\n\n${x.l ? "💡 " + x.l + "\n" : ""}المصدر: ${x.s}\n\nاللهم صلِّ وسلّم على نبينا محمد ﷺ`); };
+const openStory = (i, list = rdList) => { rdList = list; openReader(list.map(storyItem), i); };
+$("rdPrev").onclick = () => openReader(rdItems, rdIdx - 1);
+$("rdNext").onclick = () => openReader(rdItems, rdIdx + 1);
+$("rdShare").onclick = () => { const x = rdItems[rdIdx]; shareText(`${x.h}\n\n${x.t}\n\n${x.l ? "💡 " + x.l + "\n" : ""}${x.s ? "المصدر: " + x.s + "\n" : ""}\nاللهم صلِّ وسلّم على نبينا محمد ﷺ`); };
 $("storyDay").onclick = () => openStory(STORIES.indexOf(storyOfDay()), STORIES);
 $("openLib").onclick = () => { renderLib(); open("libSheet"); };
+
+// ---------- النفحات: كل ما في التطبيق من فضائل ونوايا وقصص وكنوز، في الرئيسية وفي الإشعارات ----------
+const FEED = [];
+VIRTUES.forEach(v => (v.items || []).concat(...(v.groups || []).map(g => g.items)).forEach(it => FEED.push({ g: 0, c: v.icon + " " + v.title, h: it.h, t: it.t, s: it.s })));
+NIYYAT.forEach(n => FEED.push({ g: 3, c: "🤍 من نوايا الصلاة عليه", h: n.icon + " " + n.t, t: n.d, s: n.s }));
+STORIES.forEach(x => FEED.push(Object.assign({ g: x.cat === "dreams" ? 1 : 2 }, storyItem(x))));
+MORE_TREASURES.forEach(x => FEED.push({ g: 0, c: "💎 من الكنوز", h: x.n, t: x.t, s: x.s }));
+function feedOfDay() {
+  // ستّ بطاقات منوّعة تتجدّد كل يوم: فضيلة، نية، قصة، رؤيا، كنز...
+  const di = dayIndex(), byG = [0, 1, 2, 3].map(g => FEED.map((x, i) => i).filter(i => FEED[i].g === g));
+  const order = [0, 2, 3, 1, 0, 2], out = [];
+  order.forEach((g, n) => { const l = byG[g]; out.push(l[(di * 5 + n * 3) % l.length]); });
+  return [...new Set(out)];
+}
+function renderFeed() {
+  const R = $("feedRow"); R.innerHTML = ""; const ids = feedOfDay(), items = ids.map(i => FEED[i]);
+  items.forEach((x, n) => {
+    const e = document.createElement("button"); e.className = "fcard g" + x.g;
+    e.innerHTML = "<em></em><b></b><p></p><small></small>";
+    e.querySelector("em").textContent = x.c; e.querySelector("b").textContent = x.h;
+    e.querySelector("p").textContent = x.t; e.querySelector("small").textContent = x.s || "";
+    e.onclick = () => openReader(items, n); R.appendChild(e);
+  });
+}
+// من إشعار «نفحة»: يفتح البطاقة نفسها
+window.openFeedItem = i => { if (FEED[i]) openReader(FEED, i); };
+
+// ---------- الحالة الطارئة ----------
+function renderEmerg() {
+  const on = !!S.emerg[todayKey()], left = emergLeft();
+  $("emergBtn").classList.toggle("on", on);
+  $("emergBtn").textContent = on ? "🩹 الحالة الطارئة مفعّلة اليوم — هدفك 33" : "🩹 يوم ضعف؟ الحالة الطارئة";
+  $("eTitle").textContent = on ? "الحالة الطارئة مفعّلة اليوم" : "يوم ضعف؟ لا بأس";
+  $("eLeft").textContent = on ? "شفاك الله ويسّر أمرك. يمكنك إلغاؤها إن تحسّن يومك." : `متبقٍّ لك ${AR(Math.max(0, left))} من ${AR(EMERG_PER_MONTH)} هذا الشهر، حتى تبقى للحاجة الحقيقية.`;
+  $("eGo").textContent = on ? "ألغِ الحالة الطارئة" : "فعّل الحالة الطارئة لليوم";
+  $("eGo").disabled = !on && left <= 0;
+}
+$("emergBtn").onclick = () => { renderEmerg(); open("eSheet"); };
+$("eGo").onclick = () => {
+  const k = todayKey();
+  if (S.emerg[k]) { delete S.emerg[k]; toast("أُلغيت الحالة الطارئة، عاد هدفك المعتاد"); }
+  else { if (emergLeft() <= 0) return; S.emerg[k] = 1; toast("🩹 هدف اليوم 33 صلاة، وسلسلتك محفوظة بإذن الله"); }
+  save(); close($("eSheet")); renderAll();
+};
 
 $("niyyaCard").onclick = () => { mark("niyya"); renderNiyyat(); open("nSheet"); };
 
@@ -371,7 +443,7 @@ $("niyyaCard").onclick = () => { mark("niyya"); renderNiyyat(); open("nSheet"); 
 function mark(what) { const k = todayKey(), a = (S.act[k] = S.act[k] || {}); if (!a[what]) { a[what] = 1; save(); } }
 const entriesOf = k => (S.log[k] || []).filter(e => keyOf(new Date(e.t)) === k);
 function questsFor(k) {
-  const d = parseKey(k), di = dayIndex(d), fri = d.getDay() === 5, goal = S.set.goal * (fri ? 2 : 1);
+  const d = parseKey(k), di = dayIndex(d), fri = d.getDay() === 5 && !S.emerg[k], goal = (S.goals[k] || goalFor(k)) * (fri ? 2 : 1);
   const main = { id: "goal", icon: fri ? "🕌" : "🎯", t: fri ? `يوم الجمعة: ضاعِف هدفك — ${AR(goal)} صلاة` : `صلِّ ${AR(goal)} صلاة اليوم`, goal };
   return [main, QUESTS[di % QUESTS.length], QUESTS[(di + 3) % QUESTS.length]].map(q => {
     let v = 0;
@@ -414,13 +486,13 @@ function renderChallenges() {
   const st = streakInfo(), k = todayKey(), qs = questsFor(k);
   $("hDays").textContent = AR(st.cur);
   $("hTitle").textContent = st.cur ? `${AR(st.cur)} ${st.cur === 1 ? "يوم" : st.cur <= 10 ? "أيام" : "يومًا"} على التوالي` : "ابدأ سلسلتك اليوم";
-  $("hSub").textContent = st.todayOk ? "✓ حافظت على سلسلتك اليوم، أكمِلها غدًا" : `صلِّ ${AR(Math.max(0, S.set.thr - countOf(k)))} صلاة اليوم لتشتعل السلسلة`;
+  $("hSub").textContent = st.todayOk ? "✓ حافظت على سلسلتك اليوم، أكمِلها غدًا" : `صلِّ ${AR(Math.max(0, thrFor(k) - countOf(k)))} صلاة اليوم لتشتعل السلسلة`;
   $("hLight").textContent = AR(S.light);
   const wk = $("hWeek"); wk.innerHTML = "";
   const sat = addDays(new Date(), -((new Date().getDay() + 1) % 7)); // الأسبوع من السبت
   for (let i = 0; i < 7; i++) {
     const d = addDays(sat, i), c = countOf(keyOf(d)), e = document.createElement("div");
-    const ok = c >= S.set.thr, today = keyOf(d) === k;
+    const ok = c >= thrFor(keyOf(d)), today = keyOf(d) === k;
     e.className = (ok ? "ok" : c > 0 ? "part" : "") + (today ? " today" : "");
     e.innerHTML = `${today ? "اليوم" : DAYS[d.getDay()]}<i>${ok ? "✓" : ""}</i>`;
     wk.appendChild(e);
@@ -458,9 +530,9 @@ $("chestBtn").onclick = () => {
 
 // ---------- السلسلة ----------
 let calMonth = new Date(); calMonth.setDate(1);
-function level(c) {
-  if (!c) return ""; if (c >= S.set.goal) return "l4";
-  const p = c / S.set.goal; return p >= 0.66 ? "l3" : p >= 0.33 ? "l2" : "l1";
+function level(c, k) {
+  const g = S.goals[k] || goalFor(); if (!c) return ""; if (c >= g) return "l4";
+  const p = c / g; return p >= 0.66 ? "l3" : p >= 0.33 ? "l2" : "l1";
 }
 function renderStreak() {
   renderChallenges();
@@ -471,7 +543,7 @@ function renderStreak() {
 
   const ch = $("chart"); ch.innerHTML = "";
   const vals = []; for (let i = 29; i >= 0; i--) vals.push(countOf(keyOf(addDays(new Date(), -i))));
-  const mx = Math.max(S.set.goal, ...vals);
+  const mx = Math.max(goalFor(), ...vals);
   vals.forEach((v, i) => {
     const d = document.createElement("div");
     d.style.height = Math.max(2, (v / mx) * 100) + "%"; d.title = AR(v);
@@ -488,7 +560,7 @@ function renderStreak() {
   const days = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate(), tk = todayKey(), now = new Date();
   for (let i = 1; i <= days; i++) {
     const dt = new Date(calMonth.getFullYear(), calMonth.getMonth(), i), k = keyOf(dt), c = countOf(k), e = document.createElement("div");
-    e.className = "d " + level(c) + (k === tk ? " today" : "") + (dt > now ? " fut" : "");
+    e.className = "d " + level(c, k) + (S.emerg[k] ? " em" : "") + (k === tk ? " today" : "") + (dt > now ? " fut" : "");
     e.textContent = AR(i); e.title = `${AR(c)} صلاة`;
     e.onclick = () => toast(`${AR(i)} ${MONTHS[dt.getMonth()]}: ${AR(c)} صلاة`);
     cal.appendChild(e);
@@ -619,7 +691,7 @@ function seg(el, values, cur, fmt, onPick) {
   });
 }
 function renderSettings() {
-  seg($("goalSeg"), [100, 200, 300, 500, 1000, 2000], S.set.goal, AR, v => S.set.goal = v);
+  $("goalInfo").textContent = `هدف اليوم: ${AR(goalFor())} صلاة. يضعه التطبيق كل يوم من متوسط آخر 7 أيام مع زيادة 10%، ويتدرّج بك شيئًا فشيئًا.`;
   seg($("thrSeg"), [1, 10, 33, 100, 300], S.set.thr, v => v === 1 ? "أي عدد" : AR(v), v => S.set.thr = v);
   const fl = $("fList"); fl.innerHTML = "";
   FORMULAS.forEach(f => {
@@ -651,6 +723,11 @@ function renderSettings() {
       b.classList.toggle("on", v === nu.every); b.onclick = () => setNudge(nu.on, v); ns.appendChild(b);
     });
     ns.dataset.every = nu.every;
+    let fd = { on: true, per: 3 }; try { fd = Object.assign(fd, JSON.parse(NATIVE.getFeed())); } catch {}
+    $("swFeed").classList.toggle("on", fd.on); $("feedOpts").hidden = !fd.on;
+    const fs = $("feedSeg"); fs.innerHTML = "";
+    [1, 2, 3, 5].forEach(v => { const b = document.createElement("button"); b.textContent = AR(v); b.classList.toggle("on", v === fd.per); b.onclick = () => { try { NATIVE.setFeed(true, v); } catch {} renderSettings(); }; fs.appendChild(b); });
+    $("swFeed").onclick = () => { try { NATIVE.setFeed(!fd.on, fd.per); } catch {} renderSettings(); toast(fd.on ? "أُوقفت النفحات" : "✨ ستصلك النفحات خلال اليوم"); };
     try { $("verTxt").textContent = `الإصدار ${NATIVE.appVersion()} · يتحقق تلقائيًا عند فتح التطبيق`; } catch {}
   }
 }
@@ -750,6 +827,6 @@ $("apkX").onclick = () => { localStorage.setItem("apk-hide", "1"); $("apkBanner"
 if (!NATIVE && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 renderHome();
-if (NATIVE) { save(); pullPending(); }
+if (NATIVE) { save(); pullPending(); try { NATIVE.setFeedItems(JSON.stringify(FEED.map(x => ({ c: x.c, h: x.h, t: x.t, s: x.s || "" })))); } catch {} }
 go(RENDER[location.hash.slice(1)] ? location.hash.slice(1) : "home");
 checkBadges();

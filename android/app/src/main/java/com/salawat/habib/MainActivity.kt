@@ -24,6 +24,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: String? = null
+    private var pendingFeed = -1
+    private var loaded = false
 
     companion object {
         var current: MainActivity? = null
@@ -54,6 +56,8 @@ class MainActivity : Activity() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(r.url)
 
+                override fun onPageFinished(v: WebView, url: String) { loaded = true; flushFeed() }
+
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     if (r.url.host == "appassets.androidplatform.net") return false
                     startActivity(Intent(Intent.ACTION_VIEW, r.url)); return true
@@ -68,6 +72,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(web)
+        pendingFeed = intent?.getIntExtra("feed", -1) ?: -1
         if (savedInstanceState == null) web.loadUrl(HOST) else web.restoreState(savedInstanceState)
 
         Reminder.schedule(this)
@@ -81,6 +86,18 @@ class MainActivity : Activity() {
             Store.setAskedNotif(this)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i); setIntent(i)
+        pendingFeed = i.getIntExtra("feed", -1); if (loaded) flushFeed()
+    }
+
+    /** فتح النفحة التي ضغطها من الإشعار */
+    private fun flushFeed() {
+        if (pendingFeed < 0) return
+        val i = pendingFeed; pendingFeed = -1
+        web.evaluateJavascript("window.openFeedItem && openFeedItem($i)", null)
     }
 
     fun pullPending() = runOnUiThread { web.evaluateJavascript("window.pullPending && pullPending()", null) }
@@ -167,6 +184,15 @@ class MainActivity : Activity() {
             Store.setNudge(ctx, on, every, fh * 60 + fm, th * 60 + tm)
             Reminder.scheduleNudge(ctx)
         }
+
+        @JavascriptInterface
+        fun getFeed(): String = JSONObject().put("on", Store.feedOn(ctx)).put("per", Store.feedPer(ctx)).toString()
+
+        @JavascriptInterface
+        fun setFeed(on: Boolean, per: Int) { Store.setFeed(ctx, on, per); Reminder.scheduleFeed(ctx) }
+
+        @JavascriptInterface
+        fun setFeedItems(json: String) { Store.setFeedItems(ctx, json) }
 
         @JavascriptInterface
         fun appVersion(): String = Updater.versionName(ctx)

@@ -19,6 +19,46 @@ object Reminder {
     const val ACTION_NUDGE = "com.salawat.habib.NUDGE"
     const val ACTION_ADD = "com.salawat.habib.ADD"
     const val NUDGE_ID = 2
+    const val ACTION_FEED = "com.salawat.habib.FEED"
+    /** مواعيد النفحات حسب عددها في اليوم (بالدقائق) */
+    private fun feedTimes(per: Int) = when (per) {
+        1 -> listOf(13 * 60)
+        2 -> listOf(10 * 60, 20 * 60 + 30)
+        5 -> listOf(8 * 60, 11 * 60, 14 * 60, 17 * 60 + 30, 21 * 60)
+        else -> listOf(9 * 60 + 30, 14 * 60 + 30, 21 * 60)
+    }
+
+    fun scheduleFeed(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val p = pi(c, ACTION_FEED, 13)
+        if (!Store.feedOn(c)) { am.cancel(p); return }
+        val now = Calendar.getInstance()
+        for (day in 0..1) for (m in feedTimes(Store.feedPer(c))) {
+            val t = (now.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, day); set(Calendar.HOUR_OF_DAY, m / 60); set(Calendar.MINUTE, m % 60)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }
+            if (t.timeInMillis > now.timeInMillis + 30_000) { at(am, t.timeInMillis, p); return }
+        }
+    }
+
+    /** نفحة: فضيلة أو نية أو قصة أو حديث — تختلف عن التذكير في شكلها وقناتها، وتُفتح كاملة في التطبيق */
+    fun feed(c: Context) {
+        if (!canNotify(c)) return
+        val (i, o) = Store.nextFeed(c) ?: return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = channel(c, nm, "feed", "نفحات وفوائد")
+        val body = o.optString("t") + (o.optString("s").takeIf { it.isNotBlank() }?.let { "\n— $it" } ?: "")
+        val open = PendingIntent.getActivity(c, 30,
+            Intent(c, MainActivity::class.java).putExtra("feed", i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val b = builder(c, ch).setContentTitle("✨ " + o.optString("h")).setContentText(o.optString("t"))
+            .setSubText(o.optString("c"))
+            .setStyle(android.app.Notification.BigTextStyle().bigText(body).setSummaryText(o.optString("c")))
+            .setContentIntent(open)
+            .setColor(0xFF7A6CD9.toInt())
+        nm.notify(3, b.build())
+    }
 
     private val NUDGE_LINES = listOf(
         "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ",
@@ -66,6 +106,7 @@ object Reminder {
         }
         am.setAndAllowWhileIdle(AlarmManager.RTC, mid.timeInMillis, pi(c, ACTION_MIDNIGHT, 11))
         scheduleNudge(c)
+        scheduleFeed(c)
     }
 
     /** التذكير المتكرر: الموعد القادم على رأس كل فترة، داخل الساعات التي اختارها فقط */
@@ -158,6 +199,7 @@ class AlarmReceiver : BroadcastReceiver() {
             Reminder.ACTION_REMIND -> Reminder.notify(c)
             Reminder.ACTION_MIDNIGHT -> {}
             Reminder.ACTION_NUDGE -> { Reminder.nudge(c) }
+            Reminder.ACTION_FEED -> { Reminder.feed(c) }
             Reminder.ACTION_ADD -> {
                 val n = intent.getIntExtra("n", 0)
                 if (n > 0) Store.addPending(c, n)

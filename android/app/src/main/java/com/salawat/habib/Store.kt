@@ -32,6 +32,7 @@ object Store {
             .putString("days", o.optJSONObject("days")?.toString() ?: "{}")
             .putInt("thr", o.optInt("thr", 100))
             .putInt("goal", o.optInt("goal", 300))
+            .putString("emerg", o.optJSONArray("emerg")?.toString() ?: prefs(c).getString("emerg", "[]"))
             .putString("full", o.optString("full", prefs(c).getString("full", "") ?: ""))
             .putString("niyya", o.optJSONArray("niyya")?.toString() ?: prefs(c).getString("niyya", "[]"))
             .putString("niyya_all", o.optJSONArray("niyyaAll")?.toString() ?: prefs(c).getString("niyya_all", "[]"))
@@ -64,12 +65,14 @@ object Store {
 
     fun streak(c: Context): Streak {
         val days = obj(c, "days"); val pend = obj(c, "pending"); val thr = threshold(c)
+        val em = try { org.json.JSONArray(prefs(c).getString("emerg", "[]")).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } } catch (e: Exception) { emptySet() }
         fun n(k: String) = days.optInt(k) + pend.optInt(k)
+        fun okDay(k: String) = n(k) >= (if (k in em) minOf(thr, 33) else thr) // يوم الحالة الطارئة شرطه 33
         val cal = Calendar.getInstance()
-        val today = n(keyOf(cal)); val ok = today >= thr
+        val today = n(keyOf(cal)); val ok = okDay(keyOf(cal))
         if (!ok) cal.add(Calendar.DAY_OF_YEAR, -1)
         var cur = 0
-        while (n(keyOf(cal)) >= thr) { cur++; cal.add(Calendar.DAY_OF_YEAR, -1) }
+        while (okDay(keyOf(cal))) { cur++; cal.add(Calendar.DAY_OF_YEAR, -1) }
         return Streak(cur, ok, today)
     }
 
@@ -113,6 +116,20 @@ object Store {
     fun setNudge(c: Context, on: Boolean, every: Int, from: Int, to: Int) = prefs(c).edit()
         .putBoolean("nu_on", on).putInt("nu_every", every.coerceIn(15, 240))
         .putInt("nu_from", from).putInt("nu_to", to).apply()
+
+    // النفحات: محتوى التطبيق يُرسل من الصفحة ويُحفظ في ملف
+    fun feedOn(c: Context) = prefs(c).getBoolean("feed_on", true)
+    fun feedPer(c: Context) = prefs(c).getInt("feed_per", 3)
+    fun setFeed(c: Context, on: Boolean, per: Int) = prefs(c).edit().putBoolean("feed_on", on).putInt("feed_per", per.coerceIn(1, 5)).apply()
+    fun setFeedItems(c: Context, json: String) { java.io.File(c.filesDir, "feed.json").writeText(json) }
+    /** النفحة التالية بالترتيب (يبدأ من موضع عشوائي أول مرة) مع رقمها */
+    fun nextFeed(c: Context): Pair<Int, org.json.JSONObject>? {
+        val a = try { org.json.JSONArray(java.io.File(c.filesDir, "feed.json").readText()) } catch (e: Exception) { return null }
+        if (a.length() == 0) return null
+        val p = prefs(c); val i = (if (p.contains("feed_i")) p.getInt("feed_i", 0) + 7 else (0 until a.length()).random()) % a.length()
+        p.edit().putInt("feed_i", i).apply()
+        return i to a.getJSONObject(i)
+    }
 
     fun lastUpdateCheck(c: Context) = prefs(c).getLong("upd_at", 0)
     fun setLastUpdateCheck(c: Context) = prefs(c).edit().putLong("upd_at", System.currentTimeMillis()).apply()
