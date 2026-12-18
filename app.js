@@ -519,6 +519,7 @@ setInterval(() => { if (todayKey() !== lastKey) { lastKey = todayKey(); renderAl
 let deferred;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("install").classList.add("on"); });
 $("installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").classList.remove("on"); };
+$("apkBanner").hidden = !!NATIVE || !/Android/i.test(navigator.userAgent);
 if (!NATIVE && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 renderHome();
