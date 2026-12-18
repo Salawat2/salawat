@@ -139,6 +139,39 @@ header h1 small{display:block;font-family:"Tajawal";font-size:12px;color:var(--m
 .apk-banner small{display:block;font-size:12px;color:var(--ink2);margin-top:2px;line-height:1.5}
 .apk-banner .pill{margin-right:auto;flex:none;text-decoration:none}
 .apk-banner .x{flex:none;width:30px;height:30px;border-radius:50%;color:var(--mute);font-size:14px;margin-right:-4px}
+.story-card,.lib-btn{display:flex;width:100%;gap:14px;align-items:center;text-align:right;margin-top:12px;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,rgba(120,72,30,.35),rgba(20,40,34,.2) 60%),var(--card);border-color:rgba(217,180,95,.35)}
+.story-card::after,.lib-btn::after{content:"❖";position:absolute;left:-10px;bottom:-26px;font-size:90px;color:rgba(240,213,142,.06);font-family:"Amiri",serif}
+.sic{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:rgba(240,213,142,.1);border:1px solid rgba(240,213,142,.25);flex:none}
+.story-card em{display:block;font-style:normal;font-size:11.5px;color:var(--ember);font-weight:700;letter-spacing:.5px}
+.story-card b,.lib-btn b{display:block;font-size:16px;color:var(--gold2);font-family:"Amiri",serif;line-height:1.5}
+.story-card small,.lib-btn small{display:block;font-size:12.5px;color:var(--ink2);margin-top:2px;line-height:1.6}
+.story-card .ch,.lib-btn .ch{margin-right:auto;color:var(--mute);font-size:22px}
+.lib-btn{margin:0 0 14px}
+.orn{text-align:center;font-size:16px;letter-spacing:6px;color:var(--gold);line-height:1;margin-bottom:6px;text-shadow:0 0 14px rgba(240,213,142,.35)}
+.libprog{margin:4px 0 12px}.libprog .qbar{height:20px}
+.cats{justify-content:center;margin-bottom:6px}
+.scard{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:right;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);margin-top:10px;position:relative}
+.scard .sic{width:44px;height:44px;font-size:21px}
+.scard.c-love .sic{background:linear-gradient(135deg,#5a2a3a,#2a1a22);border-color:#7a3a4e}
+.scard.c-salawat .sic{background:linear-gradient(135deg,#5a4a1a,#2a2210);border-color:#8a6a2a}
+.scard.c-imams .sic{background:linear-gradient(135deg,#1a4a4a,#102a2a);border-color:#2a6a6a}
+.scard.c-dreams .sic{background:linear-gradient(135deg,#2a2a5a,#141432);border-color:#3a3a7a}
+.scard .sb{flex:1;min-width:0}
+.scard b{display:block;font-family:"Amiri",serif;font-size:17px;color:var(--gold2);line-height:1.5}
+.scard p{margin:3px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scard .rd{position:absolute;top:10px;left:12px;font-size:11px;color:var(--emerald2);font-weight:700}
+.reader{background:radial-gradient(100% 50% at 50% 0%,rgba(217,180,95,.12),transparent 70%),var(--bg2)}
+.rdtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rdcat{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(240,213,142,.1);color:var(--gold2);border:1px solid rgba(240,213,142,.25)}
+.rdno{font-size:12px;color:var(--mute)}
+.reader h3{margin:4px 0 0;text-align:center;font-family:"Amiri",serif;font-size:25px;line-height:1.6;color:var(--gold2)}
+.rdline{width:120px;height:2px;margin:12px auto 16px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.reader p{font-family:"Amiri",serif;font-size:19.5px;line-height:2.15;color:var(--ink);margin:0 0 16px;text-align:justify}
+.rdlesson{padding:12px 14px;border-radius:16px;background:rgba(79,197,151,.08);border:1px solid rgba(79,197,151,.3);font-size:14px;line-height:1.8;color:var(--ink)}
+.rdlesson b{color:var(--emerald2)}
+.rdsrc{display:block;margin:10px 2px 4px;color:var(--mute);font-size:12px}
+.rdnav{display:flex;gap:8px;justify-content:space-between;margin-top:14px}
 .hero{padding:18px 16px 14px;background:radial-gradient(120% 90% at 85% 0%,rgba(233,138,74,.22),transparent 60%),var(--card)}
 .htop{display:flex;align-items:center;gap:14px}
 .hflame{position:relative;width:78px;height:78px;border-radius:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 70%,#4a2a14,#1c1410);border:1px solid #5a3a22;flex:none}
@@ -396,6 +429,7 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
     </button>
 
     <button class="card qchip" id="qChip"><span class="ic">🎯</span><span><b id="qcT">تحديات اليوم</b><small id="qcS"></small></span><span class="qcbar"><i id="qcBar"></i></span><span class="ch">‹</span></button>
+    <button class="card story-card" id="storyDay"><span class="sic" id="sdIc">📜</span><span><em>قصة اليوم</em><b id="sdT"></b><small id="sdS"></small></span><span class="ch">‹</span></button>
     <button class="card dream-card" id="niyyaCard">
       <span class="moon" id="nIcon">🤍</span>
       <span><b id="nTitle">نيتك اليوم</b><small id="nSub"></small></span>
@@ -470,6 +504,7 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
 
   <!-- الفضل -->
   <section class="view" id="v-virtues">
+    <button class="card lib-btn" id="openLib"><span class="sic">📜</span><span><b>قصص المحبّين</b><small id="libSub">حكايات الصحابة والأئمة مع الحبيب ﷺ</small></span><span class="ch">‹</span></button>
     <div class="card ar" style="text-align:center;font-size:20px;line-height:2;color:var(--gold2)">﴿إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ ۚ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا﴾<div style="font-family:Tajawal;font-size:12px;color:var(--mute)">الأحزاب: 56</div></div>
     <div id="vList"></div>
     <footer>اقتُصر في التطبيق على الأحاديث الصحيحة والحسنة مع ذكر مصادرها.<br>اللهم صلِّ وسلّم على نبينا محمد</footer>
@@ -551,6 +586,30 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
   </div>
   <div class="under"><button class="pill" id="dUndo">↶ تراجع</button><button class="pill" id="dReset">⟲ من جديد</button></div>
   <button class="btn gold" data-close>رجوع</button>
+</div></div>
+
+<!-- مكتبة القصص -->
+<div class="sheet" id="libSheet"><div class="box">
+  <div class="orn">✦ ❖ ✦</div>
+  <h2 style="text-align:center">قصص المحبّين</h2>
+  <p class="nintro" style="text-align:center">حكاياتٌ عن حبّ الصحابة والأئمة له ﷺ، وصلاتهم وسلامهم عليه، وما رأوه في المنام</p>
+  <div class="libprog"><div class="qbar"><i id="libBar"></i><span id="libTxt" dir="rtl"></span></div></div>
+  <div class="seg cats" id="libCats"></div>
+  <div id="libList"></div>
+  <button class="btn gold" data-close>رجوع</button>
+</div></div>
+
+<!-- قارئ القصة -->
+<div class="sheet" id="rdSheet"><div class="box reader">
+  <div class="rdtop"><span class="rdcat" id="rdCat"></span><span class="rdno" id="rdNo"></span></div>
+  <div class="orn">✦ ❖ ✦</div>
+  <h3 id="rdT"></h3>
+  <div class="rdline"></div>
+  <p id="rdB"></p>
+  <div class="rdlesson" id="rdL"></div>
+  <small class="rdsrc" id="rdS"></small>
+  <div class="rdnav"><button class="pill" id="rdPrev">› السابقة</button><button class="pill" id="rdShare">مشاركة ↗</button><button class="pill gold" id="rdNext">التالية ‹</button></div>
+  <button class="btn" data-close>رجوع</button>
 </div></div>
 
 <!-- صندوق التحديات -->

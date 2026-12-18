@@ -17,6 +17,7 @@ const fresh = () => ({
   log: {},             // "YYYY-MM-DD" -> [{ n, t, src }] قيود الإضافة
   badges: [],
   set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false },
+  read: {},          // القصص المقروءة
   act: {},           // "YYYY-MM-DD" -> { story, niyya } لتحديات اليوم
   chests: {},        // صناديق التحديات المفتوحة
   qdone: {},         // التحديات التي أُعلن إنجازها
@@ -123,7 +124,7 @@ function renderHome() {
   $("goalTxt").textContent = `هدف اليوم: ${AR(n)} / ${AR(goal)}`;
   $("goalPct").textContent = n >= goal ? "تمّ ✓" : pct + "%";
   $("goalBar").style.width = pct + "%";
-  $("tCount").textContent = AR(Math.min(S.treasures, REWARDS.length));
+  $("tCount").textContent = AR(Math.min(S.treasures, TREASURES.length));
 
   // الويدجت
   $("wDays").textContent = AR(st.cur);
@@ -158,6 +159,7 @@ function renderHome() {
 
   renderNiyyaCard();
   renderQuestChip();
+  renderStoryDay();
   renderLog();
   if ("setAppBadge" in navigator) { (st.cur ? navigator.setAppBadge(st.cur) : navigator.clearAppBadge()).catch(() => {}); }
 }
@@ -204,12 +206,12 @@ function removeEntry(k, i) {
 }
 
 function showReward(milestone, idx, count = 1, isToday = true) {
-  const r = REWARDS[idx % REWARDS.length], firstRound = idx < REWARDS.length;
+  const r = TREASURES[idx % TREASURES.length], firstRound = idx < TREASURES.length;
   $("rMedal").textContent = milestone >= 1000 ? "👑" : milestone % 500 === 0 ? "🌟" : "📜";
   $("rTitle").textContent = `ما شاء الله! ${AR(milestone)} صلاة ${isToday ? "اليوم" : "أمس"}`;
   $("rSub").textContent = !firstRound ? "جمعتَ كل الكنوز — وهذا تذكير من كنوزك"
-    : count > 1 ? `فتحتَ ${AR(count)} كنوز جديدة، وهذا آخرها (رقم ${AR(idx + 1)} من ${AR(REWARDS.length)})`
-    : `فتحتَ الكنز رقم ${AR(idx + 1)} من ${AR(REWARDS.length)}`;
+    : count > 1 ? `فتحتَ ${AR(count)} كنوز جديدة، وهذا آخرها (رقم ${AR(idx + 1)} من ${AR(TREASURES.length)})`
+    : `فتحتَ الكنز رقم ${AR(idx + 1)} من ${AR(TREASURES.length)}`;
   $("rTx").textContent = r.t; $("rSrc").textContent = r.s; $("rNt").textContent = r.n || "";
   open("reward");
 }
@@ -317,6 +319,52 @@ function renderNiyyat() {
     L.appendChild(b);
   });
 }
+// ---------- القصص ----------
+let libCat = "all", rdList = STORIES, rdIdx = 0;
+const catOf = id => STORY_CATS.find(c => c.id === id) || STORY_CATS[0];
+const storyOfDay = () => STORIES[(dayIndex() * 7) % STORIES.length];
+function renderStoryDay() {
+  const st = storyOfDay();
+  $("sdIc").textContent = catOf(st.cat).icon; $("sdT").textContent = st.h;
+  $("sdS").textContent = S.read[st.id] ? "✓ قرأتها اليوم — اضغط لتقرأ غيرها" : st.t.slice(0, 70) + "…";
+}
+function renderLib() {
+  const n = STORIES.filter(x => S.read[x.id]).length;
+  $("libBar").style.width = (n / STORIES.length) * 100 + "%";
+  $("libTxt").textContent = `قرأت ${AR(n)} من ${AR(STORIES.length)} قصة`;
+  $("libSub").textContent = `${AR(STORIES.length)} حكاية · قرأت منها ${AR(n)}`;
+  const cs = $("libCats"); cs.innerHTML = "";
+  [{ id: "all", icon: "✦", t: "الكل" }].concat(STORY_CATS).forEach(c => {
+    const b = document.createElement("button"); b.textContent = `${c.icon} ${c.t}`; b.classList.toggle("on", c.id === libCat);
+    b.onclick = () => { libCat = c.id; renderLib(); }; cs.appendChild(b);
+  });
+  rdList = libCat === "all" ? STORIES : STORIES.filter(x => x.cat === libCat);
+  const L = $("libList"); L.innerHTML = "";
+  rdList.forEach((x, i) => {
+    const e = document.createElement("button"); e.className = "scard c-" + x.cat;
+    e.innerHTML = `<span class="sic">${catOf(x.cat).icon}</span><span class="sb"><b></b><p></p></span>${S.read[x.id] ? '<span class="rd">✓ قُرئت</span>' : ""}`;
+    e.querySelector("b").textContent = x.h; e.querySelector("p").textContent = x.t;
+    e.onclick = () => openStory(i); L.appendChild(e);
+  });
+}
+function openStory(i, list = rdList) {
+  rdList = list; rdIdx = (i + list.length) % list.length; const x = list[rdIdx];
+  $("rdCat").textContent = catOf(x.cat).icon + " " + catOf(x.cat).t;
+  $("rdNo").textContent = `${AR(rdIdx + 1)} / ${AR(list.length)}`;
+  $("rdT").textContent = x.h; $("rdB").textContent = x.t; $("rdS").textContent = "المصدر: " + x.s;
+  $("rdL").innerHTML = x.l ? "<b>💡 العبرة: </b>" : ""; if (x.l) $("rdL").append(x.l); $("rdL").hidden = !x.l;
+  if (!S.read[x.id]) { S.read[x.id] = 1; }
+  mark("story"); save();
+  open("rdSheet"); $("rdSheet").querySelector(".box").scrollTop = 0;
+  if ($("libSheet").classList.contains("on")) renderLib();
+  renderStoryDay();
+}
+$("rdPrev").onclick = () => openStory(rdIdx - 1, rdList);
+$("rdNext").onclick = () => openStory(rdIdx + 1, rdList);
+$("rdShare").onclick = () => { const x = rdList[rdIdx]; shareText(`📜 ${x.h}\n\n${x.t}\n\n${x.l ? "💡 " + x.l + "\n" : ""}المصدر: ${x.s}\n\nاللهم صلِّ وسلّم على نبينا محمد ﷺ`); };
+$("storyDay").onclick = () => openStory(STORIES.indexOf(storyOfDay()), STORIES);
+$("openLib").onclick = () => { renderLib(); open("libSheet"); };
+
 $("niyyaCard").onclick = () => { mark("niyya"); renderNiyyat(); open("nSheet"); };
 
 // ---------- التحديات ----------
@@ -403,7 +451,7 @@ $("chestBtn").onclick = () => {
   const k = todayKey();
   if (S.chests[k] || !questsFor(k).every(q => q.done)) return;
   S.chests[k] = 1; S.light += 30; save();
-  const r = REWARDS[Math.floor(Math.random() * REWARDS.length)];
+  const r = TREASURES[Math.floor(Math.random() * TREASURES.length)];
   $("cText").textContent = r.t; $("cSrc").textContent = r.s;
   tick(true); sparks("chestBtn"); open("cSheet"); renderChallenges(); renderQuestChip();
 };
@@ -469,11 +517,11 @@ function checkBadges() {
 
 // ---------- الكنوز ----------
 function renderTreasures() {
-  const opened = Math.min(S.treasures, REWARDS.length);
-  $("tOpen").textContent = AR(opened); $("tAll").textContent = AR(REWARDS.length);
+  const opened = Math.min(S.treasures, TREASURES.length);
+  $("tOpen").textContent = AR(opened); $("tAll").textContent = AR(TREASURES.length);
   const L = $("tList"); L.innerHTML = "";
   for (let i = opened - 1; i >= 0; i--) {
-    const r = REWARDS[i], e = document.createElement("div");
+    const r = TREASURES[i], e = document.createElement("div");
     e.className = "card treasure";
     e.innerHTML = `<span class="no">#${AR(i + 1)}</span><div class="tx"></div><div class="src"></div>${r.n ? '<div class="nt"></div>' : ""}<button class="share">مشاركة ↗</button>`;
     e.querySelector(".tx").textContent = r.t; e.querySelector(".src").textContent = r.s;
@@ -481,10 +529,10 @@ function renderTreasures() {
     e.querySelector(".share").onclick = () => shareText(`${r.t}\n${r.s}\n\nاللهم صلِّ وسلّم على نبينا محمد ﷺ`);
     L.appendChild(e);
   }
-  if (opened < REWARDS.length) {
+  if (opened < TREASURES.length) {
     const need = 100 - (countOf(todayKey()) % 100), e = document.createElement("div");
     e.className = "card treasure locked";
-    e.innerHTML = `<span class="lk">🔒</span><div>الكنز التالي يُفتح بعد <b style="color:var(--gold2)">${AR(need)}</b> صلاة<br><small>باقٍ ${AR(REWARDS.length - opened)} كنزًا لم تُفتح بعد</small></div>`;
+    e.innerHTML = `<span class="lk">🔒</span><div>الكنز التالي يُفتح بعد <b style="color:var(--gold2)">${AR(need)}</b> صلاة<br><small>باقٍ ${AR(TREASURES.length - opened)} كنزًا لم تُفتح بعد</small></div>`;
     L.prepend(e);
   }
 }
@@ -528,6 +576,7 @@ $("dReset").onclick = () => { setD(curD.id, 0); renderD(); renderAdhkar(); };
 
 // ---------- الفضل ----------
 function renderVirtues() {
+  renderLib();
   const L = $("vList"); if (L.childElementCount) return;
   const item = it => {
     const d = document.createElement("div"); d.className = "vi";
@@ -677,7 +726,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.data
 window.onBackupSaved = ok => toast(ok ? "✓ حُفظت النسخة الاحتياطية" : "لم تُحفظ النسخة");
 // زر الرجوع في أندرويد: يغلق النافذة المفتوحة، أو يعود للرئيسية
 window.onNativeBack = () => {
-  const sh = document.querySelector(".sheet.on");
+  const sh = [...document.querySelectorAll(".sheet.on")].pop(); // الأعلى أولًا
   if (sh) { close(sh); return true; }
   if (curView !== "home") { go("home"); return true; }
   return false;
