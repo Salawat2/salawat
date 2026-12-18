@@ -50,6 +50,7 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.textZoom = 100
+            settings.mediaPlaybackRequiresUserGesture = false // ليتكرر صوت «استمع وردّد» تلقائيًا
             settings.userAgentString = settings.userAgentString + " SalawatApp"
             addJavascriptInterface(Bridge(), "AndroidBridge")
             webViewClient = object : WebViewClient() {

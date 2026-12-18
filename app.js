@@ -16,7 +16,7 @@ const fresh = () => ({
   adhkar: {},          // "YYYY-MM-DD" -> { id: عدد }
   log: {},             // "YYYY-MM-DD" -> [{ n, t, src }] قيود الإضافة
   badges: [],
-  set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false },
+  set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false, lVoice: "notif", lRep: 33, lGap: 1, lCount: true },
   goals: {},         // "YYYY-MM-DD" -> هدف اليوم الذي وضعه التطبيق
   emerg: {},         // أيام الحالة الطارئة
   read: {},          // القصص المقروءة
@@ -191,7 +191,7 @@ function renderHome() {
 }
 
 // كل إضافة تُسجَّل كقيد مستقل (العدد، الوقت، المصدر) حتى يمكن حذف قيد خاطئ
-const SRC = { manual: "تسجيل", tasbeeh: "المسبحة الإلكترونية", widget: "الويدجت" };
+const SRC = { manual: "تسجيل", tasbeeh: "المسبحة الإلكترونية", widget: "الويدجت", listen: "الاستماع" };
 let session = null; // قيد جلسة المسبحة المفتوحة الآن
 
 function add(amount, e, src = "manual", dayKey = todayKey()) {
@@ -853,3 +853,58 @@ renderHome();
 if (NATIVE) { save(); pullPending(); try { NATIVE.setFeedItems(JSON.stringify(FEED.map(x => ({ c: x.c, h: x.h, t: x.t, s: x.s || "" })))); } catch {} }
 go(RENDER[location.hash.slice(1)] ? location.hash.slice(1) : "home");
 checkBadges();
+
+// ---------- استمع وردّد ----------
+const VOICES = [
+  { id: "notif", name: "صوت الإشعار", f: "audio/salli.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ" },
+  { id: "v2", name: "صوت آخر", f: "audio/salli2.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ" }
+];
+const LP = { audio: new Audio(), on: false, n: 0, timer: 0, lock: null };
+LP.audio.preload = "auto";
+const lTarget = () => S.set.lRep; // 0 = متواصل
+function renderListen() {
+  const v = VOICES.find(x => x.id === S.set.lVoice) || VOICES[0], T = lTarget();
+  $("lText").textContent = v.t;
+  $("lCount").textContent = AR(LP.n);
+  $("lOf").textContent = T ? `من ${AR(T)}` : "تكرار متواصل حتى تُوقفه";
+  $("lBar").style.width = T ? Math.min(100, LP.n / T * 100) + "%" : "0";
+  $("lPlay").textContent = LP.on ? "■ إيقاف" : (LP.n && T && LP.n >= T ? "↻ أعِد" : "▶ ابدأ");
+  $("lPlay").classList.toggle("playing", LP.on);
+  const pick = (el, vals, cur, fmt, set) => { el.innerHTML = ""; vals.forEach(x => { const b = document.createElement("button"); b.textContent = fmt(x); b.classList.toggle("on", x === cur);
+    b.onclick = () => { set(x); save(); renderListen(); }; el.appendChild(b); }); };
+  pick($("lVoice"), VOICES.map(x => x.id), v.id, id => VOICES.find(x => x.id === id).name, x => { S.set.lVoice = x; LP.audio.src = ""; });
+  const reps = [1, 10, 33, 100, 0];
+  pick($("lRep"), reps, reps.includes(T) ? T : -1, x => x ? AR(x) : "∞ متواصل", x => { S.set.lRep = x; $("lCustom").value = ""; });
+  if (!reps.includes(T)) $("lCustom").value = T;
+  pick($("lGap"), [0, 1, 3, 5], S.set.lGap, x => x ? `${AR(x)} ث` : "بلا فاصل", x => S.set.lGap = x);
+  $("lCountIt").checked = !!S.set.lCount;
+}
+function lPlayOnce() {
+  const v = VOICES.find(x => x.id === S.set.lVoice) || VOICES[0];
+  if (!LP.audio.src.endsWith(v.f)) LP.audio.src = v.f;
+  LP.audio.currentTime = 0;
+  LP.audio.play().catch(() => lStop());
+}
+function lStart() {
+  if (lTarget() && LP.n >= lTarget()) LP.n = 0;
+  LP.on = true; lPlayOnce(); renderListen();
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").then(l => LP.lock = l).catch(() => {}); } catch {}
+}
+function lStop() {
+  LP.on = false; clearTimeout(LP.timer); LP.audio.pause();
+  try { LP.lock && LP.lock.release(); } catch {} LP.lock = null;
+  renderListen();
+}
+LP.audio.addEventListener("ended", () => {
+  if (!LP.on) return;
+  LP.n++;
+  if (S.set.lCount) add(1, null, "listen");
+  const T = lTarget();
+  if (T && LP.n >= T) { lStop(); toast(`تقبّل الله ✓ ${AR(LP.n)} صلاة`); if (S.set.vib) try { NATIVE ? NATIVE.vibrate(true) : navigator.vibrate && navigator.vibrate([40, 60, 80]); } catch {} return; }
+  renderListen();
+  LP.timer = setTimeout(() => LP.on && lPlayOnce(), S.set.lGap * 1000);
+});
+$("lPlay").onclick = () => LP.on ? lStop() : lStart();
+$("lCustom").oninput = e => { const n = Math.max(0, Math.min(10000, parseInt(e.target.value) || 0)); if (n) { S.set.lRep = n; save(); renderListen(); } };
+$("lCountIt").onchange = e => { S.set.lCount = e.target.checked; save(); };
+$("openListen").onclick = () => { renderListen(); open("lSheet"); };
