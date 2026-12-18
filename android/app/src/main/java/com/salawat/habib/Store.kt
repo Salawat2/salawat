@@ -1,0 +1,86 @@
+package com.salawat.habib
+
+import android.content.Context
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * ما يحتاجه الويدجت والتذكير من بيانات الصفحة.
+ * الصفحة هي المرجع: ترسل الأيام بعد كل حفظ (sync).
+ * ضغطات الويدجت تُحفظ في pending حتى تأخذها الصفحة عند فتحها (takePending).
+ */
+object Store {
+    private fun prefs(c: Context) = c.getSharedPreferences("salawat", Context.MODE_PRIVATE)
+    private val fmt get() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+    fun keyOf(cal: Calendar): String = fmt.format(cal.time)
+    fun todayKey(): String = fmt.format(Date())
+
+    private fun obj(c: Context, name: String) =
+        try { JSONObject(prefs(c).getString(name, "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+
+    fun threshold(c: Context) = prefs(c).getInt("thr", 100)
+    fun goal(c: Context) = prefs(c).getInt("goal", 300)
+
+    @Synchronized
+    fun sync(c: Context, json: String) {
+        val o = JSONObject(json)
+        prefs(c).edit()
+            .putString("days", o.optJSONObject("days")?.toString() ?: "{}")
+            .putInt("thr", o.optInt("thr", 100))
+            .putInt("goal", o.optInt("goal", 300))
+            .apply()
+    }
+
+    @Synchronized
+    fun addPending(c: Context, n: Int) {
+        val p = obj(c, "pending"); val k = todayKey()
+        p.put(k, p.optInt(k) + n)
+        prefs(c).edit().putString("pending", p.toString()).apply()
+    }
+
+    /** يُسلَّم ما في الانتظار للصفحة ويُدمج في الأيام، فلا يُحسب مرتين */
+    @Synchronized
+    fun takePending(c: Context): String {
+        val p = obj(c, "pending"); val days = obj(c, "days")
+        p.keys().forEach { k -> days.put(k, days.optInt(k) + p.optInt(k)) }
+        prefs(c).edit().putString("pending", "{}").putString("days", days.toString()).commit()
+        return p.toString()
+    }
+
+    fun count(c: Context, key: String) = obj(c, "days").optInt(key) + obj(c, "pending").optInt(key)
+
+    data class Streak(val current: Int, val todayOk: Boolean, val today: Int)
+
+    fun streak(c: Context): Streak {
+        val days = obj(c, "days"); val pend = obj(c, "pending"); val thr = threshold(c)
+        fun n(k: String) = days.optInt(k) + pend.optInt(k)
+        val cal = Calendar.getInstance()
+        val today = n(keyOf(cal)); val ok = today >= thr
+        if (!ok) cal.add(Calendar.DAY_OF_YEAR, -1)
+        var cur = 0
+        while (n(keyOf(cal)) >= thr) { cur++; cal.add(Calendar.DAY_OF_YEAR, -1) }
+        return Streak(cur, ok, today)
+    }
+
+    // التذكير
+    fun reminderOn(c: Context) = prefs(c).getBoolean("rem_on", true)
+    fun reminderH(c: Context) = prefs(c).getInt("rem_h", 20)
+    fun reminderM(c: Context) = prefs(c).getInt("rem_m", 0)
+    fun setReminder(c: Context, on: Boolean, h: Int, m: Int) =
+        prefs(c).edit().putBoolean("rem_on", on).putInt("rem_h", h).putInt("rem_m", m).apply()
+
+    fun askedNotif(c: Context) = prefs(c).getBoolean("asked_notif", false)
+    fun setAskedNotif(c: Context) = prefs(c).edit().putBoolean("asked_notif", true).apply()
+}
+
+/** صيغة الجمع العربية لكلمة «يوم» */
+fun daysWord(n: Int) = when {
+    n == 1 -> "يوم"
+    n == 2 -> "يومان"
+    n in 3..10 -> "أيام"
+    else -> "يومًا"
+}

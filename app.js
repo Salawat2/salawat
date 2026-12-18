@@ -20,7 +20,12 @@ const fresh = () => ({
 let S;
 try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); S.set = Object.assign(fresh().set, S.set); }
 catch { S = fresh(); }
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+// داخل تطبيق أندرويد: جسر يربط الصفحة بالويدجت والتذكير
+const NATIVE = window.AndroidBridge || null;
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: S.set.goal })); } catch {}
+}
 
 // ---------- التاريخ ----------
 const pad = n => String(n).padStart(2, "0");
@@ -52,7 +57,7 @@ const best = () => Math.max(0, ...Object.values(S.days));
 // ---------- الصوت والاهتزاز ----------
 let actx;
 function tick(big) {
-  if (S.set.vib && navigator.vibrate) navigator.vibrate(big ? [40, 60, 80] : 12);
+  if (S.set.vib) { if (NATIVE) try { NATIVE.vibrate(!!big); } catch {} else if (navigator.vibrate) navigator.vibrate(big ? [40, 60, 80] : 12); }
   if (!S.set.snd && !big) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -266,6 +271,7 @@ function renderTreasures() {
   }
 }
 async function shareText(t) {
+  if (NATIVE) { NATIVE.share(t); return; }
   try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast("نُسخ النص"); } } catch {}
 }
 
@@ -341,11 +347,26 @@ function renderSettings() {
     fl.appendChild(b);
   });
   $("swVib").classList.toggle("on", S.set.vib); $("swSnd").classList.toggle("on", S.set.snd);
+  $("remBox").hidden = !NATIVE;
+  $("apkBtn").hidden = !!NATIVE || !/Android/i.test(navigator.userAgent);
+  if (NATIVE) {
+    let r = { on: true, h: 20, m: 0 }; try { r = JSON.parse(NATIVE.getReminder()); } catch {}
+    $("swRem").classList.toggle("on", r.on);
+    $("remTime").value = `${pad(r.h)}:${pad(r.m)}`;
+  }
 }
+function setReminder(on) {
+  const [h, m] = ($("remTime").value || "20:00").split(":").map(Number);
+  try { NATIVE.setReminder(on, h, m); } catch {}
+  renderSettings(); toast(on ? `🔔 التذكير كل يوم الساعة ${pad(h)}:${pad(m)}` : "أُوقف التذكير");
+}
+$("swRem").onclick = () => setReminder(!$("swRem").classList.contains("on"));
+$("remTime").onchange = () => setReminder(true);
 $("openSettings").onclick = () => { renderSettings(); open("settings"); };
 $("swVib").onclick = () => { S.set.vib = !S.set.vib; save(); renderSettings(); };
 $("swSnd").onclick = () => { S.set.snd = !S.set.snd; save(); renderSettings(); if (S.set.snd) tick(false); };
 $("exportBtn").onclick = () => {
+  if (NATIVE) { NATIVE.share(JSON.stringify(S)); toast("احفظ النص في ملف أو أرسله لنفسك"); return; }
   const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = `salawat-${todayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -363,6 +384,22 @@ $("resetBtn").onclick = () => {
   S = fresh(); save(); renderAll(); renderSettings(); toast("مُسحت البيانات");
 };
 
+// ---------- صلوات الويدجت ----------
+// ما ضغطه المستخدم على الويدجت وهو خارج التطبيق يُضاف هنا، فتظهر مكافأة المئة كالمعتاد
+function pullPending() {
+  if (!NATIVE) return;
+  let p = {}; try { p = JSON.parse(NATIVE.takePending() || "{}"); } catch {}
+  const tk = todayKey(); let any = false;
+  for (const [d, n] of Object.entries(p)) {
+    if (!(n > 0)) continue; any = true;
+    if (d === tk) { add(n, null); continue; }
+    S.days[d] = (S.days[d] || 0) + n;
+    const h = Math.floor(S.days[d] / 100), g = S.rewarded[d] || 0;
+    if (h > g) { S.treasures += h - g; S.rewarded[d] = h; }
+  }
+  if (any) { save(); renderAll(); checkBadges(); }
+}
+
 // ---------- التنقل ----------
 const RENDER = { home: renderHome, streak: renderStreak, treasures: renderTreasures, adhkar: renderAdhkar, virtues: renderVirtues };
 let curView = "home";
@@ -374,19 +411,27 @@ function go(v) {
   if (location.hash.slice(1) !== v) history.replaceState(null, "", v === "home" ? location.pathname + location.search : "#" + v);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.v));
+// زر الرجوع في أندرويد: يغلق النافذة المفتوحة، أو يعود للرئيسية
+window.onNativeBack = () => {
+  const sh = document.querySelector(".sheet.on");
+  if (sh) { close(sh); return true; }
+  if (curView !== "home") { go("home"); return true; }
+  return false;
+};
 function renderAll() { renderHome(); if (curView !== "home") RENDER[curView](); }
 
 // يتجدد العرض عند الرجوع للتطبيق أو بعد منتصف الليل
 let lastKey = todayKey();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastKey = todayKey(); renderAll(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastKey = todayKey(); pullPending(); renderAll(); } });
 setInterval(() => { if (todayKey() !== lastKey) { lastKey = todayKey(); renderAll(); } }, 30000);
 
 // ---------- التثبيت ----------
 let deferred;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("install").classList.add("on"); });
 $("installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").classList.remove("on"); };
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if (!NATIVE && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 renderHome();
+if (NATIVE) { save(); pullPending(); }
 go(RENDER[location.hash.slice(1)] ? location.hash.slice(1) : "home");
 checkBadges();

@@ -1,0 +1,141 @@
+package com.salawat.habib
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+
+/** يعرض ملفات الموقع نفسها من داخل التطبيق (دون إنترنت)، ويربطها بالويدجت والتذكير */
+class MainActivity : Activity() {
+
+    private lateinit var web: WebView
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+
+    companion object {
+        var current: MainActivity? = null
+        private const val PICK_FILE = 7
+        private const val HOST = "https://appassets.androidplatform.net/assets/www/index.html"
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = 0xFF0C1A16.toInt()
+        window.navigationBarColor = 0xFF0C1A16.toInt()
+
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        web = WebView(this).apply {
+            setBackgroundColor(0xFF0C1A16.toInt())
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.textZoom = 100
+            addJavascriptInterface(Bridge(), "AndroidBridge")
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
+                    loader.shouldInterceptRequest(r.url)
+
+                override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                    if (r.url.host == "appassets.androidplatform.net") return false
+                    startActivity(Intent(Intent.ACTION_VIEW, r.url)); return true
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                    fileCallback?.onReceiveValue(null); fileCallback = cb
+                    val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    return try { startActivityForResult(i, PICK_FILE); true } catch (e: Exception) { fileCallback = null; false }
+                }
+            }
+        }
+        setContentView(web)
+        if (savedInstanceState == null) web.loadUrl(HOST) else web.restoreState(savedInstanceState)
+
+        Reminder.schedule(this)
+        askNotificationPermission()
+    }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && !Store.askedNotif(this) &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            Store.setAskedNotif(this)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+    }
+
+    fun pullPending() = runOnUiThread { web.evaluateJavascript("window.pullPending && pullPending()", null) }
+
+    override fun onResume() { super.onResume(); current = this; pullPending() }
+    override fun onPause() { super.onPause(); if (current === this) current = null; StreakWidget.updateAll(this) }
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // الصفحة تغلق النافذة المفتوحة أو تعود للرئيسية؛ وإلا يُغلق التطبيق
+        web.evaluateJavascript("window.onNativeBack ? onNativeBack() : false") { handled ->
+            @Suppress("DEPRECATION")
+            if (handled != "true") super.onBackPressed()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PICK_FILE) {
+            val uri = data?.data
+            fileCallback?.onReceiveValue(if (resultCode == RESULT_OK && uri != null) arrayOf(uri) else null)
+            fileCallback = null
+        }
+    }
+
+    /** ما تستطيع الصفحة طلبه من أندرويد */
+    inner class Bridge {
+        private val ctx get() = this@MainActivity
+
+        @JavascriptInterface
+        fun sync(json: String) { Store.sync(ctx, json); StreakWidget.updateAll(ctx) }
+
+        @JavascriptInterface
+        fun takePending(): String = Store.takePending(ctx)
+
+        @JavascriptInterface
+        fun getReminder(): String = JSONObject()
+            .put("on", Store.reminderOn(ctx)).put("h", Store.reminderH(ctx)).put("m", Store.reminderM(ctx)).toString()
+
+        @JavascriptInterface
+        fun setReminder(on: Boolean, h: Int, m: Int) {
+            Store.setReminder(ctx, on, h, m)
+            Reminder.schedule(ctx)
+            if (on && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) }
+            }
+        }
+
+        @JavascriptInterface
+        fun share(text: String) = runOnUiThread {
+            val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            startActivity(Intent.createChooser(i, "مشاركة"))
+        }
+
+        @JavascriptInterface
+        fun vibrate(big: Boolean) = StreakWidget.vibrate(ctx, big)
+    }
+}
