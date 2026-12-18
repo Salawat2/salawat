@@ -1,0 +1,392 @@
+// صلِّ على الحبيب ﷺ — كل البيانات تُحفظ على الجهاز فقط (localStorage)
+"use strict";
+
+const $ = id => document.getElementById(id);
+const KEY = "salawat-v1";
+const AR = n => Number(n).toLocaleString("en-US");
+const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const DAYS = ["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"];
+const C = 339.3; // محيط حلقة العداد
+
+// ---------- التخزين ----------
+const fresh = () => ({
+  days: {},            // "YYYY-MM-DD" -> عدد الصلوات
+  rewarded: {},        // "YYYY-MM-DD" -> آخر مئة أُعطيت مكافأتها في ذلك اليوم
+  treasures: 0,        // عدد الكنوز المفتوحة (بالترتيب)
+  adhkar: {},          // "YYYY-MM-DD" -> { id: عدد }
+  badges: [],
+  set: { goal: 300, thr: 100, formula: "short", vib: true, snd: false }
+});
+let S;
+try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); S.set = Object.assign(fresh().set, S.set); }
+catch { S = fresh(); }
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+// ---------- التاريخ ----------
+const pad = n => String(n).padStart(2, "0");
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayKey = () => keyOf(new Date());
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const countOf = k => S.days[k] || 0;
+
+// ---------- الحسابات ----------
+function streakInfo() {
+  const thr = S.set.thr, t = new Date();
+  const todayOk = countOf(keyOf(t)) >= thr;
+  let cur = 0, d = todayOk ? t : addDays(t, -1);
+  while (countOf(keyOf(d)) >= thr) { cur++; d = addDays(d, -1); }
+  // أطول سلسلة عبر كل الأيام المسجّلة
+  const keys = Object.keys(S.days).filter(k => S.days[k] >= thr).sort();
+  let longest = 0, run = 0, prev = null;
+  for (const k of keys) {
+    const dt = parseKey(k);
+    run = prev && keyOf(addDays(prev, 1)) === k ? run + 1 : 1;
+    longest = Math.max(longest, run); prev = dt;
+  }
+  return { cur, longest: Math.max(longest, cur), todayOk };
+}
+const total = () => Object.values(S.days).reduce((a, b) => a + b, 0);
+const best = () => Math.max(0, ...Object.values(S.days));
+
+// ---------- الصوت والاهتزاز ----------
+let actx;
+function tick(big) {
+  if (S.set.vib && navigator.vibrate) navigator.vibrate(big ? [40, 60, 80] : 12);
+  if (!S.set.snd && !big) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = big ? [523.25, 659.25, 783.99, 1046.5] : [880];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * 0.11;
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(big ? 0.18 : 0.08, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (big ? 0.6 : 0.08));
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.7);
+    });
+  } catch {}
+}
+
+// ---------- واجهة ----------
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
+const open = id => $(id).classList.add("on");
+const close = el => el.classList.remove("on");
+document.querySelectorAll(".sheet").forEach(sh => {
+  sh.addEventListener("click", e => { if (e.target === sh || e.target.closest("[data-close]")) close(sh); });
+});
+
+function ripple(btn, e) {
+  const r = btn.getBoundingClientRect(), s = r.width * 0.7, el = document.createElement("span");
+  const x = (e && e.clientX ? e.clientX : r.left + r.width / 2) - r.left - s / 2;
+  const y = (e && e.clientY ? e.clientY : r.top + r.height / 2) - r.top - s / 2;
+  el.className = "tap-ripple"; Object.assign(el.style, { width: s + "px", height: s + "px", left: x + "px", top: y + "px" });
+  btn.appendChild(el); setTimeout(() => el.remove(), 520);
+}
+function sparks() {
+  const r = $("counter").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement("span"), a = (i / 18) * Math.PI * 2, d = 120 + Math.random() * 80;
+    s.className = "spark"; s.textContent = ["✦", "✧", "★", "۞"][i % 4];
+    s.style.cssText = `left:${cx}px;top:${cy}px;color:${i % 2 ? "#f0d58e" : "#4fc597"};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px`;
+    document.body.appendChild(s); setTimeout(() => s.remove(), 1200);
+  }
+}
+
+// ---------- الرئيسية ----------
+function renderHome() {
+  const k = todayKey(), n = countOf(k), goal = S.set.goal, st = streakInfo();
+  $("today").textContent = AR(n);
+  const inHundred = n % 100;
+  $("ring").style.strokeDashoffset = C - (C * (n > 0 && inHundred === 0 ? 100 : inHundred)) / 100;
+  $("toNext").textContent = `${AR(100 - inHundred)} للكنز التالي`;
+  const pct = Math.min(100, Math.round((n / goal) * 100));
+  $("goalTxt").textContent = `هدف اليوم: ${AR(n)} / ${AR(goal)}`;
+  $("goalPct").textContent = n >= goal ? "تمّ ✓" : pct + "%";
+  $("goalBar").style.width = pct + "%";
+  $("tCount").textContent = AR(Math.min(S.treasures, REWARDS.length));
+
+  // الويدجت
+  $("wDays").textContent = AR(st.cur);
+  $("wFlame").classList.toggle("dead", st.cur === 0);
+  const left = Math.max(0, S.set.thr - n);
+  $("wTitle").textContent = st.cur ? `سلسلة ${AR(st.cur)} ${st.cur === 1 ? "يوم" : st.cur <= 10 ? "أيام" : "يومًا"}` : "ابدأ سلسلتك اليوم";
+  $("wSub").innerHTML = st.todayOk
+    ? `أحسنت! حافظت على سلسلتك اليوم ✓ · أطول سلسلة: ${AR(st.longest)}`
+    : st.cur
+      ? `باقٍ <b style="color:var(--gold2)">${AR(left)}</b> صلاة لتحافظ على السلسلة اليوم`
+      : `صلِّ ${AR(left)} صلاة اليوم لتبدأ أول يوم في سلسلتك`;
+  const wk = $("wWeek"); wk.innerHTML = "";
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(new Date(), -i), c = countOf(keyOf(d)), el = document.createElement("i");
+    el.textContent = i === 0 ? "اليوم" : DAYS[d.getDay()];
+    if (c >= S.set.thr) el.classList.add("ok"); else if (c > 0) el.classList.add("part");
+    if (i === 0) el.classList.add("today");
+    wk.appendChild(el);
+  }
+
+  // الجمعة
+  const now = new Date(), dow = now.getDay(), fr = $("friday");
+  if (dow === 5 || (dow === 4 && now.getHours() >= 17)) {
+    fr.hidden = false;
+    fr.innerHTML = `<b>${dow === 5 ? "يوم الجمعة" : "ليلة الجمعة"}</b> — «أكثِروا عليَّ من الصلاة يوم الجمعة وليلة الجمعة». اجعل هدفك اليوم أكبر 🤍`;
+  } else fr.hidden = true;
+
+  const f = FORMULAS.find(x => x.id === S.set.formula) || FORMULAS[0];
+  $("formula").innerHTML = `${f.text}<small>اضغط لتغيير الصيغة</small>`;
+  $("formula").classList.toggle("long", f.text.length > 60);
+  $("dateLine").textContent = `${DAYS[now.getDay()]} ${AR(now.getDate())} ${MONTHS[now.getMonth()]}`;
+
+  if ("setAppBadge" in navigator) { (st.cur ? navigator.setAppBadge(st.cur) : navigator.clearAppBadge()).catch(() => {}); }
+}
+
+function add(amount, e) {
+  const k = todayKey(), before = countOf(k), after = before + amount;
+  S.days[k] = after;
+  // مكافأة لكل مئة جديدة في اليوم
+  const hundreds = Math.floor(after / 100), given = S.rewarded[k] || 0;
+  let newOnes = 0;
+  if (hundreds > given) { newOnes = hundreds - given; S.rewarded[k] = hundreds; S.treasures += newOnes; }
+  save();
+  const c = $("counter");
+  if (e !== null) { ripple(c, e); c.classList.add("hit"); setTimeout(() => c.classList.remove("hit"), 90); }
+  const b = $("today"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+  tick(newOnes > 0);
+  renderHome();
+  if (newOnes) { sparks(); setTimeout(() => showReward(hundreds * 100, S.treasures - 1), 350); }
+  else if (before < S.set.goal && after >= S.set.goal) toast("🎉 أتممت هدف اليوم، زادك الله نورًا");
+  checkBadges();
+}
+
+function showReward(milestone, idx) {
+  const r = REWARDS[idx % REWARDS.length], firstRound = idx < REWARDS.length;
+  $("rMedal").textContent = milestone >= 1000 ? "👑" : milestone % 500 === 0 ? "🌟" : "📜";
+  $("rTitle").textContent = `ما شاء الله! ${AR(milestone)} صلاة اليوم`;
+  $("rSub").textContent = firstRound ? `فتحتَ الكنز رقم ${AR(idx + 1)} من ${AR(REWARDS.length)}` : "جمعتَ كل الكنوز — وهذا تذكير من كنوزك";
+  $("rTx").textContent = r.t; $("rSrc").textContent = r.s; $("rNt").textContent = r.n || "";
+  open("reward");
+}
+
+$("counter").addEventListener("pointerdown", e => { e.preventDefault(); add(1, e); });
+$("counter").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); add(1, null); } });
+$("counter").addEventListener("click", e => e.preventDefault());
+$("undo").onclick = () => {
+  const k = todayKey(); if (!countOf(k)) return;
+  S.days[k]--; save(); renderHome(); toast("تم التراجع عن صلاة واحدة");
+};
+$("formula").onclick = () => { open("settings"); renderSettings(); };
+$("widget").onclick = () => go("streak");
+$("goTreasures").onclick = () => go("treasures");
+$("addMany").onclick = () => {
+  const seg = $("addSeg"); seg.innerHTML = "";
+  [10, 33, 50, 100, 300, 500, 1000].forEach(n => {
+    const b = document.createElement("button"); b.textContent = "+" + AR(n);
+    b.onclick = () => { close($("addSheet")); add(n, null); toast(`أُضيفت ${AR(n)} صلاة`); };
+    seg.appendChild(b);
+  });
+  open("addSheet");
+};
+
+// ---------- السلسلة ----------
+let calMonth = new Date(); calMonth.setDate(1);
+function level(c) {
+  if (!c) return ""; if (c >= S.set.goal) return "l4";
+  const p = c / S.set.goal; return p >= 0.66 ? "l3" : p >= 0.33 ? "l2" : "l1";
+}
+function renderStreak() {
+  const st = streakInfo();
+  $("sCur").textContent = AR(st.cur); $("sLong").textContent = AR(st.longest);
+  $("sTotal").textContent = AR(total()); $("sBest").textContent = AR(best());
+  $("streakRule").textContent = `يُحسب اليوم في السلسلة إذا بلغت فيه ${AR(S.set.thr)} صلاة أو أكثر. السلسلة لا تنقطع حتى ينتهي اليوم، فلا تقلق إن لم تُكمل بعد. (يمكنك تغيير الشرط من الإعدادات)`;
+
+  const ch = $("chart"); ch.innerHTML = "";
+  const vals = []; for (let i = 29; i >= 0; i--) vals.push(countOf(keyOf(addDays(new Date(), -i))));
+  const mx = Math.max(S.set.goal, ...vals);
+  vals.forEach((v, i) => {
+    const d = document.createElement("div");
+    d.style.height = Math.max(2, (v / mx) * 100) + "%"; d.title = AR(v);
+    if (!v) d.classList.add("z"); if (i === 29) d.classList.add("t");
+    ch.appendChild(d);
+  });
+  const d0 = addDays(new Date(), -29); $("cx0").textContent = `${AR(d0.getDate())} ${MONTHS[d0.getMonth()]}`;
+
+  // التقويم
+  $("calTitle").textContent = `${MONTHS[calMonth.getMonth()]} ${AR(calMonth.getFullYear())}`;
+  const cal = $("cal"); cal.innerHTML = "";
+  ["ح", "ن", "ث", "ر", "خ", "ج", "س"].forEach(x => { const e = document.createElement("div"); e.className = "dn"; e.textContent = x; cal.appendChild(e); });
+  for (let i = 0; i < calMonth.getDay(); i++) cal.appendChild(document.createElement("div"));
+  const days = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate(), tk = todayKey(), now = new Date();
+  for (let i = 1; i <= days; i++) {
+    const dt = new Date(calMonth.getFullYear(), calMonth.getMonth(), i), k = keyOf(dt), c = countOf(k), e = document.createElement("div");
+    e.className = "d " + level(c) + (k === tk ? " today" : "") + (dt > now ? " fut" : "");
+    e.textContent = AR(i); e.title = `${AR(c)} صلاة`;
+    e.onclick = () => toast(`${AR(i)} ${MONTHS[dt.getMonth()]}: ${AR(c)} صلاة`);
+    cal.appendChild(e);
+  }
+
+  const bd = $("badges"); bd.innerHTML = "";
+  BADGES.forEach(b => {
+    const on = S.badges.includes(b.id), e = document.createElement("div");
+    e.className = "badge" + (on ? "" : " lock");
+    e.innerHTML = `<span class="e">${b.icon}</span><b>${b.name}</b><small>${b.desc}</small>`;
+    bd.appendChild(e);
+  });
+}
+$("calPrev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); renderStreak(); };
+$("calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); renderStreak(); };
+
+function checkBadges() {
+  const st = streakInfo(), s = { total: total(), best: best(), longest: st.longest };
+  BADGES.forEach(b => {
+    if (!S.badges.includes(b.id) && b.test(s)) {
+      S.badges.push(b.id); save();
+      setTimeout(() => toast(`${b.icon} وسام جديد: ${b.name}`), $("reward").classList.contains("on") ? 2500 : 600);
+    }
+  });
+}
+
+// ---------- الكنوز ----------
+function renderTreasures() {
+  const opened = Math.min(S.treasures, REWARDS.length);
+  $("tOpen").textContent = AR(opened); $("tAll").textContent = AR(REWARDS.length);
+  const L = $("tList"); L.innerHTML = "";
+  for (let i = opened - 1; i >= 0; i--) {
+    const r = REWARDS[i], e = document.createElement("div");
+    e.className = "card treasure";
+    e.innerHTML = `<span class="no">#${AR(i + 1)}</span><div class="tx"></div><div class="src"></div>${r.n ? '<div class="nt"></div>' : ""}<button class="share">مشاركة ↗</button>`;
+    e.querySelector(".tx").textContent = r.t; e.querySelector(".src").textContent = r.s;
+    if (r.n) e.querySelector(".nt").textContent = r.n;
+    e.querySelector(".share").onclick = () => shareText(`${r.t}\n${r.s}\n\nاللهم صلِّ وسلّم على نبينا محمد ﷺ`);
+    L.appendChild(e);
+  }
+  if (opened < REWARDS.length) {
+    const need = 100 - (countOf(todayKey()) % 100), e = document.createElement("div");
+    e.className = "card treasure locked";
+    e.innerHTML = `<span class="lk">🔒</span><div>الكنز التالي يُفتح بعد <b style="color:var(--gold2)">${AR(need)}</b> صلاة<br><small>باقٍ ${AR(REWARDS.length - opened)} كنزًا لم تُفتح بعد</small></div>`;
+    L.prepend(e);
+  }
+}
+async function shareText(t) {
+  try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast("نُسخ النص"); } } catch {}
+}
+
+// ---------- الأذكار ----------
+let curD = null;
+const dCount = id => ((S.adhkar[todayKey()] || {})[id]) || 0;
+function setD(id, v) { const k = todayKey(); (S.adhkar[k] = S.adhkar[k] || {})[id] = Math.max(0, v); save(); }
+function renderAdhkar() {
+  const L = $("dList"); L.innerHTML = "";
+  ADHKAR.forEach(d => {
+    const n = dCount(d.id), p = Math.min(1, n / d.goal), e = document.createElement("div");
+    e.className = "card dhikr";
+    e.innerHTML = `<div class="tx"></div><div class="mini${n >= d.goal ? " done" : ""}"><svg viewBox="0 0 60 60"><circle class="bgc" cx="30" cy="30" r="25"/><circle class="fg" cx="30" cy="30" r="25" stroke-dasharray="157" stroke-dashoffset="${157 - 157 * p}"/></svg><b>${n >= d.goal ? "✓" : AR(n)}</b></div>`;
+    e.querySelector(".tx").textContent = d.text;
+    e.onclick = () => openDhikr(d);
+    L.appendChild(e);
+  });
+}
+function openDhikr(d) {
+  curD = d; $("dTx").textContent = d.text;
+  $("dFd").innerHTML = ""; $("dFd").append(d.fadl); const s = document.createElement("small"); s.textContent = d.src; $("dFd").append(s);
+  renderD(); open("dSheet");
+}
+function renderD() {
+  const n = dCount(curD.id), g = curD.goal;
+  $("dCount").textContent = AR(n); $("dGoal").textContent = n >= g ? `أتممت ${AR(g)} ✓` : `من ${AR(g)}`;
+  const r = n % g; $("dRing").style.strokeDashoffset = C - C * ((n && !r) ? 1 : r / g);
+}
+$("dCounter").addEventListener("pointerdown", e => {
+  e.preventDefault(); const n = dCount(curD.id) + 1; setD(curD.id, n);
+  ripple($("dCounter"), e); tick(n === curD.goal);
+  if (n === curD.goal) toast("✓ أتممت الذكر، تقبّل الله"); renderD(); renderAdhkar();
+});
+$("dUndo").onclick = () => { setD(curD.id, dCount(curD.id) - 1); renderD(); renderAdhkar(); };
+$("dReset").onclick = () => { setD(curD.id, 0); renderD(); renderAdhkar(); };
+
+// ---------- الفضل ----------
+function renderVirtues() {
+  const L = $("vList"); if (L.childElementCount) return;
+  VIRTUES.forEach((v, i) => {
+    const e = document.createElement("div");
+    e.className = "card vsec" + (i === 0 ? " open" : "");
+    const items = v.items.map(it => `<div class="vi"><h4></h4><p></p>${it.s ? "<small></small>" : ""}</div>`).join("");
+    e.innerHTML = `<button><span class="ic">${v.icon}</span><span></span><span class="ch">⌄</span></button><div class="vbody">${v.intro ? '<p class="intro"></p>' : ""}${items}${v.note ? '<div class="note"></div>' : ""}</div>`;
+    e.querySelector("button span:nth-child(2)").textContent = v.title;
+    if (v.intro) e.querySelector(".intro").textContent = v.intro;
+    e.querySelectorAll(".vi").forEach((el, j) => {
+      const it = v.items[j]; el.querySelector("h4").textContent = it.h; el.querySelector("p").textContent = it.t;
+      if (it.s) el.querySelector("small").textContent = it.s;
+    });
+    if (v.note) e.querySelector(".note").textContent = v.note;
+    e.querySelector("button").onclick = () => e.classList.toggle("open");
+    L.appendChild(e);
+  });
+}
+
+// ---------- الإعدادات ----------
+function seg(el, values, cur, fmt, onPick) {
+  el.innerHTML = "";
+  values.forEach(v => {
+    const b = document.createElement("button"); b.textContent = fmt(v); b.classList.toggle("on", v === cur);
+    b.onclick = () => { onPick(v); save(); renderSettings(); renderAll(); };
+    el.appendChild(b);
+  });
+}
+function renderSettings() {
+  seg($("goalSeg"), [100, 200, 300, 500, 1000, 2000], S.set.goal, AR, v => S.set.goal = v);
+  seg($("thrSeg"), [1, 10, 33, 100, 300], S.set.thr, v => v === 1 ? "أي عدد" : AR(v), v => S.set.thr = v);
+  const fl = $("fList"); fl.innerHTML = "";
+  FORMULAS.forEach(f => {
+    const b = document.createElement("button"); b.textContent = f.text; b.classList.toggle("on", f.id === S.set.formula);
+    b.onclick = () => { S.set.formula = f.id; save(); renderSettings(); renderHome(); };
+    fl.appendChild(b);
+  });
+  $("swVib").classList.toggle("on", S.set.vib); $("swSnd").classList.toggle("on", S.set.snd);
+}
+$("openSettings").onclick = () => { renderSettings(); open("settings"); };
+$("swVib").onclick = () => { S.set.vib = !S.set.vib; save(); renderSettings(); };
+$("swSnd").onclick = () => { S.set.snd = !S.set.snd; save(); renderSettings(); if (S.set.snd) tick(false); };
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `salawat-${todayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!d.days) throw 0;
+    S = Object.assign(fresh(), d); S.set = Object.assign(fresh().set, d.set); save(); renderAll(); renderSettings(); toast("تمت الاستعادة ✓");
+  } catch { toast("الملف غير صالح"); }
+  e.target.value = "";
+};
+$("resetBtn").onclick = () => {
+  if (!confirm("سيُمسح كل ما سجّلته (السلسلة والكنوز والأذكار). هل أنت متأكد؟")) return;
+  S = fresh(); save(); renderAll(); renderSettings(); toast("مُسحت البيانات");
+};
+
+// ---------- التنقل ----------
+const RENDER = { home: renderHome, streak: renderStreak, treasures: renderTreasures, adhkar: renderAdhkar, virtues: renderVirtues };
+let curView = "home";
+function go(v) {
+  curView = v;
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  RENDER[v](); scrollTo({ top: 0 });
+  if (location.hash.slice(1) !== v) history.replaceState(null, "", v === "home" ? location.pathname + location.search : "#" + v);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.v));
+function renderAll() { renderHome(); if (curView !== "home") RENDER[curView](); }
+
+// يتجدد العرض عند الرجوع للتطبيق أو بعد منتصف الليل
+let lastKey = todayKey();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastKey = todayKey(); renderAll(); } });
+setInterval(() => { if (todayKey() !== lastKey) { lastKey = todayKey(); renderAll(); } }, 30000);
+
+// ---------- التثبيت ----------
+let deferred;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("install").classList.add("on"); });
+$("installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").classList.remove("on"); };
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+renderHome();
+go(RENDER[location.hash.slice(1)] ? location.hash.slice(1) : "home");
+checkBadges();
