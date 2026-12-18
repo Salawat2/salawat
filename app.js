@@ -856,12 +856,12 @@ checkBadges();
 
 // ---------- استمع وردّد ----------
 const VOICES = [
-  { id: "notif", name: "صوت الإشعار", f: "audio/salli.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ" },
-  { id: "v2", name: "حازم", f: "audio/salli2.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ" },
-  { id: "fahad", name: "فهد", f: "audio/fahad.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ" },
-  { id: "ahmad", name: "أحمد", f: "audio/ahmad.mp3", t: "صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ… اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ" },
-  { id: "mohamed", name: "محمد", f: "audio/mohamed.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ" },
-  { id: "faisal", name: "فيصل · الإبراهيمية", f: "audio/faisal.mp3", t: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ" }
+  { id: "notif", name: "اللهم صلِّ وسلِّم على نبينا محمد ﷺ — صوت الإشعار", f: "audio/salli.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ" },
+  { id: "v2", name: "اللهم صلِّ وسلِّم وبارك على سيدنا محمد وعلى آله وصحبه", f: "audio/salli2.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ" },
+  { id: "fahad", name: "اللهم صلِّ وسلِّم على نبينا محمد ﷺ — بصوت آخر", f: "audio/fahad.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ" },
+  { id: "ahmad", name: "صلى الله عليه وسلم… اللهم صلِّ على سيدنا محمد", f: "audio/ahmad.mp3", t: "صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ… اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ" },
+  { id: "mohamed", name: "اللهم صلِّ وسلِّم وبارك على نبينا محمد", f: "audio/mohamed.mp3", t: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ" },
+  { id: "faisal", name: "الصلاة الإبراهيمية: اللهم صلِّ على محمد وعلى آل محمد…", f: "audio/faisal.mp3", t: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ" }
 ];
 const LP = { audio: new Audio(), on: false, n: 0, timer: 0, lock: null };
 LP.audio.preload = "auto";
@@ -876,7 +876,7 @@ function renderListen() {
   $("lPlay").classList.toggle("playing", LP.on);
   const pick = (el, vals, cur, fmt, set) => { el.innerHTML = ""; vals.forEach(x => { const b = document.createElement("button"); b.textContent = fmt(x); b.classList.toggle("on", x === cur);
     b.onclick = () => { set(x); save(); renderListen(); }; el.appendChild(b); }); };
-  pick($("lVoice"), VOICES.map(x => x.id), v.id, id => VOICES.find(x => x.id === id).name, x => { S.set.lVoice = x; LP.audio.src = ""; });
+  pick($("lVoice"), VOICES.map(x => x.id), v.id, id => VOICES.find(x => x.id === id).name, x => { S.set.lVoice = x; LP.audio.src = ""; if (!LP.on) lPlayOnce(); });
   const reps = [1, 10, 33, 100, 0];
   pick($("lRep"), reps, reps.includes(T) ? T : -1, x => x ? AR(x) : "∞ متواصل", x => { S.set.lRep = x; $("lCustom").value = ""; });
   if (!reps.includes(T)) $("lCustom").value = T;
