@@ -145,6 +145,17 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getSounds(): String = JSONObject()
+            .put("available", org.json.JSONArray(Sounds.available(ctx)))
+            .put("current", Store.sound(ctx)).toString()
+
+        @JavascriptInterface
+        fun setSound(id: String) { if (id in Sounds.ALL) { Store.setSound(ctx, id); Sounds.play(ctx, id) } }
+
+        @JavascriptInterface
+        fun testSound() = Sounds.play(ctx, Store.sound(ctx))
+
+        @JavascriptInterface
         fun getState(): String = Store.fullState(ctx)
 
         @JavascriptInterface

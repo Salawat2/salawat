@@ -13,7 +13,9 @@ import android.os.Build
 import java.util.Calendar
 
 object Reminder {
-    private const val CHANNEL = "daily"
+    /** في أندرويد 8+ الصوت جزء من القناة ولا يتغير بعد إنشائها، فلكل صوت قناته */
+    private fun channelFor(sound: String) = "reminder_$sound"
+
     const val ACTION_REMIND = "com.salawat.habib.REMIND"
     const val ACTION_MIDNIGHT = "com.salawat.habib.MIDNIGHT"
 
@@ -59,8 +61,16 @@ object Reminder {
         if (Build.VERSION.SDK_INT >= 33 &&
             c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "التذكير اليومي", NotificationManager.IMPORTANCE_DEFAULT))
+        val sound = Store.sound(c).let { if (Sounds.has(c, it)) it else "default" }
+        val channel = channelFor(sound)
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.deleteNotificationChannel("daily") // قناة الإصدارات السابقة
+            val names = mapOf("voice" to "بصوت الصلاة على النبي ﷺ", "chime" to "بنغمة هادئة", "default" to "بصوت الجهاز", "silent" to "بلا صوت")
+            nm.createNotificationChannel(NotificationChannel(channel, "التذكير اليومي (${names[sound]})",
+                if (sound == "silent") NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setSound(Sounds.uri(c, sound), Sounds.attrs)
+            })
+        }
 
         val s = Store.streak(c); val thr = Store.threshold(c)
         val friday = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
@@ -76,8 +86,8 @@ object Reminder {
             Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         @Suppress("DEPRECATION")
-        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CHANNEL)
-                else android.app.Notification.Builder(c)
+        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, channel)
+                else android.app.Notification.Builder(c).apply { setSound(Sounds.uri(c, sound)) }
         b.setSmallIcon(R.drawable.ic_notif)
             .setColor(0xFFD9B45F.toInt())
             .setContentTitle(title)

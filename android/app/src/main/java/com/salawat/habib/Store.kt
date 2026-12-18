@@ -77,6 +77,10 @@ object Store {
     fun setReminder(c: Context, on: Boolean, h: Int, m: Int) =
         prefs(c).edit().putBoolean("rem_on", on).putInt("rem_h", h).putInt("rem_m", m).apply()
 
+    // صوت الإشعار: voice أو chime أو default أو silent
+    fun sound(c: Context): String = prefs(c).getString("sound", null) ?: if (Sounds.has(c, "voice")) "voice" else "chime"
+    fun setSound(c: Context, s: String) = prefs(c).edit().putString("sound", s).apply()
+
     fun askedNotif(c: Context) = prefs(c).getBoolean("asked_notif", false)
     fun setAskedNotif(c: Context) = prefs(c).edit().putBoolean("asked_notif", true).apply()
 }

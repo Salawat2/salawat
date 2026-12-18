@@ -441,6 +441,14 @@ function renderSettings() {
     let r = { on: true, h: 20, m: 0 }; try { r = JSON.parse(NATIVE.getReminder()); } catch {}
     $("swRem").classList.toggle("on", r.on);
     $("remTime").value = `${pad(r.h)}:${pad(r.m)}`;
+    let snd = { available: [], current: "" }; try { snd = JSON.parse(NATIVE.getSounds()); } catch {}
+    const names = { voice: "🎙️ «اللهم صلِّ وسلِّم على نبينا محمد»", chime: "🔔 نغمة هادئة", default: "📱 صوت الجهاز", silent: "🔕 بلا صوت" };
+    const sg = $("soundSeg"); sg.innerHTML = "";
+    snd.available.forEach(id => {
+      const b = document.createElement("button"); b.textContent = names[id] || id; b.classList.toggle("on", id === snd.current);
+      b.onclick = () => { try { NATIVE.setSound(id); } catch {} renderSettings(); };
+      sg.appendChild(b);
+    });
   }
 }
 function setReminder(on) {
@@ -448,6 +456,7 @@ function setReminder(on) {
   try { NATIVE.setReminder(on, h, m); } catch {}
   renderSettings(); toast(on ? `🔔 التذكير كل يوم الساعة ${pad(h)}:${pad(m)}` : "أُوقف التذكير");
 }
+$("testSound").onclick = () => { try { NATIVE.testSound(); } catch {} };
 $("swRem").onclick = () => setReminder(!$("swRem").classList.contains("on"));
 $("remTime").onchange = () => setReminder(true);
 $("openSettings").onclick = () => { renderSettings(); open("settings"); };
