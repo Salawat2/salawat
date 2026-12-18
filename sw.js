@@ -1,6 +1,6 @@
 // يحفظ التطبيق على الجهاز ليعمل دون إنترنت
-const CACHE = "salawat-v4";
-const CORE = ["./", "index.html", "app.js", "data.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "fonts/fonts.css",
+const CACHE = "salawat-v5";
+const CORE = ["./", "index.html", "app.js", "data.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "fonts/fonts.css", "fonts/LaylaDiwani.ttf",
   ...["amiri-400","amiri-700","tajawal-400","tajawal-500","tajawal-700","tajawal-800"].flatMap(f => [`fonts/${f}-arabic.woff2`, `fonts/${f}-latin.woff2`])];
 
 self.addEventListener("install", e => {

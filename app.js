@@ -1,4 +1,4 @@
-// صلِّ على الحبيب ﷺ — كل البيانات تُحفظ على الجهاز فقط (localStorage)
+// صلوات — كل البيانات تُحفظ على الجهاز فقط (localStorage)
 "use strict";
 
 const $ = id => document.getElementById(id);

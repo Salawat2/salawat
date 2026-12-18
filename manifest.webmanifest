@@ -1,6 +1,6 @@
 {
-  "name": "صلِّ على الحبيب ﷺ",
-  "short_name": "صلِّ على الحبيب",
+  "name": "صلوات — الصلاة على النبي ﷺ",
+  "short_name": "صلوات",
   "description": "عدّاد الصلاة على النبي ﷺ مع سلسلة الأيام والكنوز والأذكار",
   "lang": "ar",
   "dir": "rtl",
@@ -12,13 +12,54 @@
   "background_color": "#0c1a16",
   "theme_color": "#0c1a16",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "السلسلة", "url": "./#streak", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "الكنوز", "url": "./#treasures", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "الأذكار", "url": "./#adhkar", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "السلسلة",
+      "url": "./#streak",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الكنوز",
+      "url": "./#treasures",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الأذكار",
+      "url": "./#adhkar",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

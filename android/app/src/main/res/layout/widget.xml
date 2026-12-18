@@ -43,7 +43,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="صلِّ على الحبيب ﷺ"
+            android:text="صلوات · الصلاة على النبي ﷺ"
             android:textColor="#8FA39A"
             android:textSize="11sp" />
         <TextView

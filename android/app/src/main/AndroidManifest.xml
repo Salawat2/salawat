@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
-        android:label="صلِّ على الحبيب"
+        android:label="صلوات"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
@@ -27,7 +27,7 @@
         </activity>
 
         <!-- الويدجت -->
-        <receiver android:name=".StreakWidget" android:exported="true" android:label="سلسلة الصلاة على النبي ﷺ">
+        <receiver android:name=".StreakWidget" android:exported="true" android:label="صلوات — السلسلة">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
