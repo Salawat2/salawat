@@ -32,8 +32,12 @@ object Store {
             .putString("days", o.optJSONObject("days")?.toString() ?: "{}")
             .putInt("thr", o.optInt("thr", 100))
             .putInt("goal", o.optInt("goal", 300))
-            .apply()
+            .putString("full", o.optString("full", prefs(c).getString("full", "") ?: ""))
+            .commit()
     }
+
+    /** نسخة كاملة من بيانات التطبيق، تُستعاد إن مُسحت ذاكرة الصفحة */
+    fun fullState(c: Context): String = prefs(c).getString("full", "") ?: ""
 
     @Synchronized
     fun addPending(c: Context, n: Int) {

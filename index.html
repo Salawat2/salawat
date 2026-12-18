@@ -96,6 +96,50 @@ header h1 small{display:block;font-family:"Tajawal";font-size:12px;color:var(--m
 .bar{height:10px;border-radius:6px;background:#1d3a32;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--emerald),var(--emerald2));border-radius:6px;transition:width .4s}
 
+/* بطاقة التسجيل */
+.logcard{margin-top:14px}
+.logtop{display:flex;gap:14px;align-items:center}
+.dial{position:relative;width:104px;height:104px;flex:none;display:grid;place-items:center}
+.dial .ring{inset:0;width:100%;height:100%}
+.dial .ring circle{stroke-width:8}
+.dial .cnt b{font-size:30px}
+.dial .cnt span{font-size:11.5px}
+.logtxt h3{margin:0 0 4px;font-size:17px}
+.logtxt p{margin:0;font-size:13px;color:var(--ink2);line-height:1.6}
+.logtxt em{display:block;font-style:normal;color:var(--gold);font-size:12.5px;margin-top:6px}
+.daypick{margin-top:14px}
+.daypick button{font-size:12px;padding:6px 10px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.quick button{padding:14px 6px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);font-size:18px;font-weight:800;color:var(--gold2);transition:transform .08s}
+.quick button:active{transform:scale(.95);background:rgba(217,180,95,.15)}
+.quick button small{display:block;font-size:10.5px;font-weight:500;color:var(--mute)}
+.custom{display:flex;gap:8px;margin-top:10px}
+.custom input{flex:1;min-width:0;font:inherit;font-size:15px;padding:11px 14px;border-radius:14px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);text-align:right}
+.custom input:focus{outline:2px solid var(--gold);border-color:transparent}
+.tasbeeh-open{display:flex;width:100%;gap:12px;align-items:center;text-align:right;margin-top:16px}
+.tasbeeh-open .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(217,180,95,.12);font-size:20px;flex:none}
+.tasbeeh-open b{display:block;font-size:15px}
+.tasbeeh-open small{display:block;font-size:12px;color:var(--mute);margin-top:2px;line-height:1.5}
+.tasbeeh-open .ch{margin-right:auto;color:var(--mute);font-size:22px}
+.entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.entry:last-child{border-bottom:0}
+.entry b{color:var(--gold2);font-size:16px;min-width:64px;text-align:right}
+.entry span{flex:1;color:var(--ink2);font-size:12.5px}
+.entry button{color:var(--mute);font-size:13px;padding:4px 10px;border-radius:9px;border:1px solid var(--line)}
+.empty{color:var(--mute);font-size:13px;text-align:center;padding:6px 0}
+
+/* رؤيته في المنام */
+.dream-card{display:flex;width:100%;gap:14px;align-items:center;text-align:right;margin-top:12px;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 15% 20%,rgba(240,213,142,.18),transparent 45%),linear-gradient(160deg,#1a2a4a,#0f1a2e);border-color:#2d3f66}
+.dream-card::after{content:"✦ ✧ ✦";position:absolute;top:8px;left:14px;font-size:10px;letter-spacing:6px;color:rgba(240,213,142,.5)}
+.dream-card .moon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:26px;color:var(--gold2);background:rgba(240,213,142,.1);box-shadow:0 0 24px rgba(240,213,142,.25);flex:none}
+.dream-card b{display:block;font-size:16px;color:var(--gold2)}
+.dream-card small{display:block;font-size:12.5px;color:#b9c3dc;margin-top:3px;line-height:1.6}
+.dream-card .ch{margin-right:auto;color:#8c9bc0;font-size:22px}
+.vsec.featured{background:radial-gradient(circle at 15% 0,rgba(240,213,142,.12),transparent 40%),linear-gradient(160deg,#1a2a4a,#0f1a2e);border-color:#2d3f66}
+.vsec.featured .vi{border-top-color:#2d3f66}
+.vgroup{margin:18px 0 4px;padding:8px 12px;border-radius:12px;background:rgba(240,213,142,.08);color:var(--gold2);font-weight:700;font-size:14px}
+
 /* الإحصاءات */
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{padding:14px}
@@ -240,15 +284,29 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
 
     <div class="formula" id="formula" role="button" aria-label="تغيير الصيغة"></div>
 
-    <div class="counter-wrap">
-      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d58e"/><stop offset="1" stop-color="#2f9b74"/></linearGradient></defs>
-        <circle class="bgc" cx="60" cy="60" r="54"/>
-        <circle class="fg" id="ring" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
-      </svg>
-      <button class="counter" id="counter" aria-label="صلِّ على النبي، اضغط للعدّ">
-        <div class="cnt"><span>اليوم</span><b id="today">0</b><em id="toNext">100 للكنز التالي</em></div>
-      </button>
+    <!-- التسجيل: الطريقة الأساسية، لمن يعدّ على مسبحته أو بأصابعه -->
+    <div class="card logcard">
+      <div class="logtop">
+        <div class="dial">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d58e"/><stop offset="1" stop-color="#2f9b74"/></linearGradient></defs>
+            <circle class="bgc" cx="60" cy="60" r="54"/>
+            <circle class="fg" id="ring" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
+          </svg>
+          <div class="cnt"><b id="today">0</b><span id="dayLbl">اليوم</span></div>
+        </div>
+        <div class="logtxt">
+          <h3>سجّل صلواتك</h3>
+          <p>عددتَها على مسبحتك أو بأصابعك؟ أضف العدد هنا</p>
+          <em id="toNext">100 للكنز التالي</em>
+        </div>
+      </div>
+      <div class="seg daypick" id="dayPick"><button data-d="0" class="on">اليوم</button><button data-d="1">أمس (نسيت التسجيل)</button></div>
+      <div class="quick" id="quick"></div>
+      <form class="custom" id="customForm">
+        <input type="number" id="customN" inputmode="numeric" min="1" max="100000" placeholder="عدد آخر… مثلًا 250" aria-label="عدد الصلوات">
+        <button class="pill gold" type="submit">أضف</button>
+      </form>
     </div>
 
     <div class="goalbar">
@@ -256,9 +314,22 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
       <div class="bar"><i id="goalBar"></i></div>
     </div>
 
+    <button class="card tasbeeh-open" id="openTasbeeh">
+      <span class="ic">📿</span>
+      <span><b>المسبحة الإلكترونية</b><small>اختيارية: إن لم تكن معك مسبحة، اضغط وعُدّ على الشاشة</small></span>
+      <span class="ch">‹</span>
+    </button>
+
+    <button class="card dream-card" id="dreamCard">
+      <span class="moon">☾</span>
+      <span><b>رؤيته ﷺ في المنام</b><small>«مَن رآني في المنام فقد رآني» — صفته ﷺ، والأسباب التي يُرجى بها هذا الفضل</small></span>
+      <span class="ch">‹</span>
+    </button>
+
+    <div class="sec-title">سجلّ اليوم</div>
+    <div class="card" id="log"></div>
+
     <div class="under">
-      <button class="pill" id="undo">↶ تراجع</button>
-      <button class="pill" id="addMany">+ إضافة عدد</button>
       <button class="pill gold" id="goTreasures">📜 كنوزي <span id="tCount">0</span></button>
     </div>
 
@@ -339,13 +410,6 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
   <button class="btn gold" data-close>تم</button>
 </div></div>
 
-<!-- إضافة عدد -->
-<div class="sheet" id="addSheet"><div class="box">
-  <h2>إضافة صلوات قلتها خارج التطبيق</h2>
-  <div class="seg" id="addSeg"></div>
-  <button class="btn" data-close>إلغاء</button>
-</div></div>
-
 <!-- المكافأة -->
 <div class="sheet reward" id="reward"><div class="box">
   <div class="medal" id="rMedal">📜</div>
@@ -355,6 +419,18 @@ footer{text-align:center;color:var(--mute);font-size:11.5px;margin-top:28px;line
   <div class="src" id="rSrc"></div>
   <div class="nt" id="rNt"></div>
   <button class="btn gold" data-close>اللهم صلِّ وسلّم عليه ﷺ</button>
+</div></div>
+
+<!-- المسبحة الإلكترونية -->
+<div class="sheet dsheet" id="tSheet"><div class="box">
+  <div class="tx" id="tFormula"></div>
+  <div class="fd">كل ضغطة تُضاف إلى عدد اليوم</div>
+  <div class="counter-wrap">
+    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="54"/><circle class="fg" id="tRing" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
+    <button class="counter" id="counter" aria-label="صلِّ على النبي، اضغط للعدّ"><div class="cnt"><span>هذه الجلسة</span><b id="tSession">0</b><em id="tToday"></em></div></button>
+  </div>
+  <div class="under"><button class="pill" id="undo">↶ تراجع</button></div>
+  <button class="btn gold" data-close>تم</button>
 </div></div>
 
 <!-- مسبحة الذكر -->

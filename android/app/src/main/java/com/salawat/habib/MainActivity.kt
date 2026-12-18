@@ -23,10 +23,12 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingSave: String? = null
 
     companion object {
         var current: MainActivity? = null
         private const val PICK_FILE = 7
+        private const val SAVE_FILE = 8
         private const val HOST = "https://appassets.androidplatform.net/assets/www/index.html"
     }
 
@@ -98,6 +100,13 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == SAVE_FILE) {
+            val uri = data?.data; val text = pendingSave; pendingSave = null
+            val ok = resultCode == RESULT_OK && uri != null && text != null && try {
+                contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }; true
+            } catch (e: Exception) { false }
+            web.evaluateJavascript("window.onBackupSaved && onBackupSaved($ok)", null)
+        }
         if (requestCode == PICK_FILE) {
             val uri = data?.data
             fileCallback?.onReceiveValue(if (resultCode == RESULT_OK && uri != null) arrayOf(uri) else null)
@@ -133,6 +142,18 @@ class MainActivity : Activity() {
         fun share(text: String) = runOnUiThread {
             val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
             startActivity(Intent.createChooser(i, "مشاركة"))
+        }
+
+        @JavascriptInterface
+        fun getState(): String = Store.fullState(ctx)
+
+        @JavascriptInterface
+        fun saveFile(name: String, text: String) = runOnUiThread {
+            pendingSave = text
+            val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE, name)
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, SAVE_FILE)
         }
 
         @JavascriptInterface

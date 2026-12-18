@@ -22,9 +22,10 @@ class StreakWidget : AppWidgetProvider() {
     override fun onReceive(c: Context, intent: Intent) {
         super.onReceive(c, intent)
         if (intent.action == ACTION_PLUS) {
+            val n = intent.getIntExtra("n", 1)
             val before = Store.count(c, Store.todayKey())
-            Store.addPending(c, 1)
-            val big = (before + 1) % 100 == 0
+            Store.addPending(c, n)
+            val big = (before + n) / 100 > before / 100
             vibrate(c, big)
             updateAll(c)
             // إن كان التطبيق مفتوحًا يُحدَّث فورًا
@@ -58,8 +59,10 @@ class StreakWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_next, "$next للكنز التالي")
 
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            val plus = Intent(c, StreakWidget::class.java).setAction(ACTION_PLUS)
-            v.setOnClickPendingIntent(R.id.w_plus, PendingIntent.getBroadcast(c, 1, plus, flags))
+            for ((id, n, code) in listOf(Triple(R.id.w_plus, 1, 1), Triple(R.id.w_plus100, 100, 4))) {
+                val plus = Intent(c, StreakWidget::class.java).setAction(ACTION_PLUS).putExtra("n", n)
+                v.setOnClickPendingIntent(id, PendingIntent.getBroadcast(c, code, plus, flags))
+            }
             val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 2, open, flags))
             return v
