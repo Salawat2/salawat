@@ -308,7 +308,7 @@ const dayIndex = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getM
 const niyyaOfDay = () => NIYYAT[dayIndex() % NIYYAT.length];
 function todayNiyyat() {
   if (S.niyya.mode === "daily") return [niyyaOfDay()];
-  const l = NIYYAT.filter(x => S.niyya.sel.includes(x.id));
+  const l = NIYYAT.concat(S.niyya.custom || []).filter(x => S.niyya.sel.includes(x.id));
   return l.length ? l : [niyyaOfDay()];
 }
 function renderNiyyaCard() {
@@ -328,7 +328,11 @@ function renderNiyyat() {
   $("nHint").textContent = daily ? "يعرض التطبيق كل يوم نية جديدة. لتختار نواياك بنفسك اختر «نوايا متعددة»."
     : `اختر ما تستحضره من النوايا (${AR(S.niyya.sel.length)} مختارة)، وتبقى معك كل يوم.`;
   L.innerHTML = "";
-  NIYYAT.forEach(n => {
+  const head = t => L.insertAdjacentHTML("beforeend", `<div class="sec-title" style="margin-top:16px">${t}</div>`);
+  head("🕌 نوايا الآخرة");
+  NIYYAT.concat(daily ? [] : (S.niyya.custom || [])).forEach(n => {
+    if (n.id === "rizq") head("🤲 حوائج الدنيا — بالصلاة عليه ﷺ تُكفى همّك");
+    if (n.custom && n === S.niyya.custom[0]) head("📝 نواياك الخاصة");
     const on = daily ? n.id === today.id : S.niyya.sel.includes(n.id);
     const b = document.createElement("div"); b.className = "ni" + (on ? " on" : ""); b.setAttribute("role", "button");
     b.innerHTML = `<span class="ck">${on ? "✓" : ""}</span><span class="nb"><b></b><p></p><small></small></span>`;
@@ -340,6 +344,13 @@ function renderNiyyat() {
       m.onclick = e => { e.stopPropagation(); close($("nSheet")); openSection(n.sec); };
       b.querySelector(".nb").appendChild(m);
     }
+    if (n.custom) {
+      const x = document.createElement("span"); x.className = "more"; x.textContent = "حذف"; x.style.color = "var(--ember)";
+      x.onclick = e => { e.stopPropagation(); if (!confirm("حذف هذه النية؟")) return;
+        S.niyya.custom = S.niyya.custom.filter(c => c !== n); S.niyya.sel = S.niyya.sel.filter(i => i !== n.id);
+        save(); renderNiyyat(); renderNiyyaCard(); };
+      b.querySelector(".nb").appendChild(x);
+    }
     if (!daily) b.onclick = () => {
       const i = S.niyya.sel.indexOf(n.id);
       if (i >= 0) S.niyya.sel.splice(i, 1); else S.niyya.sel.push(n.id);
@@ -347,6 +358,15 @@ function renderNiyyat() {
     };
     L.appendChild(b);
   });
+  if (daily) return;
+  const f = document.createElement("div"); f.className = "ni-add";
+  f.innerHTML = `<input maxlength="60" placeholder="اكتب نيتك الخاصة… (مثلًا: شفاء أمي، النجاح في المقابلة)"><button class="pill gold">＋ أضف</button>`;
+  const inp = f.querySelector("input");
+  const go = () => { const t = inp.value.trim(); if (!t) return inp.focus();
+    const id = "c" + Date.now(); (S.niyya.custom = S.niyya.custom || []).push({ id, icon: "📝", t, d: "نيتك الخاصة — اذكرها في دعائك بعد الصلاة عليه ﷺ", s: "", custom: 1 });
+    S.niyya.sel.push(id); save(); renderNiyyat(); renderNiyyaCard(); };
+  f.querySelector("button").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  L.appendChild(f);
 }
 // ---------- القصص ----------
 let libCat = "all", rdList = STORIES, rdIdx = 0;
@@ -399,7 +419,7 @@ $("openLib").onclick = () => { renderLib(); open("libSheet"); };
 // ---------- النفحات: كل ما في التطبيق من فضائل ونوايا وقصص وكنوز، في الرئيسية وفي الإشعارات ----------
 const FEED = [];
 VIRTUES.forEach(v => (v.items || []).concat(...(v.groups || []).map(g => g.items)).forEach(it => FEED.push({ g: 0, c: v.icon + " " + v.title, h: it.h, t: it.t, s: it.s })));
-NIYYAT.forEach(n => FEED.push({ g: 3, c: "🤍 من نوايا الصلاة عليه", h: n.icon + " " + n.t, t: n.d, s: n.s }));
+NIYYAT.slice(0, NIYYAT.findIndex(n => n.id === "rizq")).forEach(n => FEED.push({ g: 3, c: "🤍 من نوايا الصلاة عليه", h: n.icon + " " + n.t, t: n.d, s: n.s }));
 STORIES.forEach(x => FEED.push(Object.assign({ g: x.cat === "dreams" ? 1 : 2 }, storyItem(x))));
 MORE_TREASURES.forEach(x => FEED.push({ g: 0, c: "💎 من الكنوز", h: x.n, t: x.t, s: x.s }));
 function feedOfDay() {
