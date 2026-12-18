@@ -84,7 +84,14 @@ object Store {
         prefs(c).edit().putBoolean("rem_on", on).putInt("rem_h", h).putInt("rem_m", m).apply()
 
     // صوت الإشعار: voice أو chime أو default أو silent
-    fun sound(c: Context): String = prefs(c).getString("sound", null) ?: if (Sounds.has(c, "voice")) "voice" else "chime"
+    fun sound(c: Context): String {
+        val p = prefs(c)
+        // عند وصول الصوت البشري أول مرة يصبح هو صوت الإشعارات (ويمكن تغييره من الإعدادات)
+        if (!p.getBoolean("voice_set", false) && Sounds.has(c, "voice")) {
+            p.edit().putString("sound", "voice").putBoolean("voice_set", true).apply(); return "voice"
+        }
+        return p.getString("sound", null) ?: "chime"
+    }
     fun setSound(c: Context, s: String) = prefs(c).edit().putString("sound", s).apply()
 
     /** نوايا اليوم كما اختارها في الصفحة */
