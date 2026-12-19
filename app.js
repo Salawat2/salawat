@@ -612,7 +612,7 @@ function renderChallenges() {
     const e = document.createElement("div"); e.className = "quest" + (q.done ? " done" : "");
     e.innerHTML = `<span class="qi">${q.icon}</span><div class="qb"><b></b><div class="qbar"><i style="width:${(q.v / q.goal) * 100}%"></i><span dir="ltr">${AR(q.v)} / ${AR(q.goal)}</span></div></div><span class="qr">${q.done ? "✅" : "🎁"}</span>`;
     e.querySelector("b").textContent = q.t;
-    if (q.id === "sira") { e.classList.add("link"); e.onclick = () => { renderSira(); open("siraSheet"); }; }
+    if (q.id === "sira") { e.classList.add("link"); e.onclick = () => go("sira"); }
     L.appendChild(e);
   });
   const got = S.chests[k], ready = done === 3 && !got, cb = $("chestBtn");
@@ -927,7 +927,7 @@ function pullPending() {
 }
 
 // ---------- التنقل ----------
-const RENDER = { home: renderHome, streak: renderStreak, treasures: renderTreasures, adhkar: renderAdhkar, virtues: renderVirtues };
+const RENDER = { home: renderHome, sira: () => renderSira(), streak: renderStreak, treasures: renderTreasures, adhkar: renderAdhkar, virtues: renderVirtues };
 let curView = "home";
 function go(v) {
   curView = v;
@@ -1110,7 +1110,8 @@ function openEp(id) {
     if (!was) toast("🤍 أتممت وِرد السيرة اليوم");
   }, 8000);
 }
-$("openSira").onclick = () => { renderSira(); open("siraSheet"); };
+$("openSira").onclick = () => go("sira");
+if ($("goTreasures2")) $("goTreasures2").onclick = () => go("treasures");
 $("wPlay").onclick = () => openAudio(true, "book");
 $("wDhilal").onclick = () => openAudio(false, "dhilal");
 $("wShaj").onclick = () => openAudio(false, "shaj");
