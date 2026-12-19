@@ -1087,7 +1087,9 @@ function openEp(id) {
   $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}`; $("spT").textContent = x.h;
   $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
   $("spSrc").textContent = "المصدر: " + x.s;
-  $("spWatch").textContent = x.dh ? "🎬 شاهد الحلقة بصوت «في ظلال السيرة»" : "🎬 شاهد الحلقة";
+  const wp = (siraSt().watch || {})[x.id];
+  $("spWatch").textContent = (wp ? "🎬 تابع المشاهدة" : "🎬 شاهد الحلقة") + (x.dh ? " بصوت «في ظلال السيرة»" : x.sh ? " بصوت الشيخ محمد سيد حاج" : "");
+  $("spWatch2").hidden = !(x.dh && x.sh); $("spWatch2").textContent = "أو شاهدها بصوت الشيخ محمد سيد حاج";
   const lst = [];
   if (x.dh) lst.push(["dhilal", x.dh, "🎙 في ظلال السيرة"]);
   if (x.sh) lst.push(["shaj", x.sh, "📚 دروس الشيخ محمد سيد حاج"]);
@@ -1119,6 +1121,7 @@ $("spPrev").onclick = () => openEp(epCur - 1);
 $("spNext").onclick = () => openEp(epCur + 1);
 $("spShare").onclick = () => { const x = SIRA.find(e => e.id === epCur); shareText(`${x.h}\n\n${x.t.join("\n\n")}\n\n— من تطبيق صلوات ﷺ`); };
 $("spWatch").onclick = () => watchEp(epCur);
+$("spWatch2").onclick = () => watchEp(epCur, "shaj");
 
 // ----- الاستماع: «تهذيب سيرة ابن هشام» مجالسَ، و«في ظلال السيرة» و«السيرة كاملة» حلقاتٍ، مع التنزيل للاستماع دون إنترنت -----
 const SERIES = { dhilal: Object.assign(DHILAL, { bps: 4030 }), shaj: Object.assign(SHAJ, { bps: 8000 }) };
@@ -1133,7 +1136,7 @@ function serSt(m) { const st = siraSt(); st.ser = st.ser || {}; st.heard = st.he
 
 // ----- التنزيل: يُحفظ الصوت على الجهاز في ذاكرة التطبيق -----
 const DLC = "sira-audio-v1", dlHave = new Set(), dlQ = [];
-let dlBusy = false, dlCur = null, dlAbort = null;
+let dlBusy = false, dlCur = null, dlAbort = null, dlPaused = false, dlStop = null;
 const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " غ.ب" : Math.max(1, Math.round(b / 1e6)) + " م.ب";
 const estSize = (m, i) => m === "book" ? 276.6e6 : SERIES[m].eps[i][2] * SERIES[m].bps;
 const itemUrl = (m, i) => m === "book" ? BK.url : serUrl(m, i);
@@ -1147,39 +1150,55 @@ function dlAdd(items) {
   if (!("caches" in window)) { toast("التنزيل غير مدعوم هنا"); return; }
   let n = 0; items.forEach(([m, i]) => { const u = itemUrl(m, i); if (!dlHave.has(u) && !dlQ.some(q => q.u === u) && (!dlCur || dlCur.u !== u)) { dlQ.push({ m, i, u }); n++; } });
   if (!n) { toast("✓ محفوظة على جهازك"); return; }
-  toast(`⬇ بدأ تنزيل ${AR(n)} ${n === 1 ? "تسجيل" : "تسجيلات"}`); dlRun();
+  toast(`⬇ ${dlPaused ? "أُضيف إلى قائمة التنزيل (موقوف مؤقتًا)" : `بدأ تنزيل ${AR(n)} ${n === 1 ? "تسجيل" : "تسجيلات"}`}`); dlUI(); dlRun();
 }
 async function dlRun() {
-  if (dlBusy) return; dlBusy = true;
-  while (dlQ.length) {
-    dlCur = dlQ.shift(); dlUI(0);
+  if (dlBusy || dlPaused) return; dlBusy = true;
+  while (dlQ.length && !dlPaused) {
+    dlCur = dlQ.shift(); const c = dlCur; c.parts = c.parts || []; c.got = c.got || 0; dlUI(c.total ? c.got / c.total : 0);
     try {
       dlAbort = new AbortController();
-      const r = await fetch(dlCur.u, { mode: "cors", signal: dlAbort.signal });
+      const r = await fetch(c.u, { mode: "cors", signal: dlAbort.signal, headers: c.got ? { Range: `bytes=${c.got}-` } : {} });
       if (!r.ok) throw new Error(r.status);
-      const total = +r.headers.get("content-length") || estSize(dlCur.m, dlCur.i), rd = r.body.getReader(), parts = []; let got = 0, last = 0;
-      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (Date.now() - last > 400) { last = Date.now(); dlUI(got / total); } }
-      const blob = new Blob(parts, { type: "audio/mpeg" });
-      await (await caches.open(DLC)).put(dlCur.u, new Response(blob, { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(blob.size) } }));
-      dlHave.add(dlCur.u);
+      if (c.got && r.status !== 206) { c.parts = []; c.got = 0; }   // الخادم لم يقبل الاستئناف: يبدأ من جديد
+      if (!c.total) c.total = (+r.headers.get("content-length") || 0) + c.got || estSize(c.m, c.i);
+      const rd = r.body.getReader(); let last = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; c.parts.push(value); c.got += value.length; if (Date.now() - last > 400) { last = Date.now(); dlUI(c.got / c.total); } }
+      const blob = new Blob(c.parts, { type: "audio/mpeg" });
+      await (await caches.open(DLC)).put(c.u, new Response(blob, { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(blob.size) } }));
+      dlHave.add(c.u); c.parts = null;
     } catch (e) {
-      if (e && e.name === "AbortError") { dlQ.length = 0; break; }
-      toast(navigator.onLine === false ? "لا يوجد اتصال، سيُستأنف التنزيل لاحقًا" : "تعذّر تنزيل أحد التسجيلات"); dlQ.length = 0; break;
+      if (dlStop === "pause") { dlQ.unshift(c); break; }          // إيقاف مؤقت: يبقى ما نُزّل ويُستأنف من حيث توقف
+      if (dlStop === "cancel") { dlQ.length = 0; break; }         // إلغاء نهائي
+      dlQ.unshift(c); dlPaused = true;
+      toast(navigator.onLine === false ? "انقطع الاتصال، التنزيل موقوف: اضغط «استئناف» حين يعود" : "تعذّر التنزيل، اضغط «استئناف» للمحاولة من جديد"); break;
     }
     if ($("auSheet").classList.contains("on")) renderAuList();
   }
-  dlBusy = false; dlCur = null; dlAbort = null; dlUI(); if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
+  dlStop = null; dlBusy = false; dlAbort = null; if (!dlPaused) dlCur = null; dlUI(dlCur && dlCur.total ? dlCur.got / dlCur.total : 0);
+  if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
+}
+function dlPause() { if (dlPaused) return; dlPaused = true; if (dlBusy && dlAbort) { dlStop = "pause"; dlAbort.abort(); } dlUI(); toast("⏸ أُوقف التنزيل مؤقتًا"); }
+function dlResume() { if (!dlPaused) return; dlPaused = false; toast("▶ يُستأنف التنزيل من حيث توقف"); dlRun(); dlUI(); }
+function dlCancel() {
+  if (!confirm("إلغاء التنزيل نهائيًا؟ ما اكتمل تنزيله يبقى محفوظًا.")) return;
+  dlQ.length = 0; dlPaused = false;
+  if (dlBusy && dlAbort) { dlStop = "cancel"; dlAbort.abort(); } else dlCur = null;
+  dlCur = null; dlUI(); toast("✕ أُلغي التنزيل"); if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
 }
 function dlUI(p) {
   const b = $("dlBar"); if (!b) return;
-  if (!dlCur) { b.hidden = true; return; }
+  if (!dlCur && !dlQ.length) { b.hidden = true; return; }
   b.hidden = false; const left = dlQ.length;
-  b.querySelector("b").textContent = `⬇ يُنزَّل للاستماع دون إنترنت${left ? ` · بقي ${AR(left)}` : ""}`;
-  b.querySelector("i").style.width = Math.round((p || 0) * 100) + "%";
+  b.querySelector("b").textContent = `${dlPaused ? "⏸ التنزيل موقوف مؤقتًا" : "⬇ يُنزَّل للاستماع دون إنترنت"}${left ? ` · بقي ${AR(left)}` : ""}`;
+  if (p != null) b.querySelector("i").style.width = Math.round(p * 100) + "%";
+  else if (dlCur && dlCur.total) b.querySelector("i").style.width = Math.round(dlCur.got / dlCur.total * 100) + "%";
+  b.querySelector(".dlpr").textContent = dlPaused ? "▶ استئناف" : "⏸ إيقاف مؤقت";
+  b.classList.toggle("paused", dlPaused);
 }
 async function dlDeleteAll() {
   if (!confirm("حذف كل التسجيلات المنزّلة من جهازك؟")) return;
-  if (dlAbort) dlAbort.abort(); try { await caches.delete(DLC); } catch {} dlHave.clear(); toast("حُذفت التنزيلات"); renderAuList(); auUI();
+  dlQ.length = 0; dlPaused = false; if (dlAbort) { dlStop = "cancel"; dlAbort.abort(); } dlCur = null; dlUI(); try { await caches.delete(DLC); } catch {} dlHave.clear(); toast("حُذفت التنزيلات"); renderAuList(); auUI();
 }
 async function srcFor(url) {
   if (dlHave.has(url)) { try { const r = await (await caches.open(DLC)).match(url); if (r) { if (auObj) URL.revokeObjectURL(auObj); auObj = URL.createObjectURL(await r.blob()); return auObj; } } catch {} }
@@ -1393,7 +1412,7 @@ const ROUTES = { badia: ["makka", "badia"], abwa: ["madina", "abwa", "makka"], s
   fath: ["madina", "makka"], hunayn: ["makka", "hunayn", "taif"], tabuk: ["madina", "tabuk"], wada: ["madina", "makka"] };
 const mxy = k => { const [lo, la] = MAPP[k]; return [40 + (lo - 35.5) / 6 * 320, 90 + (33.2 - la) / 13 * 420]; };
 function sceneSVG(kind) {
-  const night = { kaaba: 1, cave: 1, badia: 1, sky: 1, madina: 1 }[kind];
+  const night = { kaaba: 1, cave: 1, badia: 1, sky: 1, madina: 1, mosque: 1, tents: 1 }[kind];
   const sky = night ? ["#050b1e", "#13234a", "#3a3352"] : ["#2b1b3a", "#a8513a", "#f2b35e"];
   let stars = ""; if (night) for (let i = 0; i < 70; i++) { const x = (i * 97) % 400, y = (i * 53) % 380, r = (i % 5 ? .8 : 1.6); stars += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${.3 + (i % 7) / 10}"><animate attributeName="opacity" values=".2;1;.2" dur="${3 + i % 5}s" repeatCount="indefinite"/></circle>`; }
   const orb = night ? `<g transform="translate(300 120)"><circle r="34" fill="#f6e7b8"/><circle r="34" cx="14" cy="-8" fill="${sky[0]}"/></g>` : `<circle cx="200" cy="430" r="70" fill="#ffd98a" opacity=".9"/>`;
@@ -1407,6 +1426,12 @@ function sceneSVG(kind) {
   if (kind === "sky") { mid = `<path d="M200 700 Q210 420 300 120" stroke="#f6e7b8" stroke-width="2" fill="none" opacity=".5" stroke-dasharray="4 8"><animate attributeName="stroke-dashoffset" values="0;-120" dur="4s" repeatCount="indefinite"/></path>`; for (let i = 0; i < 40; i++) mid += `<circle cx="${(i * 131) % 400}" cy="${(i * 71) % 460}" r="${i % 6 ? 1 : 2.2}" fill="#fff" opacity=".9"/>`; }
   if (kind === "madina") mid = `<g fill="#0e1530"><rect x="120" y="500" width="160" height="50"/><path d="M110 500 h180 l-10 -12 h-160z"/>${[140, 170, 200, 230, 260].map(x => `<rect x="${x - 6}" y="512" width="12" height="38" fill="#f2b35e" opacity=".35"/>`).join("")}</g>` + palm(60, 590) + palm(345, 585) + palm(95, 610);
   if (kind === "valley") mid = `<path d="M-20 560 L70 400 L140 470 L210 360 L290 460 L350 390 L420 540 V700 H-20Z" fill="#4a2418" opacity=".9"/><path d="M-20 600 L90 470 L160 520 L250 430 L330 500 L420 470 V700 H-20Z" fill="#2c140e"/>`;
+  if (kind === "mountain") mid = `<path d="M-30 560 L60 430 L120 470 L200 300 L260 380 L310 340 L430 560Z" fill="#5a2a1a"/><path d="M200 300 L230 345 L215 360 L250 380 L260 380 L200 300Z" fill="#7a3a24" opacity=".7"/><path d="M90 560 q20 -28 40 0z" fill="#3a1a10"/><text x="110" y="545" text-anchor="middle" font-size="11" fill="#ffd98a" opacity=".55" font-family="Amiri,serif">جبل الرماة</text><text x="205" y="290" text-anchor="middle" font-size="14" fill="#ffd98a" opacity=".6" font-family="Amiri,serif">أُحُد</text>`;
+  if (kind === "trench") mid = `<path d="M-20 520 L80 440 L150 470 L230 400 L320 450 L420 430 V700 H-20Z" fill="#4e2617"/><path d="M-10 575 L410 555 L410 572 L-10 594Z" fill="#160a06"/><path d="M-10 575 L410 555" stroke="#ffd98a" stroke-opacity=".35"/>` + [40, 120, 200, 280, 360].map(x => `<path d="M${x} 600 l6 -14 l6 14z" fill="#2c140e"/>`).join("") + `<text x="230" y="392" text-anchor="middle" font-size="13" fill="#ffd98a" opacity=".55" font-family="Amiri,serif">سَلْع</text>`;
+  if (kind === "fort") mid = `<g fill="#3e2014">${[[70, 470, 70, 80], [170, 440, 90, 110], [290, 465, 75, 85]].map(([x, y, w, h]) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}"/><path d="M${x - w / 2} ${y} ${Array.from({ length: Math.floor(w / 10) }, (_, i) => `h5 v-7 h5 v7`).join(" ")}"/><rect x="${x - 5}" y="${y + h - 22}" width="10" height="22" fill="#140906"/>`).join("")}</g>` + palm(25, 600) + palm(370, 595) + palm(240, 615);
+  if (kind === "mosque") mid = `<g fill="#0e1530"><rect x="70" y="470" width="260" height="80"/><path d="M60 470 h280 v-8 h-280z" fill="#1a2550"/>${[90, 125, 160, 195, 230, 265, 300].map(x => `<rect x="${x}" y="478" width="9" height="72" fill="#3b2a1a"/>`).join("")}<rect x="185" y="505" width="30" height="45" fill="#f2b35e" opacity=".45"><animate attributeName="opacity" values=".3;.6;.3" dur="5s" repeatCount="indefinite"/></rect></g>` + palm(30, 600) + palm(370, 600);
+  if (kind === "arafat") mid = `<path d="M110 530 Q200 400 290 530Z" fill="#6b3420"/><path d="M200 440 v-26" stroke="#f2dfb5" stroke-width="3"/><g fill="#f2dfb5" opacity=".75">${Array.from({ length: 18 }, (_, i) => { const x = 10 + (i * 47) % 390, y = 560 + (i % 3) * 18; return `<path d="M${x - 12} ${y} L${x} ${y - 14} L${x + 12} ${y}Z"/>`; }).join("")}</g><text x="200" y="405" text-anchor="middle" font-size="13" fill="#fff3cf" opacity=".7" font-family="Amiri,serif">عرفات</text>`;
+  if (kind === "tents") mid = `<g>${Array.from({ length: 12 }, (_, i) => { const x = 20 + (i * 67) % 380, y = 540 + (i % 4) * 16, s = .7 + (i % 3) * .2; return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 0 L0 -36 L30 0Z" fill="#1a1530"/><path d="M-5 0 L0 -14 L5 0Z" fill="#f2b35e" opacity="${.3 + (i % 3) * .2}"><animate attributeName="opacity" values=".2;.7;.2" dur="${3 + i % 4}s" repeatCount="indefinite"/></path></g>`; }).join("")}</g>`;
   if (kind === "desert") mid = palm(320, 590) + `<path d="M0 470 Q120 430 220 470 T400 450" stroke="#ffd98a" stroke-opacity=".2" fill="none"/>`;
   return `<svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".6" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs>
   <rect width="400" height="700" fill="url(#skyG)"/>${stars}${orb}
@@ -1430,18 +1455,29 @@ function cinScene(kind, fade) {
   if (!fade) { box.innerHTML = sceneSVG(kind); return; }
   box.classList.add("swap"); setTimeout(() => { box.innerHTML = sceneSVG(kind); box.classList.remove("swap"); }, 700);
 }
-function watchEp(id) {
+const EP_SCENES = { 1: ["kaaba", "desert", "caravan"], 2: ["desert", "kaaba", "sky"], 3: ["badia", "tents", "desert"], 8: ["cave", "sky", "kaaba"], 13: ["badia", "tents", "desert"],
+  16: ["sky", "kaaba", "mosque"], 19: ["cave", "sky", "desert", "caravan"], 20: ["madina", "mosque", "desert"], 21: ["valley", "tents", "desert", "sky"], 22: ["mountain", "valley", "madina"],
+  23: ["trench", "madina", "mountain"], 24: ["tents", "desert", "kaaba"], 25: ["fort", "valley", "desert"], 26: ["kaaba", "desert", "tents"], 27: ["kaaba", "tents", "desert", "sky"],
+  28: ["valley", "mountain", "tents"], 29: ["desert", "caravan", "tents", "mosque"], 30: ["arafat", "kaaba", "tents", "sky"], 31: ["mosque", "madina", "sky"] };
+function watchEp(id, pref) {
   const x = SIRA.find(e => e.id === id); cinEp = x; cinI = 0; cinPlay = true; cinScI = 0;
-  $("cTitle").textContent = x.h; cinScene(x.scene || "desert");
+  $("cTitle").textContent = x.h;
+  const set = [...new Set([...(EP_SCENES[id] || [x.scene || "desert"]), x.scene || "desert", ...SCENE_SET[x.era]])];
+  cinScene(set[0]);
   $("cinema").hidden = false; $("cPlay").textContent = "❚❚";
   clearInterval(cinSc); clearTimeout(cinT);
-  cinAudio = !!x.dh;
+  const m = pref === "shaj" || !x.dh ? (x.sh ? "shaj" : null) : "dhilal";
+  cinAudio = !!m;
   if (cinAudio) {
-    // المشاهدة بصوت «في ظلال السيرة»: تُشغّل الحلقات المقابلة وتتبدّل المشاهد معها
-    const [a, b] = x.dh; cinRng = { a: a - 1, b: b - 1, total: DHILAL.eps.slice(a - 1, b).reduce((t, e) => t + e[2], 0) };
-    $("cCap").innerHTML = `<small class="cnow">🎙 في ظلال السيرة</small><b class="cep"></b><small class="cmeta"></small>`;
-    playSeries("dhilal", a, b).then(() => close($("auSheet")));
-    const set = [x.scene || "desert", ...SCENE_SET[x.era].filter(s => s !== x.scene)];
+    // المشاهدة بالصوت: «في ظلال السيرة» حتى خيبر، ثم دروس الشيخ محمد سيد حاج إلى الوفاة
+    const [a, b] = m === "dhilal" ? x.dh : x.sh, S = SERIES[m];
+    cinRng = { m, a: a - 1, b: b - 1, total: S.eps.slice(a - 1, b).reduce((t, e) => t + e[2], 0) };
+    $("cCap").innerHTML = `<small class="cnow">${m === "dhilal" ? "🎙 في ظلال السيرة" : "📚 الشيخ محمد سيد حاج"}</small><b class="cep"></b><small class="cmeta"></small>`;
+    const st = siraSt(); st.watch = st.watch || {}; const wp = st.watch[id];
+    const resume = wp && wp.m === m && wp.i >= a - 1 && wp.i <= b - 1;
+    AU.pause();
+    serLoad(m, resume ? wp.i : a - 1, resume ? wp.t : 0).then(() => { serStop = b - 1; auUI(); auToggle(); });
+    if (resume) toast("تُتابع من حيث توقّفت");
     cinSc = setInterval(() => {
       if (AU.paused) return;
       cinScI++;
@@ -1451,18 +1487,27 @@ function watchEp(id) {
     cinTick();
   } else { cinDurs = x.t.map(p => Math.max(6000, p.length * 80)); cinShow(); }
 }
+let cinSaveT = 0;
 function cinTick() {
-  if (!cinEp || !cinAudio) return;
-  const i = serI, ep = DHILAL.eps[i], done = DHILAL.eps.slice(cinRng.a, i).reduce((t, e) => t + e[2], 0) + (AU.currentTime || 0);
+  if (!cinEp || !cinAudio || auMode !== cinRng.m) return;
+  const S = SERIES[cinRng.m], i = serI, ep = S.eps[i]; if (!ep) return;
+  const done = S.eps.slice(cinRng.a, i).reduce((t, e) => t + e[2], 0) + (AU.currentTime || 0);
   const cep = $("cCap").querySelector(".cep");
   if (cep && cep.textContent !== ep[1]) { $("cCap").classList.add("fade"); setTimeout(() => { cep.textContent = ep[1]; $("cCap").classList.remove("fade"); }, 300); }
-  const cm = $("cCap").querySelector(".cmeta"); if (cm) cm.textContent = `الحلقة ${AR(i + 1)}${cinRng.b > cinRng.a ? ` · ${AR(i - cinRng.a + 1)} من ${AR(cinRng.b - cinRng.a + 1)}` : ""} · ${fmtT(AU.currentTime)} / ${fmtT(AU.duration || ep[2])}`;
+  const cm = $("cCap").querySelector(".cmeta"); if (cm) cm.textContent = `${cinRng.m === "dhilal" ? "الحلقة" : "الدرس"} ${AR(i + 1)}${cinRng.b > cinRng.a ? ` · ${AR(i - cinRng.a + 1)} من ${AR(cinRng.b - cinRng.a + 1)}` : ""} · ${fmtT(AU.currentTime)} / ${fmtT(AU.duration || ep[2])}`;
   $("cProg").style.transition = "width .5s linear"; $("cProg").style.width = Math.min(100, done / cinRng.total * 100) + "%";
   $("cPlay").textContent = AU.paused ? "▶" : "❚❚";
   $("cScene").style.animationPlayState = AU.paused ? "paused" : "running";
+  const now = Date.now();
+  if (AU.currentTime > 5 && now - cinSaveT > 5000) { cinSaveT = now; const st = siraSt(); st.watch = st.watch || {}; st.watch[cinEp.id] = { m: cinRng.m, i, t: Math.floor(AU.currentTime) }; save(); }
 }
 AU.addEventListener("timeupdate", cinTick); AU.addEventListener("pause", cinTick); AU.addEventListener("play", cinTick);
-AU.addEventListener("ended", () => { if (cinEp && cinAudio && serStop == null && serI >= cinRng.b) { $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); } });
+AU.addEventListener("ended", () => {
+  if (cinEp && cinAudio && serI >= cinRng.b) {
+    const st = siraSt(); if (st.watch) delete st.watch[cinEp.id]; st.rd = st.rd || {}; save();
+    $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000);
+  }
+});
 function cinShow() {
   clearTimeout(cinT); const x = cinEp; if (!x) return;
   if (cinI >= x.t.length) { $("cCap").textContent = "صلّى الله عليه وسلّم"; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); return; }
@@ -1483,6 +1528,6 @@ $("cPlay").onclick = () => {
   if (cinPlay) { clearTimeout(cinT); cinPlay = false; $("cPlay").textContent = "▶"; const w = getComputedStyle($("cProg")).width; $("cProg").style.transition = "none"; $("cProg").style.width = w; $("cScene").style.animationPlayState = "paused"; }
   else { cinPlay = true; $("cScene").style.animationPlayState = "running"; cinShow(); }
 };
-$("cCap").onclick = () => { if (!cinEp) return; if (cinAudio) { if (serI < cinRng.b) serLoad("dhilal", serI + 1, 0).then(() => AU.play().catch(() => {})); return; } cinI++; cinShow(); };
+$("cCap").onclick = () => { if (!cinEp) return; if (cinAudio) { if (serI < cinRng.b) serLoad(cinRng.m, serI + 1, 0).then(() => AU.play().catch(() => {})); return; } cinI++; cinShow(); };
 
 $("openListen").onclick = () => { renderListen(); open("lSheet"); };
