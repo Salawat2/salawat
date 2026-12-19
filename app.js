@@ -1087,6 +1087,7 @@ function openEp(id) {
   $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}`; $("spT").textContent = x.h;
   $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
   $("spSrc").textContent = "المصدر: " + x.s;
+  $("spWatch").textContent = x.dh ? "🎬 شاهد الحلقة بصوت «في ظلال السيرة»" : "🎬 شاهد الحلقة";
   const lst = [];
   if (x.dh) lst.push(["dhilal", x.dh, "🎙 في ظلال السيرة"]);
   if (x.sh) lst.push(["shaj", x.sh, "📚 دروس الشيخ محمد سيد حاج"]);
@@ -1421,13 +1422,46 @@ function routeSVG(r) {
   <path d="M90 80 Q130 200 170 300 Q200 380 240 450 Q270 500 300 520" stroke="rgba(120,170,200,.35)" stroke-width="18" fill="none"/><text x="70" y="250" font-size="12" fill="rgba(160,200,230,.6)" transform="rotate(62 70 250)">البحر الأحمر</text>
   <path class="route draw" d="${d}" pathLength="1200"/>${labels}</svg>`;
 }
-let cinT = null, cinI = 0, cinPlay = true, cinEp = null, cinStart = 0, cinDurs = [];
-function watchEp(id) {
-  const x = SIRA.find(e => e.id === id); cinEp = x; cinI = 0; cinPlay = true;
-  $("cTitle").textContent = x.h; $("cScene").innerHTML = sceneSVG(x.scene || "desert");
-  cinDurs = x.t.map(p => Math.max(6000, p.length * 80));
-  $("cinema").hidden = false; cinShow();
+let cinT = null, cinI = 0, cinPlay = true, cinEp = null, cinStart = 0, cinDurs = [], cinAudio = false, cinSc = null, cinScI = 0, cinRng = null;
+const SCENE_SET = { makka1: ["desert", "kaaba", "badia", "caravan"], makka2: ["kaaba", "desert", "sky", "cave"], hijra: ["desert", "cave", "sky", "madina"], madina: ["madina", "valley", "desert", "sky"] };
+function cinScene(kind, fade) {
+  const box = $("cScene");
+  if (!fade) { box.innerHTML = sceneSVG(kind); return; }
+  box.classList.add("swap"); setTimeout(() => { box.innerHTML = sceneSVG(kind); box.classList.remove("swap"); }, 700);
 }
+function watchEp(id) {
+  const x = SIRA.find(e => e.id === id); cinEp = x; cinI = 0; cinPlay = true; cinScI = 0;
+  $("cTitle").textContent = x.h; cinScene(x.scene || "desert");
+  $("cinema").hidden = false; $("cPlay").textContent = "❚❚";
+  clearInterval(cinSc); clearTimeout(cinT);
+  cinAudio = !!x.dh;
+  if (cinAudio) {
+    // المشاهدة بصوت «في ظلال السيرة»: تُشغّل الحلقات المقابلة وتتبدّل المشاهد معها
+    const [a, b] = x.dh; cinRng = { a: a - 1, b: b - 1, total: DHILAL.eps.slice(a - 1, b).reduce((t, e) => t + e[2], 0) };
+    $("cCap").innerHTML = `<small class="cnow">🎙 في ظلال السيرة</small><b class="cep"></b><small class="cmeta"></small>`;
+    playSeries("dhilal", a, b).then(() => close($("auSheet")));
+    const set = [x.scene || "desert", ...SCENE_SET[x.era].filter(s => s !== x.scene)];
+    cinSc = setInterval(() => {
+      if (AU.paused) return;
+      cinScI++;
+      if (x.route && cinScI % 3 === 1) { if (!$("cScene").querySelector(".route")) $("cScene").insertAdjacentHTML("beforeend", routeSVG(x.route)); return; }
+      cinScene(set[cinScI % set.length], true);
+    }, 22000);
+    cinTick();
+  } else { cinDurs = x.t.map(p => Math.max(6000, p.length * 80)); cinShow(); }
+}
+function cinTick() {
+  if (!cinEp || !cinAudio) return;
+  const i = serI, ep = DHILAL.eps[i], done = DHILAL.eps.slice(cinRng.a, i).reduce((t, e) => t + e[2], 0) + (AU.currentTime || 0);
+  const cep = $("cCap").querySelector(".cep");
+  if (cep && cep.textContent !== ep[1]) { $("cCap").classList.add("fade"); setTimeout(() => { cep.textContent = ep[1]; $("cCap").classList.remove("fade"); }, 300); }
+  const cm = $("cCap").querySelector(".cmeta"); if (cm) cm.textContent = `الحلقة ${AR(i + 1)}${cinRng.b > cinRng.a ? ` · ${AR(i - cinRng.a + 1)} من ${AR(cinRng.b - cinRng.a + 1)}` : ""} · ${fmtT(AU.currentTime)} / ${fmtT(AU.duration || ep[2])}`;
+  $("cProg").style.transition = "width .5s linear"; $("cProg").style.width = Math.min(100, done / cinRng.total * 100) + "%";
+  $("cPlay").textContent = AU.paused ? "▶" : "❚❚";
+  $("cScene").style.animationPlayState = AU.paused ? "paused" : "running";
+}
+AU.addEventListener("timeupdate", cinTick); AU.addEventListener("pause", cinTick); AU.addEventListener("play", cinTick);
+AU.addEventListener("ended", () => { if (cinEp && cinAudio && serStop == null && serI >= cinRng.b) { $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); } });
 function cinShow() {
   clearTimeout(cinT); const x = cinEp; if (!x) return;
   if (cinI >= x.t.length) { $("cCap").textContent = "صلّى الله عليه وسلّم"; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); return; }
@@ -1441,12 +1475,13 @@ function cinShow() {
   $("cPlay").textContent = "❚❚";
   cinT = setTimeout(() => { cinI++; cinShow(); }, cinDurs[cinI]);
 }
-function cinClose() { clearTimeout(cinT); $("cinema").hidden = true; cinEp = null; }
+function cinClose() { clearTimeout(cinT); clearInterval(cinSc); if (cinAudio) AU.pause(); cinAudio = false; $("cinema").hidden = true; cinEp = null; }
 $("cClose").onclick = cinClose;
 $("cPlay").onclick = () => {
+  if (cinAudio) { auToggle(); return; }
   if (cinPlay) { clearTimeout(cinT); cinPlay = false; $("cPlay").textContent = "▶"; const w = getComputedStyle($("cProg")).width; $("cProg").style.transition = "none"; $("cProg").style.width = w; $("cScene").style.animationPlayState = "paused"; }
   else { cinPlay = true; $("cScene").style.animationPlayState = "running"; cinShow(); }
 };
-$("cCap").onclick = () => { if (cinEp) { cinI++; cinShow(); } };
+$("cCap").onclick = () => { if (!cinEp) return; if (cinAudio) { if (serI < cinRng.b) serLoad("dhilal", serI + 1, 0).then(() => AU.play().catch(() => {})); return; } cinI++; cinShow(); };
 
 $("openListen").onclick = () => { renderListen(); open("lSheet"); };
