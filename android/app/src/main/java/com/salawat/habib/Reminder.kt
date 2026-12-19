@@ -222,5 +222,8 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         StreakWidget.updateAll(c)
         Reminder.schedule(c)
+        // فحص التحديث في الخلفية (مرة كل 6 ساعات على الأكثر)
+        val pr = goAsync()
+        Thread { try { Updater.backgroundCheck(c) } finally { pr.finish() } }.start()
     }
 }

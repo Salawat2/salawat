@@ -49,6 +49,39 @@ object Updater {
         }.start()
     }
 
+    /** فحص في الخلفية (من المنبّهات، والتطبيق مغلق): إن وُجد إصدار أحدث يصل إشعار مرة واحدة لكل إصدار */
+    fun backgroundCheck(c: Context) {
+        val p = c.getSharedPreferences("salawat", Context.MODE_PRIVATE)
+        if (System.currentTimeMillis() - p.getLong("upd_bg_at", 0) < 6 * 3600_000L) return
+        p.edit().putLong("upd_bg_at", System.currentTimeMillis()).apply()
+        try {
+            val con = URL(BASE + "version.json").openConnection() as HttpURLConnection
+            con.connectTimeout = 10_000; con.readTimeout = 10_000; con.instanceFollowRedirects = true
+            val o = JSONObject(con.inputStream.bufferedReader().use { it.readText() })
+            val code = o.getLong("code")
+            if (code <= installedCode(c) || p.getLong("upd_notified", 0) >= code) return
+            p.edit().putLong("upd_notified", code).apply()
+            notifyUpdate(c, code, o.optString("notes"))
+        } catch (e: Exception) {}
+    }
+
+    fun notifyUpdate(c: Context, code: Long, notes: String) {
+        if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("updates", "تحديثات التطبيق", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val open = android.app.PendingIntent.getActivity(c, 40,
+            Intent(c, MainActivity::class.java).putExtra("update", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+        @Suppress("DEPRECATION")
+        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "updates") else android.app.Notification.Builder(c)
+        val text = if (notes.isNotBlank()) notes else "اضغط لتحديث التطبيق — بياناتك تبقى كما هي"
+        b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt())
+            .setContentTitle("🎉 تحديث جديد لتطبيق صلوات (إصدار $code)")
+            .setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText("$text\n\nاضغط هنا للتحديث."))
+            .setContentIntent(open).setAutoCancel(true)
+        nm.notify(6, b.build())
+    }
+
     private fun ask(a: Activity, code: Long, notes: String) {
         if (a.isFinishing) return
         AlertDialog.Builder(a)

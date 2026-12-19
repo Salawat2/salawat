@@ -57,7 +57,7 @@ class MainActivity : Activity() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(r.url)
 
-                override fun onPageFinished(v: WebView, url: String) { loaded = true; flushFeed() }
+                override fun onPageFinished(v: WebView, url: String) { loaded = true; flushFeed(); flushOpen() }
 
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     if (r.url.host == "appassets.androidplatform.net") return false
@@ -78,7 +78,8 @@ class MainActivity : Activity() {
 
         Reminder.schedule(this)
         askNotificationPermission()
-        Updater.check(this, manual = false)
+        Updater.check(this, manual = intent?.getBooleanExtra("update", false) == true)
+        pendingOpen = intent?.getStringExtra("open")
     }
 
     private fun askNotificationPermission() {
@@ -92,6 +93,15 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i); setIntent(i)
         pendingFeed = i.getIntExtra("feed", -1); if (loaded) flushFeed()
+        if (i.getBooleanExtra("update", false)) Updater.check(this, manual = true)
+        pendingOpen = i.getStringExtra("open"); if (loaded) flushOpen()
+    }
+
+    /** فتح قسم معيّن من الويدجت (مثل النوايا) */
+    private var pendingOpen: String? = null
+    private fun flushOpen() {
+        val o = pendingOpen ?: return; pendingOpen = null
+        web.evaluateJavascript("window.openPart && openPart(${JSONObject.quote(o)})", null)
     }
 
     /** فتح النفحة التي ضغطها من الإشعار */
