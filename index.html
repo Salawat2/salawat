@@ -462,6 +462,51 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .trio i .ico{width:24px;height:24px}
 .node .ico{width:.95em;height:.95em}
 .tasbeeh-open .ic .ico,.qchip .ic .ico{width:22px;height:22px;color:var(--gold2)}
+
+/* ===== السيرة النبوية ===== */
+.sira-open .ic{background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.sera{font-size:13px;color:var(--gold);font-weight:800;margin:16px 4px 8px}
+.sep{display:flex;width:100%;gap:12px;align-items:center;text-align:right;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.sep .no{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--gold2);border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent);flex:none;font-size:14px}
+.sep.done .no{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ongold);border:0}
+.sep b{display:block;font-family:"Amiri",serif;font-size:16.5px;color:var(--ink);line-height:1.4}
+.sep small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.sep .ch{margin-right:auto;color:var(--mute);font-size:20px}
+.sph{font-family:"Amiri",serif;font-size:24px;color:var(--gold2);text-align:center;margin:6px 0 10px}
+.spmode{margin-bottom:12px}
+.spplayer{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}
+.spplay{width:52px;height:52px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ongold);font-size:20px;font-weight:800}
+.spbar{flex:1;min-width:0}.spbar input{width:100%;accent-color:var(--gold)}
+.sptime{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);direction:ltr}
+.sptime button{font-size:12px;color:var(--gold2);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.sptext{margin-top:14px}
+.spwatch{margin:4px 0 6px}
+.auskip{display:flex;gap:6px;justify-content:center;margin:10px 0;direction:rtl}
+.ausrc{display:flex;width:100%;gap:12px;align-items:center;text-align:right;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.ausrc .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 16%,transparent);flex:none}
+.ausrc b{display:block;font-family:"Amiri",serif;font-size:17px;color:var(--ink)}.ausrc small{display:block;font-size:12px;color:var(--mute);margin-top:2px;line-height:1.6}
+.ausrc .bar{height:4px;border-radius:4px;background:var(--track);margin-top:7px;overflow:hidden}.ausrc .bar i{display:block;height:100%;background:var(--gold)}
+.les{display:flex;width:100%;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--ink2)}
+.les.on{color:var(--gold2);font-weight:800}.les small{color:var(--mute);font-size:12px}.les.done span::after{content:" ✓";color:var(--emerald2)}
+.rdsrc a{color:var(--gold2)}
+.sptext p{font-family:"Amiri",serif;font-size:18.5px;line-height:2.05;color:var(--ink2);margin:0 0 12px;transition:color .3s;cursor:pointer}
+.sptext p.on{color:var(--ink)}
+.sptext p.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold2);margin-left:8px;vertical-align:middle}
+.cinema{position:fixed;inset:0;z-index:80;background:#05070a;overflow:hidden;color:#fff}
+.cscene{position:absolute;inset:-6%;transform-origin:50% 60%;animation:kb 40s ease-in-out infinite alternate}
+.cscene svg{width:100%;height:100%;display:block}
+@keyframes kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1.5%)}}
+.cshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 25%,transparent 45%,rgba(0,0,0,.82))}
+.ctop{position:absolute;top:calc(env(safe-area-inset-top) + 14px);inset-inline:16px;display:flex;justify-content:space-between;align-items:center;font-family:"Amiri",serif;font-size:20px;color:#f3dca0}
+.ctop button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:16px}
+.ccap{position:absolute;inset-inline:22px;bottom:calc(env(safe-area-inset-bottom) + 92px);font-family:"Amiri",serif;font-size:21px;line-height:2;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.8);transition:opacity .6s}
+.ccap.fade{opacity:0}
+.cbot{position:absolute;inset-inline:22px;bottom:calc(env(safe-area-inset-bottom) + 28px);display:flex;align-items:center;gap:14px;direction:ltr}
+.cbot button{width:46px;height:46px;border-radius:50%;background:rgba(243,220,160,.92);color:#1a1206;font-weight:800}
+.cprog{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.cprog i{display:block;height:100%;width:0;background:#f3dca0}
+.route{fill:none;stroke:#f3dca0;stroke-width:3;stroke-dasharray:8 8;stroke-linecap:round}
+.route.draw{animation:rdraw 6s ease forwards}
+@keyframes rdraw{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -512,6 +557,11 @@ html.light .sheet{background:rgba(40,30,10,.35)}
     <button class="emerg" id="emergBtn">🩹 يوم ضعف؟ الحالة الطارئة</button>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--gold2)"/><stop offset="1" style="stop-color:var(--emerald)"/></linearGradient></defs></svg>
 
+    <button class="card tasbeeh-open sira-open" id="openSira">
+      <span class="ic">📖</span>
+      <span><b>السيرة النبوية</b><small id="siraSub">استمع إلى سيرة ابن هشام مسموعة، واقرأ حلقاتها وشاهدها</small></span>
+      <span class="ch">‹</span>
+    </button>
     <button class="card tasbeeh-open" id="openListen">
       <span class="ic">🎧</span>
       <span><b>استمع وردّد</b><small>اسمع الصلاة على النبي ﷺ تتكرر بالعدد الذي تختاره، وردّد معها</small></span>
@@ -664,6 +714,56 @@ html.light .sheet{background:rgba(40,30,10,.35)}
   <button class="btn gold" data-close>اللهم صلِّ وسلّم عليه ﷺ</button>
 </div></div>
 
+<!-- السيرة النبوية: فهرس الحلقات -->
+<div class="sheet" id="siraSheet"><div class="box">
+  <div class="orn">✦ ❖ ✦</div>
+  <h2 style="text-align:center">السيرة النبوية</h2>
+  <p class="nintro" style="text-align:center">الكتاب مسموعًا بتسجيلاتٍ لأهل العلم، وحلقاتٌ تُقرأ وتُشاهد مستوحاة من «سيرة ابن هشام» مع الإحالة إلى الصحيحين</p>
+  <div class="libprog"><div class="qbar"><i id="siraBar"></i><span id="siraTxt" dir="rtl"></span></div></div>
+  <div class="sera">🎧 استمع إلى الكتاب</div>
+  <div id="siraAudio"></div>
+  <div class="sera">📖 اقرأ وشاهد</div>
+  <div id="siraList"></div>
+  <p class="note" style="text-align:center">حلقات جديدة تُضاف تباعًا بإذن الله</p>
+  <button class="btn gold" data-close>رجوع</button>
+</div></div>
+
+<!-- حلقة السيرة: اقرأ / شاهد -->
+<div class="sheet" id="spSheet"><div class="box sp">
+  <div class="rdtop"><span class="rdcat" id="spEra"></span><span class="rdno" id="spNo"></span></div>
+  <h3 class="sph" id="spT"></h3>
+  <button class="btn gold spwatch" id="spWatch">🎬 شاهد الحلقة</button>
+  <div class="sptext" id="spText"></div>
+  <small class="rdsrc" id="spSrc"></small>
+  <div class="rdnav"><button class="pill" id="spPrev">› السابقة</button><button class="pill" id="spShare">مشاركة ↗</button><button class="pill gold" id="spNext">التالية ‹</button></div>
+  <button class="btn" data-close>رجوع</button>
+</div></div>
+
+<!-- الاستماع إلى الكتاب -->
+<div class="sheet" id="auSheet"><div class="box sp">
+  <div class="orn">✦ ❖ ✦</div>
+  <h3 class="sph" id="auT"></h3>
+  <p class="nintro" style="text-align:center" id="auBy"></p>
+  <div class="spplayer">
+    <button class="spplay" id="auPlay" aria-label="تشغيل">▶</button>
+    <div class="spbar"><input type="range" dir="ltr" id="auSeek" min="0" max="1000" value="0" aria-label="موضع التشغيل"><div class="sptime"><span id="auCur">0:00</span><button id="auRate">×1</button><span id="auDur">--:--</span></div></div>
+  </div>
+  <div class="auskip"><button class="pill" id="auF">+30 ث</button><button class="pill" id="auF5">+5 د</button><button class="pill" id="auB5">−5 د</button><button class="pill" id="auB">−30 ث</button></div>
+  <p class="note" id="auNote" style="text-align:center"></p>
+  <div id="auList"></div>
+  <small class="rdsrc"><a id="auSrc" target="_blank" rel="noopener">المصدر: أرشيف الإنترنت</a></small>
+  <button class="btn" data-close>رجوع</button>
+</div></div>
+
+<!-- المشاهدة: مشاهد مرسومة بلا تصوير لأشخاص، والنص يظهر مع الصوت -->
+<div class="cinema" id="cinema" hidden>
+  <div class="cscene" id="cScene"></div>
+  <div class="cshade"></div>
+  <div class="ctop"><span id="cTitle"></span><button id="cClose" aria-label="إغلاق">✕</button></div>
+  <div class="ccap" id="cCap"></div>
+  <div class="cbot"><button id="cPlay">❚❚</button><div class="cprog"><i id="cProg"></i></div></div>
+</div>
+
 <!-- استمع وردّد -->
 <div class="sheet" id="lSheet"><div class="box">
   <h2>🎧 استمع وردّد</h2>
@@ -761,6 +861,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 <div class="toast" id="toast"></div>
 
 <script src="data.js"></script>
+<script src="sira.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

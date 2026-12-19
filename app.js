@@ -1023,4 +1023,186 @@ LP.audio.addEventListener("ended", () => {
 $("lPlay").onclick = () => LP.on ? lStop() : lStart();
 $("lCustom").oninput = e => { const n = Math.max(0, Math.min(10000, parseInt(e.target.value) || 0)); if (n) { S.set.lRep = n; save(); renderListen(); } };
 $("lCountIt").onchange = e => { S.set.lCount = e.target.checked; save(); };
+// ---------- السيرة النبوية ----------
+function siraSt() { S.sira = S.sira || { read: {}, pos: {}, done: {}, les: 1 }; S.sira.read = S.sira.read || {}; S.sira.pos = S.sira.pos || {}; S.sira.done = S.sira.done || {}; return S.sira; }
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const fmtH = s => s >= 3600 ? Math.round(s / 360) / 10 + " ساعة" : Math.round(s / 60) + " دقيقة";
+const eraOf = id => (SIRA_ERAS.find(e => e.id === id) || {}).t || "";
+
+function renderSira() {
+  const st = siraSt(), n = SIRA.filter(x => st.read[x.id]).length;
+  $("siraBar").style.width = (n / SIRA.length * 100) + "%"; $("siraTxt").textContent = `قرأت ${n} من ${SIRA.length} حلقات`;
+  const B = SIRA_AUDIO.book, H = SIRA_AUDIO.sharh, bp = st.pos[B.id] || 0;
+  const hd = Object.keys(st.done).filter(k => k.startsWith("ajlan")).length;
+  $("siraAudio").innerHTML = "";
+  [[B, "🎧", bp ? `وصلت إلى ${fmtT(bp)} من ${fmtH(B.len)}` : `كتاب مسموع كامل · ${fmtH(B.len)}`, bp / B.len],
+   [H, "📚", `${H.lessons.length} درسًا · ${hd ? "استمعت إلى " + hd : "شرحٌ من المسجد النبوي"}`, hd / H.lessons.length]].forEach(([src, ic, sub, pr]) => {
+    const e = document.createElement("button"); e.className = "ausrc";
+    e.innerHTML = `<span class="ic">${ic}</span><span style="flex:1"><b></b><small></small><small class="s2"></small><div class="bar"><i style="width:${Math.min(100, pr * 100)}%"></i></div></span>`;
+    e.querySelector("b").textContent = src.t; e.querySelector("small").textContent = src.by; e.querySelector(".s2").textContent = sub;
+    e.onclick = () => openAudio(src.id); $("siraAudio").appendChild(e);
+  });
+  const L = $("siraList"); L.innerHTML = "";
+  SIRA_ERAS.forEach(er => {
+    const eps = SIRA.filter(x => x.era === er.id); if (!eps.length) return;
+    const h = document.createElement("div"); h.className = "sera"; h.style.fontSize = "12.5px"; h.style.color = "var(--mute)"; h.textContent = er.t; L.appendChild(h);
+    eps.forEach(x => {
+      const e = document.createElement("button"); e.className = "sep" + (st.read[x.id] ? " done" : "");
+      e.innerHTML = `<span class="no">${x.id}</span><span><b></b><small></small></span><span class="ch">‹</span>`;
+      e.querySelector("b").textContent = x.h; e.querySelector("small").textContent = x.t[0].slice(0, 70) + "…";
+      e.onclick = () => openEp(x.id); L.appendChild(e);
+    });
+  });
+  const sub = $("siraSub"); if (sub && bp) sub.textContent = `تابع الاستماع من ${fmtT(bp)} · ${n}/${SIRA.length} حلقات مقروءة`;
+}
+
+let epCur = 1;
+function openEp(id) {
+  const x = SIRA.find(e => e.id === id); if (!x) return; epCur = id;
+  $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${x.id} من ${SIRA.length}`; $("spT").textContent = x.h;
+  $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
+  $("spSrc").textContent = "المصدر: " + x.s;
+  $("spPrev").disabled = id <= 1; $("spNext").disabled = id >= SIRA.length;
+  const st = siraSt(); if (!st.read[id]) { st.read[id] = 1; save(); }
+  open("spSheet"); $("spSheet").querySelector(".box").scrollTop = 0; renderSira();
+}
+$("openSira").onclick = () => { renderSira(); open("siraSheet"); };
+$("spPrev").onclick = () => openEp(epCur - 1);
+$("spNext").onclick = () => openEp(epCur + 1);
+$("spShare").onclick = () => { const x = SIRA.find(e => e.id === epCur); shareText(`${x.h}\n\n${x.t.join("\n\n")}\n\n— من تطبيق صلوات ﷺ`); };
+$("spWatch").onclick = () => watchEp(epCur);
+
+// ----- الاستماع -----
+const AU = new Audio(); AU.preload = "metadata";
+let auSrc = null, auLes = 1, auPart = 0, auRate = 1;
+function auKey() { return auSrc === "tahdhib" ? "tahdhib" : "ajlan" + auLes; }
+function auUrl() {
+  if (auSrc === "tahdhib") return SIRA_AUDIO.book.url;
+  const l = SIRA_AUDIO.sharh.lessons.find(x => x[0] === auLes); return SIRA_AUDIO.sharh.base + l[1][auPart] + ".mp3";
+}
+function auLoad(pos) {
+  AU.src = auUrl(); AU.playbackRate = auRate;
+  const go = () => { if (pos) try { AU.currentTime = pos; } catch {} AU.removeEventListener("loadedmetadata", go); };
+  AU.addEventListener("loadedmetadata", go);
+}
+function openAudio(id) {
+  const st = siraSt(); const same = auSrc === id && AU.src;
+  if (!same) {
+    AU.pause(); auSrc = id;
+    if (id === "tahdhib") auLoad(st.pos.tahdhib || 0);
+    else { auLes = st.les || 1; auPart = 0; auLoad(0); }
+  }
+  const src = id === "tahdhib" ? SIRA_AUDIO.book : SIRA_AUDIO.sharh;
+  $("auT").textContent = src.t; $("auBy").textContent = src.by; $("auSrc").href = src.page;
+  $("auNote").textContent = navigator.onLine === false ? "يحتاج الاستماع إلى اتصال بالإنترنت" : "يُبثّ التسجيل من أرشيف الإنترنت، ويُحفظ موضع توقّفك";
+  renderAuList(); auUI(); open("auSheet");
+}
+function renderAuList() {
+  const L = $("auList"); L.innerHTML = ""; if (auSrc !== "ajlan") return;
+  const st = siraSt();
+  SIRA_AUDIO.sharh.lessons.forEach(([n, parts, len]) => {
+    const e = document.createElement("button"); e.className = "les" + (n === auLes ? " on" : "") + (st.done["ajlan" + n] ? " done" : "");
+    e.innerHTML = `<span>الدرس ${n}</span><small>${fmtH(len)}</small>`;
+    e.onclick = () => { auLes = n; auPart = 0; st.les = n; save(); auLoad(0); AU.play().catch(() => {}); renderAuList(); };
+    L.appendChild(e);
+  });
+  const on = L.querySelector(".on"); if (on) setTimeout(() => on.scrollIntoView({ block: "center" }), 50);
+}
+function auTotal() { if (auSrc === "tahdhib") return { off: 0, len: SIRA_AUDIO.book.len }; return { off: 0, len: AU.duration || 0 }; }
+function auUI() {
+  $("auPlay").textContent = AU.paused ? "▶" : "❚❚";
+  const d = AU.duration || (auSrc === "tahdhib" ? SIRA_AUDIO.book.len : 0);
+  $("auCur").textContent = fmtT(AU.currentTime); $("auDur").textContent = d ? fmtT(d) : "--:--";
+  if (d && !auUI.drag) $("auSeek").value = Math.round(AU.currentTime / d * 1000);
+  $("auRate").textContent = "×" + auRate;
+  if (auSrc === "ajlan") { const l = SIRA_AUDIO.sharh.lessons.find(x => x[0] === auLes); $("auNote").textContent = `الدرس ${auLes}` + (l[1].length > 1 ? ` · الجزء ${auPart + 1} من ${l[1].length}` : ""); }
+}
+let auSaved = 0;
+AU.addEventListener("timeupdate", () => {
+  auUI();
+  if (auSrc === "tahdhib" && Math.abs(AU.currentTime - auSaved) > 10) { auSaved = AU.currentTime; siraSt().pos.tahdhib = Math.floor(AU.currentTime); save(); }
+});
+AU.addEventListener("play", auUI); AU.addEventListener("pause", auUI);
+AU.addEventListener("waiting", () => $("auPlay").textContent = "…");
+AU.addEventListener("error", () => { if (AU.src) toast("تعذّر تشغيل التسجيل، تأكّد من الاتصال بالإنترنت"); auUI(); });
+AU.addEventListener("ended", () => {
+  const st = siraSt();
+  if (auSrc === "tahdhib") { st.pos.tahdhib = 0; st.done.tahdhib = 1; save(); toast("🤍 أتممت الاستماع إلى السيرة كاملة، بارك الله فيك"); return; }
+  const l = SIRA_AUDIO.sharh.lessons.find(x => x[0] === auLes);
+  if (auPart < l[1].length - 1) { auPart++; auLoad(0); AU.play().catch(() => {}); return; }
+  st.done["ajlan" + auLes] = 1;
+  const i = SIRA_AUDIO.sharh.lessons.indexOf(l), nx = SIRA_AUDIO.sharh.lessons[i + 1];
+  if (nx) { auLes = nx[0]; auPart = 0; st.les = auLes; auLoad(0); AU.play().catch(() => {}); }
+  save(); renderAuList();
+});
+$("auPlay").onclick = () => { if (!AU.src) auLoad(0); AU.paused ? AU.play().catch(() => toast("تعذّر التشغيل، تأكّد من الاتصال بالإنترنت")) : AU.pause(); };
+$("auSeek").oninput = () => { auUI.drag = 1; const d = AU.duration || 0; $("auCur").textContent = fmtT($("auSeek").value / 1000 * d); };
+$("auSeek").onchange = () => { auUI.drag = 0; const d = AU.duration || 0; if (d) AU.currentTime = $("auSeek").value / 1000 * d; };
+const auJump = s => { AU.currentTime = Math.max(0, Math.min((AU.duration || 1e9) - 1, AU.currentTime + s)); };
+$("auF").onclick = () => auJump(30); $("auB").onclick = () => auJump(-30); $("auF5").onclick = () => auJump(300); $("auB5").onclick = () => auJump(-300);
+$("auRate").onclick = () => { const r = [1, 1.25, 1.5, 0.75]; auRate = r[(r.indexOf(auRate) + 1) % r.length]; AU.playbackRate = auRate; auUI(); };
+if ("mediaSession" in navigator) {
+  AU.addEventListener("play", () => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: auSrc === "tahdhib" ? SIRA_AUDIO.book.t : `${SIRA_AUDIO.sharh.t} — الدرس ${auLes}`, artist: "صلوات ﷺ" }); } catch {} });
+  try { navigator.mediaSession.setActionHandler("seekforward", () => auJump(30)); navigator.mediaSession.setActionHandler("seekbackward", () => auJump(-30)); } catch {}
+}
+
+// ----- المشاهدة: مناظر مرسومة وخرائط، بلا تصوير لأي شخص -----
+const MAPP = { makka: [39.83, 21.42, "مكة"], madina: [39.61, 24.47, "المدينة"], badia: [40.4, 21.0, "بادية بني سعد"], abwa: [38.85, 23.1, "الأبواء"], busra: [36.48, 32.5, "بُصرى الشام"], taif: [40.42, 21.27, "الطائف"] };
+const ROUTES = { badia: ["makka", "badia"], abwa: ["madina", "abwa", "makka"], sham: ["makka", "madina", "busra"] };
+const mxy = k => { const [lo, la] = MAPP[k]; return [40 + (lo - 35.5) / 6 * 320, 90 + (33.2 - la) / 13 * 420]; };
+function sceneSVG(kind) {
+  const night = { kaaba: 1, cave: 1, badia: 1 }[kind];
+  const sky = night ? ["#050b1e", "#13234a", "#3a3352"] : ["#2b1b3a", "#a8513a", "#f2b35e"];
+  let stars = ""; if (night) for (let i = 0; i < 70; i++) { const x = (i * 97) % 400, y = (i * 53) % 380, r = (i % 5 ? .8 : 1.6); stars += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${.3 + (i % 7) / 10}"><animate attributeName="opacity" values=".2;1;.2" dur="${3 + i % 5}s" repeatCount="indefinite"/></circle>`; }
+  const orb = night ? `<g transform="translate(300 120)"><circle r="34" fill="#f6e7b8"/><circle r="34" cx="14" cy="-8" fill="${sky[0]}"/></g>` : `<circle cx="200" cy="430" r="70" fill="#ffd98a" opacity=".9"/>`;
+  const dunes = night ? ["#0c1430", "#111b3d", "#070d22"] : ["#b5643a", "#8a4428", "#5e2c1c"];
+  let mid = "";
+  if (kind === "kaaba") mid = `<path d="M0 470 L60 420 L120 450 L190 390 L260 445 L330 405 L400 450 V700 H0Z" fill="#0b1330"/><g transform="translate(200 500)"><ellipse rx="150" ry="22" fill="#e8dcc0" opacity=".08"/><rect x="-52" y="-92" width="104" height="92" fill="#0a0a0a" stroke="#c9a24a" stroke-width="1"/><rect x="-52" y="-70" width="104" height="10" fill="#c9a24a"/><rect x="-14" y="-40" width="18" height="40" fill="#c9a24a" opacity=".85"/></g>`;
+  if (kind === "cave") mid = `<path d="M-20 700 L90 360 L150 300 L210 330 L300 250 L420 520 V700Z" fill="#0b1124"/><path d="M188 395 q22 -30 44 0 v40 h-44z" fill="#000"/><path d="M188 395 q22 -30 44 0" stroke="#f6e7b8" stroke-opacity=".25" fill="none"/><circle cx="210" cy="250" r="90" fill="#f6e7b8" opacity=".06"><animate attributeName="r" values="70;110;70" dur="7s" repeatCount="indefinite"/></circle>`;
+  if (kind === "badia") mid = `<g fill="#1a1530">${[[80, 560], [170, 580], [280, 555]].map(([x, y]) => `<path d="M${x - 40} ${y} L${x} ${y - 50} L${x + 40} ${y}Z"/><path d="M${x - 6} ${y} L${x} ${y - 22} L${x + 6} ${y}Z" fill="#f2b35e" opacity=".5"/>`).join("")}</g>` + palm(340, 600) + palm(30, 610);
+  if (kind === "caravan") mid = [60, 150, 240].map((x, i) => camel(x + 30, 560 - i * 6, .9 - i * .1)).join("");
+  if (kind === "desert") mid = palm(320, 590) + `<path d="M0 470 Q120 430 220 470 T400 450" stroke="#ffd98a" stroke-opacity=".2" fill="none"/>`;
+  return `<svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".6" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs>
+  <rect width="400" height="700" fill="url(#skyG)"/>${stars}${orb}
+  <path d="M0 520 Q100 480 200 515 T400 505 V700 H0Z" fill="${dunes[0]}"/>${mid}
+  <path d="M0 600 Q120 560 230 600 T400 590 V700 H0Z" fill="${dunes[1]}"/><path d="M0 650 Q150 625 260 655 T400 645 V700 H0Z" fill="${dunes[2]}"/></svg>`;
+}
+function palm(x, y) { return `<g transform="translate(${x} ${y})" fill="#140f22"><path d="M-3 0 Q2 -50 0 -95 L4 -95 Q6 -50 3 0Z"/>${[-60, -25, 15, 50, 85, 130].map(a => `<path d="M2 -95 q35 -12 60 8 q-30 -8 -60 -3z" transform="rotate(${a} 2 -95)"/>`).join("")}</g>`; }
+function camel(x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})" fill="#2a1410"><path d="M-40 0 l3 -38 q-2 -14 12 -18 q10 -22 26 -6 q10 -14 20 2 q10 -4 14 10 l16 -24 q8 -8 14 0 l-2 8 -8 0 -14 34 l2 34 h-6 l-4 -28 h-30 l-4 28 h-6 l1 -30 -8 2 -3 28 h-6z"/></g>`; }
+function routeSVG(r) {
+  const pts = ROUTES[r].map(mxy), d = "M" + pts.map(p => p.join(" ")).join(" L");
+  const used = new Set([...ROUTES[r], "makka", "madina"]);
+  const labels = [...used].map(k => { const [x, y] = mxy(k); return `<circle cx="${x}" cy="${y}" r="5" fill="#f3dca0"/><text x="${x - 10}" y="${y + 4}" text-anchor="end" font-size="15" fill="#f3dca0" font-family="Amiri,serif">${MAPP[k][2]}</text>`; }).join("");
+  return `<svg viewBox="0 0 400 700" style="position:absolute;inset:0;width:100%;height:100%"><rect x="20" y="70" width="360" height="460" rx="22" fill="rgba(5,7,12,.55)" stroke="rgba(243,220,160,.35)"/>
+  <path d="M90 80 Q130 200 170 300 Q200 380 240 450 Q270 500 300 520" stroke="rgba(120,170,200,.35)" stroke-width="18" fill="none"/><text x="70" y="250" font-size="12" fill="rgba(160,200,230,.6)" transform="rotate(62 70 250)">البحر الأحمر</text>
+  <path class="route draw" d="${d}" pathLength="1200"/>${labels}</svg>`;
+}
+let cinT = null, cinI = 0, cinPlay = true, cinEp = null, cinStart = 0, cinDurs = [];
+function watchEp(id) {
+  const x = SIRA.find(e => e.id === id); cinEp = x; cinI = 0; cinPlay = true;
+  $("cTitle").textContent = x.h; $("cScene").innerHTML = sceneSVG(x.scene || "desert");
+  cinDurs = x.t.map(p => Math.max(6000, p.length * 80));
+  $("cinema").hidden = false; cinShow();
+}
+function cinShow() {
+  clearTimeout(cinT); const x = cinEp; if (!x) return;
+  if (cinI >= x.t.length) { $("cCap").textContent = "صلّى الله عليه وسلّم"; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); return; }
+  if (x.route && cinI === 1 && !$("cScene").querySelector(".route")) $("cScene").insertAdjacentHTML("beforeend", routeSVG(x.route));
+  if (x.route && cinI === 3) $("cScene").querySelectorAll("svg")[1]?.remove();
+  const c = $("cCap"); c.classList.add("fade");
+  setTimeout(() => { c.textContent = x.t[cinI]; c.classList.remove("fade"); }, 350);
+  const tot = cinDurs.reduce((a, b) => a + b, 0), done = cinDurs.slice(0, cinI).reduce((a, b) => a + b, 0);
+  $("cProg").style.transition = "none"; $("cProg").style.width = (done / tot * 100) + "%";
+  requestAnimationFrame(() => { $("cProg").style.transition = `width ${cinDurs[cinI]}ms linear`; $("cProg").style.width = ((done + cinDurs[cinI]) / tot * 100) + "%"; });
+  $("cPlay").textContent = "❚❚";
+  cinT = setTimeout(() => { cinI++; cinShow(); }, cinDurs[cinI]);
+}
+function cinClose() { clearTimeout(cinT); $("cinema").hidden = true; cinEp = null; }
+$("cClose").onclick = cinClose;
+$("cPlay").onclick = () => {
+  if (cinPlay) { clearTimeout(cinT); cinPlay = false; $("cPlay").textContent = "▶"; const w = getComputedStyle($("cProg")).width; $("cProg").style.transition = "none"; $("cProg").style.width = w; $("cScene").style.animationPlayState = "paused"; }
+  else { cinPlay = true; $("cScene").style.animationPlayState = "running"; cinShow(); }
+};
+$("cCap").onclick = () => { if (cinEp) { cinI++; cinShow(); } };
+
 $("openListen").onclick = () => { renderListen(); open("lSheet"); };
