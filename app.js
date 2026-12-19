@@ -204,6 +204,7 @@ const ARC = 2 * Math.PI * 124;
   o.innerHTML = h;
 })();
 function renderHome() {
+  try { renderSiraHome(); } catch {}
   const k = todayKey(), n = countOf(k), goal = dispGoal(k), st = streakInfo(), sea = seasonOf(k);
   const shown = countOf(dayFor());
   $("today").textContent = AR(shown);
@@ -539,7 +540,8 @@ const entriesOf = k => (S.log[k] || []).filter(e => keyOf(new Date(e.t)) === k);
 function questsFor(k) {
   const d = parseKey(k), di = dayIndex(d), sea = S.emerg[k] ? null : seasonOf(k), goal = S.emerg[k] ? EMERG : (S.goals[k] || goalFor(k)) * (sea ? sea.mult : 1);
   const main = { id: "goal", icon: sea ? sea.icon : "🎯", t: sea ? `${sea.short}: هدفك مضاعف — ${AR(goal)} صلاة` : `صلِّ ${AR(goal)} صلاة اليوم`, goal };
-  return [main, QUESTS[di % QUESTS.length], QUESTS[(di + 3) % QUESTS.length]].map(q => {
+  const sira = { id: "sira", icon: "📖", t: "وِرد السيرة: استمع ربع ساعة أو اقرأ حلقة", goal: 15 };
+  return [main, QUESTS[di % QUESTS.length], sira].map(q => {
     let v = 0;
     switch (q.id) {
       case "goal": v = countOf(k); break;
@@ -549,6 +551,7 @@ function questsFor(k) {
       case "dhikr": v = ADHKAR.filter(x => ((S.adhkar[k] || {})[x.id] || 0) >= x.goal).length; break;
       case "story": case "niyya": v = (S.act[k] || {})[q.id] || 0; break;
       case "chests": v = Math.floor(countOf(k) / 100); break;
+      case "sira": v = typeof wirdMin === "function" ? wirdMin(k) : 0; break;
     }
     return Object.assign({}, q, { v: Math.min(v, q.goal), done: v >= q.goal });
   });
@@ -609,6 +612,7 @@ function renderChallenges() {
     const e = document.createElement("div"); e.className = "quest" + (q.done ? " done" : "");
     e.innerHTML = `<span class="qi">${q.icon}</span><div class="qb"><b></b><div class="qbar"><i style="width:${(q.v / q.goal) * 100}%"></i><span dir="ltr">${AR(q.v)} / ${AR(q.goal)}</span></div></div><span class="qr">${q.done ? "✅" : "🎁"}</span>`;
     e.querySelector("b").textContent = q.t;
+    if (q.id === "sira") { e.classList.add("link"); e.onclick = () => { renderSira(); open("siraSheet"); }; }
     L.appendChild(e);
   });
   const got = S.chests[k], ready = done === 3 && !got, cb = $("chestBtn");
@@ -1024,127 +1028,156 @@ $("lPlay").onclick = () => LP.on ? lStop() : lStart();
 $("lCustom").oninput = e => { const n = Math.max(0, Math.min(10000, parseInt(e.target.value) || 0)); if (n) { S.set.lRep = n; save(); renderListen(); } };
 $("lCountIt").onchange = e => { S.set.lCount = e.target.checked; save(); };
 // ---------- السيرة النبوية ----------
-function siraSt() { S.sira = S.sira || { read: {}, pos: {}, done: {}, les: 1 }; S.sira.read = S.sira.read || {}; S.sira.pos = S.sira.pos || {}; S.sira.done = S.sira.done || {}; return S.sira; }
+function siraSt() {
+  const s = S.sira = S.sira || {};
+  ["read", "pos", "sec", "maj", "rd"].forEach(k => s[k] = s[k] || {});
+  return s;
+}
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
-const fmtH = s => s >= 3600 ? Math.round(s / 360) / 10 + " ساعة" : Math.round(s / 60) + " دقيقة";
 const eraOf = id => (SIRA_ERAS.find(e => e.id === id) || {}).t || "";
+const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+const majName = m => "المجلس " + (m <= 10 ? ORD[m - 1] : AR(m));
+const curMaj = () => Math.min(MJN, Math.floor((siraSt().pos.tahdhib || 0) / MJ) + 1);
+// دقائق الوِرد اليوم: الاستماع، أو قراءة حلقة تُتمّه
+function wirdMin(k = todayKey()) { const s = siraSt(); return s.rd[k] ? WIRD : Math.min(WIRD, Math.floor((s.sec[k] || 0) / 60)); }
+function wirdStreak() { let n = 0, d = new Date(); if (wirdMin(keyOf(d)) < WIRD) d.setDate(d.getDate() - 1); while (wirdMin(keyOf(d)) >= WIRD) { n++; d.setDate(d.getDate() - 1); } return n; }
+function shamsa(g, n, r1, r2, c) {
+  let h = ""; for (let i = 0; i < n; i++) { const a = i * 360 / n; h += `<path d="M${c} ${c - r2} L${c + 7} ${c - r1} L${c} ${c - r1 + 10} L${c - 7} ${c - r1}Z" transform="rotate(${a} ${c} ${c})"/>`; }
+  g.innerHTML = `<g fill="color-mix(in srgb,var(--gold) 70%,transparent)">${h}</g><circle cx="${c}" cy="${c}" r="${r1 - 4}" fill="none" stroke="var(--gold)" stroke-opacity=".5"/><circle cx="${c}" cy="${c}" r="${r1 - 12}" fill="none" stroke="var(--gold)" stroke-opacity=".25" stroke-dasharray="2 4"/>`;
+}
+function setArc(el, v) { el.style.strokeDasharray = `${Math.max(0, Math.min(100, v))} 100`; }
 
+function renderSiraHome() {
+  if (!$("openSira")) return;
+  const m = wirdMin(), done = m >= WIRD;
+  setArc($("shArc"), m / WIRD * 100);
+  $("shMaj").textContent = done ? "أتممت وِرد اليوم ✓" : majName(curMaj()) + " من " + AR(MJN);
+  $("siraSub").textContent = done ? "بارك الله فيك، تابع إن شئت أو اقرأ حلقة" : m ? `استمعت ${AR(m)} من ${AR(WIRD)} دقيقة` : "ربع ساعة من «تهذيب سيرة ابن هشام» مسموعًا";
+  $("openSira").classList.toggle("done", done);
+}
 function renderSira() {
-  const st = siraSt(), n = SIRA.filter(x => st.read[x.id]).length;
-  $("siraBar").style.width = (n / SIRA.length * 100) + "%"; $("siraTxt").textContent = `قرأت ${n} من ${SIRA.length} حلقات`;
-  const B = SIRA_AUDIO.book, H = SIRA_AUDIO.sharh, bp = st.pos[B.id] || 0;
-  const hd = Object.keys(st.done).filter(k => k.startsWith("ajlan")).length;
-  $("siraAudio").innerHTML = "";
-  [[B, "🎧", bp ? `وصلت إلى ${fmtT(bp)} من ${fmtH(B.len)}` : `كتاب مسموع كامل · ${fmtH(B.len)}`, bp / B.len],
-   [H, "📚", `${H.lessons.length} درسًا · ${hd ? "استمعت إلى " + hd : "شرحٌ من المسجد النبوي"}`, hd / H.lessons.length]].forEach(([src, ic, sub, pr]) => {
-    const e = document.createElement("button"); e.className = "ausrc";
-    e.innerHTML = `<span class="ic">${ic}</span><span style="flex:1"><b></b><small></small><small class="s2"></small><div class="bar"><i style="width:${Math.min(100, pr * 100)}%"></i></div></span>`;
-    e.querySelector("b").textContent = src.t; e.querySelector("small").textContent = src.by; e.querySelector(".s2").textContent = sub;
-    e.onclick = () => openAudio(src.id); $("siraAudio").appendChild(e);
-  });
+  const st = siraSt(), n = SIRA.filter(x => st.read[x.id]).length, m = wirdMin(), ws = wirdStreak();
+  shamsa($("shamsaG"), 16, 50, 58, 60);
+  setArc($("wArc"), m / WIRD * 100); $("wMin").textContent = AR(m);
+  $("wMaj").textContent = majName(curMaj());
+  $("wPlay").textContent = m >= WIRD ? "✓ أتممته — تابع الاستماع" : (st.pos.tahdhib ? "▶ تابع الاستماع" : "▶ ابدأ الاستماع");
+  $("wStreak").textContent = ws ? `🔥 ${AR(ws)} ${ws === 1 ? "يوم" : "أيام"} متتالية` : "";
+  document.querySelector(".wird").classList.toggle("done", m >= WIRD);
+  const pr = (st.pos.tahdhib || 0) / BK.len; $("wBook").style.width = (pr * 100) + "%";
+  $("wBookT").textContent = `${AR(Object.keys(st.maj).length)} من ${AR(MJN)} مجلسًا`;
+  $("siraTxt").textContent = `قرأت ${AR(n)} من ${AR(SIRA.length)}`;
   const L = $("siraList"); L.innerHTML = "";
   SIRA_ERAS.forEach(er => {
     const eps = SIRA.filter(x => x.era === er.id); if (!eps.length) return;
-    const h = document.createElement("div"); h.className = "sera"; h.style.fontSize = "12.5px"; h.style.color = "var(--mute)"; h.textContent = er.t; L.appendChild(h);
+    const h = document.createElement("div"); h.className = "sera"; h.style.cssText = "font-size:12.5px;color:var(--mute)"; h.textContent = er.t; L.appendChild(h);
     eps.forEach(x => {
       const e = document.createElement("button"); e.className = "sep" + (st.read[x.id] ? " done" : "");
-      e.innerHTML = `<span class="no">${x.id}</span><span><b></b><small></small></span><span class="ch">‹</span>`;
+      e.innerHTML = `<span class="no">${AR(x.id)}</span><span><b></b><small></small></span><span class="ch">‹</span>`;
       e.querySelector("b").textContent = x.h; e.querySelector("small").textContent = x.t[0].slice(0, 70) + "…";
       e.onclick = () => openEp(x.id); L.appendChild(e);
     });
   });
-  const sub = $("siraSub"); if (sub && bp) sub.textContent = `تابع الاستماع من ${fmtT(bp)} · ${n}/${SIRA.length} حلقات مقروءة`;
+  renderSiraHome();
 }
 
 let epCur = 1;
 function openEp(id) {
   const x = SIRA.find(e => e.id === id); if (!x) return; epCur = id;
-  $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${x.id} من ${SIRA.length}`; $("spT").textContent = x.h;
+  $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}`; $("spT").textContent = x.h;
   $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
   $("spSrc").textContent = "المصدر: " + x.s;
   $("spPrev").disabled = id <= 1; $("spNext").disabled = id >= SIRA.length;
-  const st = siraSt(); if (!st.read[id]) { st.read[id] = 1; save(); }
-  open("spSheet"); $("spSheet").querySelector(".box").scrollTop = 0; renderSira();
+  open("spSheet"); $("spSheet").querySelector(".box").scrollTop = 0;
+  // تُحتسب الحلقة مقروءةً بعد لحظات من فتحها
+  clearTimeout(openEp.t); openEp.t = setTimeout(() => {
+    const st = siraSt(), k = todayKey(), was = wirdMin() >= WIRD;
+    st.read[id] = 1; st.rd[k] = 1; save(); renderSira(); checkQuests();
+    if (!was) toast("🤍 أتممت وِرد السيرة اليوم");
+  }, 8000);
 }
 $("openSira").onclick = () => { renderSira(); open("siraSheet"); };
+$("wPlay").onclick = () => openAudio(true);
 $("spPrev").onclick = () => openEp(epCur - 1);
 $("spNext").onclick = () => openEp(epCur + 1);
 $("spShare").onclick = () => { const x = SIRA.find(e => e.id === epCur); shareText(`${x.h}\n\n${x.t.join("\n\n")}\n\n— من تطبيق صلوات ﷺ`); };
 $("spWatch").onclick = () => watchEp(epCur);
 
-// ----- الاستماع -----
-const AU = new Audio(); AU.preload = "metadata";
-let auSrc = null, auLes = 1, auPart = 0, auRate = 1;
-function auKey() { return auSrc === "tahdhib" ? "tahdhib" : "ajlan" + auLes; }
-function auUrl() {
-  if (auSrc === "tahdhib") return SIRA_AUDIO.book.url;
-  const l = SIRA_AUDIO.sharh.lessons.find(x => x[0] === auLes); return SIRA_AUDIO.sharh.base + l[1][auPart] + ".mp3";
-}
+// ----- الاستماع إلى «تهذيب سيرة ابن هشام» مقسّمًا إلى مجالس -----
+const AU = new Audio(); AU.preload = "none";
+let auRate = 1, auLast = null, auSaved = 0;
 function auLoad(pos) {
-  AU.src = auUrl(); AU.playbackRate = auRate;
-  const go = () => { if (pos) try { AU.currentTime = pos; } catch {} AU.removeEventListener("loadedmetadata", go); };
-  AU.addEventListener("loadedmetadata", go);
+  if (!AU.src) AU.src = BK.url;
+  AU.playbackRate = auRate;
+  const go = () => { try { AU.currentTime = pos; } catch {} };
+  if (AU.readyState >= 1) go(); else AU.addEventListener("loadedmetadata", go, { once: true });
 }
-function openAudio(id) {
-  const st = siraSt(); const same = auSrc === id && AU.src;
-  if (!same) {
-    AU.pause(); auSrc = id;
-    if (id === "tahdhib") auLoad(st.pos.tahdhib || 0);
-    else { auLes = st.les || 1; auPart = 0; auLoad(0); }
-  }
-  const src = id === "tahdhib" ? SIRA_AUDIO.book : SIRA_AUDIO.sharh;
-  $("auT").textContent = src.t; $("auBy").textContent = src.by; $("auSrc").href = src.page;
-  $("auNote").textContent = navigator.onLine === false ? "يحتاج الاستماع إلى اتصال بالإنترنت" : "يُبثّ التسجيل من أرشيف الإنترنت، ويُحفظ موضع توقّفك";
+function openAudio(play) {
+  shamsa($("auOrn"), 24, 102, 110, 110);
+  $("auSrc").href = BK.page;
+  if (!AU.src) { AU.src = BK.url; auLoad(siraSt().pos.tahdhib || 0); }
   renderAuList(); auUI(); open("auSheet");
+  if (play && AU.paused) auToggle();
+}
+function auToggle() {
+  if (AU.paused) { $("auPlay").textContent = "…"; AU.play().catch(() => { toast("تعذّر التشغيل، تأكّد من الاتصال بالإنترنت"); auUI(); }); }
+  else AU.pause();
 }
 function renderAuList() {
-  const L = $("auList"); L.innerHTML = ""; if (auSrc !== "ajlan") return;
-  const st = siraSt();
-  SIRA_AUDIO.sharh.lessons.forEach(([n, parts, len]) => {
-    const e = document.createElement("button"); e.className = "les" + (n === auLes ? " on" : "") + (st.done["ajlan" + n] ? " done" : "");
-    e.innerHTML = `<span>الدرس ${n}</span><small>${fmtH(len)}</small>`;
-    e.onclick = () => { auLes = n; auPart = 0; st.les = n; save(); auLoad(0); AU.play().catch(() => {}); renderAuList(); };
+  const L = $("auList"), st = siraSt(), cm = curMaj(); L.innerHTML = "";
+  for (let m = 1; m <= MJN; m++) {
+    const e = document.createElement("button"); e.textContent = AR(m);
+    e.className = (m === cm ? "on" : st.maj[m] ? "ok" : "");
+    e.onclick = () => { siraSt().pos.tahdhib = (m - 1) * MJ; save(); auLoad((m - 1) * MJ); renderAuList(); auUI(); if (AU.paused) auToggle(); };
     L.appendChild(e);
-  });
-  const on = L.querySelector(".on"); if (on) setTimeout(() => on.scrollIntoView({ block: "center" }), 50);
+  }
 }
-function auTotal() { if (auSrc === "tahdhib") return { off: 0, len: SIRA_AUDIO.book.len }; return { off: 0, len: AU.duration || 0 }; }
 function auUI() {
+  const st = siraSt(), t = AU.src && AU.readyState >= 1 ? AU.currentTime : (st.pos.tahdhib || 0);
+  const m = Math.min(MJN, Math.floor(t / MJ) + 1), a = (m - 1) * MJ, b = Math.min(BK.len, m * MJ);
   $("auPlay").textContent = AU.paused ? "▶" : "❚❚";
-  const d = AU.duration || (auSrc === "tahdhib" ? SIRA_AUDIO.book.len : 0);
-  $("auCur").textContent = fmtT(AU.currentTime); $("auDur").textContent = d ? fmtT(d) : "--:--";
-  if (d && !auUI.drag) $("auSeek").value = Math.round(AU.currentTime / d * 1000);
+  $("auMaj").textContent = `${majName(m)} من ${AR(MJN)} · وِرد اليوم ${AR(wirdMin())}/${AR(WIRD)} دقيقة`;
+  $("auCur").textContent = fmtT(t - a); $("auDur").textContent = fmtT(b - a);
+  if (!auUI.drag) $("auSeek").value = Math.round((t - a) / (b - a) * 1000);
+  setArc($("auArc"), wirdMin() / WIRD * 100);
   $("auRate").textContent = "×" + auRate;
-  if (auSrc === "ajlan") { const l = SIRA_AUDIO.sharh.lessons.find(x => x[0] === auLes); $("auNote").textContent = `الدرس ${auLes}` + (l[1].length > 1 ? ` · الجزء ${auPart + 1} من ${l[1].length}` : ""); }
+  $("auNote").textContent = navigator.onLine === false ? "يحتاج الاستماع إلى اتصال بالإنترنت" : AU.paused ? "يُحفظ موضع توقّفك تلقائيًا" : "";
 }
-let auSaved = 0;
 AU.addEventListener("timeupdate", () => {
+  const st = siraSt(), t = AU.currentTime, k = todayKey();
+  if (!AU.paused && auLast != null) {
+    const d = t - auLast;
+    if (d > 0 && d < 3) {
+      const was = wirdMin(k) >= WIRD;
+      st.sec[k] = (st.sec[k] || 0) + d / auRate;
+      if (!was && wirdMin(k) >= WIRD) { save(); toast("🤍 أتممت وِرد السيرة اليوم، بارك الله فيك"); checkQuests(); renderSiraHome(); }
+    }
+  }
+  auLast = t;
+  const pm = Math.floor((st.pos.tahdhib || 0) / MJ) + 1, nm = Math.floor(t / MJ) + 1;
+  if (nm > pm && nm - pm === 1) { st.maj[pm] = 1; renderAuList(); }
+  if (Math.abs(t - auSaved) > 10 || nm !== pm) { auSaved = t; st.pos.tahdhib = Math.floor(t); save(); }
+  else st.pos.tahdhib = Math.floor(t);
   auUI();
-  if (auSrc === "tahdhib" && Math.abs(AU.currentTime - auSaved) > 10) { auSaved = AU.currentTime; siraSt().pos.tahdhib = Math.floor(AU.currentTime); save(); }
 });
-AU.addEventListener("play", auUI); AU.addEventListener("pause", auUI);
+AU.addEventListener("play", () => { auLast = AU.currentTime; auUI(); });
+AU.addEventListener("pause", () => { auLast = null; siraSt().pos.tahdhib = Math.floor(AU.currentTime); save(); auUI(); renderSiraHome(); });
+AU.addEventListener("seeking", () => { auLast = null; });
 AU.addEventListener("waiting", () => $("auPlay").textContent = "…");
-AU.addEventListener("error", () => { if (AU.src) toast("تعذّر تشغيل التسجيل، تأكّد من الاتصال بالإنترنت"); auUI(); });
-AU.addEventListener("ended", () => {
-  const st = siraSt();
-  if (auSrc === "tahdhib") { st.pos.tahdhib = 0; st.done.tahdhib = 1; save(); toast("🤍 أتممت الاستماع إلى السيرة كاملة، بارك الله فيك"); return; }
-  const l = SIRA_AUDIO.sharh.lessons.find(x => x[0] === auLes);
-  if (auPart < l[1].length - 1) { auPart++; auLoad(0); AU.play().catch(() => {}); return; }
-  st.done["ajlan" + auLes] = 1;
-  const i = SIRA_AUDIO.sharh.lessons.indexOf(l), nx = SIRA_AUDIO.sharh.lessons[i + 1];
-  if (nx) { auLes = nx[0]; auPart = 0; st.les = auLes; auLoad(0); AU.play().catch(() => {}); }
-  save(); renderAuList();
-});
-$("auPlay").onclick = () => { if (!AU.src) auLoad(0); AU.paused ? AU.play().catch(() => toast("تعذّر التشغيل، تأكّد من الاتصال بالإنترنت")) : AU.pause(); };
-$("auSeek").oninput = () => { auUI.drag = 1; const d = AU.duration || 0; $("auCur").textContent = fmtT($("auSeek").value / 1000 * d); };
-$("auSeek").onchange = () => { auUI.drag = 0; const d = AU.duration || 0; if (d) AU.currentTime = $("auSeek").value / 1000 * d; };
-const auJump = s => { AU.currentTime = Math.max(0, Math.min((AU.duration || 1e9) - 1, AU.currentTime + s)); };
-$("auF").onclick = () => auJump(30); $("auB").onclick = () => auJump(-30); $("auF5").onclick = () => auJump(300); $("auB5").onclick = () => auJump(-300);
+AU.addEventListener("error", () => { toast("تعذّر تشغيل التسجيل، تأكّد من الاتصال بالإنترنت"); auUI(); });
+AU.addEventListener("ended", () => { const st = siraSt(); st.maj[MJN] = 1; st.pos.tahdhib = 0; save(); toast("🤍 أتممت الاستماع إلى السيرة كاملة، تقبّل الله منك"); renderAuList(); });
+$("auPlay").onclick = auToggle;
+const auWin = () => { const m = curMaj(); return [(m - 1) * MJ, Math.min(BK.len, m * MJ)]; };
+$("auSeek").oninput = () => { auUI.drag = 1; const [a, b] = auWin(); $("auCur").textContent = fmtT($("auSeek").value / 1000 * (b - a)); };
+$("auSeek").onchange = () => { auUI.drag = 0; const [a, b] = auWin(); auLoad(a + $("auSeek").value / 1000 * (b - a)); };
+const auJump = s => auLoad(Math.max(0, Math.min(BK.len - 1, (AU.currentTime || siraSt().pos.tahdhib || 0) + s)));
+$("auF").onclick = () => auJump(30); $("auB").onclick = () => auJump(-30);
 $("auRate").onclick = () => { const r = [1, 1.25, 1.5, 0.75]; auRate = r[(r.indexOf(auRate) + 1) % r.length]; AU.playbackRate = auRate; auUI(); };
 if ("mediaSession" in navigator) {
-  AU.addEventListener("play", () => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: auSrc === "tahdhib" ? SIRA_AUDIO.book.t : `${SIRA_AUDIO.sharh.t} — الدرس ${auLes}`, artist: "صلوات ﷺ" }); } catch {} });
+  AU.addEventListener("play", () => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${BK.t} — ${majName(curMaj())}`, artist: "صلوات ﷺ", album: "السيرة النبوية" }); } catch {} });
   try { navigator.mediaSession.setActionHandler("seekforward", () => auJump(30)); navigator.mediaSession.setActionHandler("seekbackward", () => auJump(-30)); } catch {}
 }
+
+renderSiraHome();
 
 // ----- المشاهدة: مناظر مرسومة وخرائط، بلا تصوير لأي شخص -----
 const MAPP = { makka: [39.83, 21.42, "مكة"], madina: [39.61, 24.47, "المدينة"], badia: [40.4, 21.0, "بادية بني سعد"], abwa: [38.85, 23.1, "الأبواء"], busra: [36.48, 32.5, "بُصرى الشام"], taif: [40.42, 21.27, "الطائف"] };
