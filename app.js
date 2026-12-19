@@ -1160,6 +1160,10 @@ const DLC = "sira-audio-v1", dlHave = new Set(), dlQ = [];
 let dlBusy = false, dlCur = null, dlAbort = null, dlPaused = false, dlStop = null;
 const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " غ.ب" : Math.max(1, Math.round(b / 1e6)) + " م.ب";
 const estSize = (m, i) => m === "book" ? 276.6e6 : SERIES[m].eps[i][2] * SERIES[m].bps;
+// روابط بديلة لنفس التسجيل، تُجرَّب بالترتيب إن تعذّر الأول
+const ALT = {};
+Object.keys(SERIES).forEach(m => { const A = SERIES[m].alt; if (A) SERIES[m].eps.forEach((_, i) => { const n = A.file(i); if (n) ALT[serUrl(m, i)] = [A.base + String(n).padStart(2, "0") + ".m4a"]; }); });
+const urlsOf = u => [u, ...(ALT[u] || [])];
 const itemUrl = (m, i) => m === "book" ? BK.url : serUrl(m, i);
 // على أندرويد: التنزيل أصليّ داخل التطبيق (أثبت من المتصفح) ويُخدم من ذاكرة الجهاز
 const NDL = !!(window.AndroidBridge && AndroidBridge.dlStart), NDL_PRE = "https://appassets.androidplatform.net/sira/", dlKeyOf = {};
@@ -1194,7 +1198,7 @@ async function dlRun() {
   while (dlQ.length && !dlPaused) {
     dlCur = dlQ.shift(); const c = dlCur; c.parts = c.parts || []; c.got = c.got || 0; dlUI(c.total ? c.got / c.total : 0);
     if (NDL) {
-      const st = await new Promise(res => { dlNativeRes = res; try { AndroidBridge.dlStart(c.u); } catch { res("error"); } });
+      const st = await new Promise(res => { dlNativeRes = res; try { if (AndroidBridge.dlStart2) AndroidBridge.dlStart2(c.u, (ALT[c.u] || []).join("\n")); else AndroidBridge.dlStart(c.u); } catch { res("error"); } });
       if (st === "done") { dlHave.add(c.u); if (!dlKeyOf[c.u]) dlKeyOf[c.u] = AndroidBridge.dlKey(c.u); }
       else if (dlStop === "cancel") { dlQ.length = 0; break; }
       else if (dlStop === "pause" || st === "paused") { dlQ.unshift(c); break; }
@@ -1204,7 +1208,11 @@ async function dlRun() {
     }
     try {
       dlAbort = new AbortController();
-      const r = await fetch(c.u, { mode: "cors", signal: dlAbort.signal, headers: c.got ? { Range: `bytes=${c.got}-` } : {} });
+      const us = urlsOf(c.u); c.ui = c.ui || 0; let r;
+      for (;;) {
+        try { r = await fetch(us[c.ui], { mode: "cors", signal: dlAbort.signal, headers: c.got ? { Range: `bytes=${c.got}-` } : {} }); if (r.ok) break; } catch (e) { if (e && e.name === "AbortError") throw e; }
+        if (c.ui + 1 >= us.length) throw new Error("all failed"); c.ui++; c.parts = []; c.got = 0;
+      }
       if (!r.ok) throw new Error(r.status);
       if (c.got && r.status !== 206) { c.parts = []; c.got = 0; }   // الخادم لم يقبل الاستئناف: يبدأ من جديد
       if (!c.total) c.total = (+r.headers.get("content-length") || 0) + c.got || estSize(c.m, c.i);
@@ -1257,7 +1265,11 @@ async function srcFor(url) {
 let auUrl = "";
 async function auSetSrc(url, pos) {
   AU.playbackRate = auRate;
-  if (auUrl !== url || !AU.src || (dlHave.has(url) && !AU.src.startsWith("blob:") && !AU.src.startsWith(NDL_PRE))) { auUrl = url; AU.src = await srcFor(url); AU.load(); }
+  if (auUrl !== url || !AU.src || (dlHave.has(url) && !AU.src.startsWith("blob:") && !AU.src.startsWith(NDL_PRE))) {
+    auUrl = url; AU.src = await srcFor(url); AU.load(); auAltTry = 0;
+    // إن لم يستجب الخادم خلال 15 ثانية، جرّب النسخة البديلة
+    clearTimeout(auSetSrc.t); if (ALT[url] && AU.src === url) auSetSrc.t = setTimeout(() => { if (AU.src === url && AU.readyState === 0) AU.dispatchEvent(new Event("error")); }, 15000);
+  }
   const go = () => { try { AU.currentTime = pos || 0; } catch {} };
   if (AU.readyState >= 1) go(); else AU.addEventListener("loadedmetadata", go, { once: true });
 }
@@ -1379,7 +1391,17 @@ AU.addEventListener("play", () => { auToggle.want = 0; auLast = AU.currentTime; 
 AU.addEventListener("pause", () => { auLast = null; save(); auUI(); renderSiraHome(); });
 AU.addEventListener("seeking", () => { auLast = null; });
 AU.addEventListener("waiting", () => $("auPlay").textContent = "…");
-AU.addEventListener("error", () => { if (AU.src && auToggle.want) toast(navigator.onLine === false ? "لا يوجد اتصال — نزّل التسجيل ليُسمع دون إنترنت" : "تعذّر تشغيل التسجيل، تأكّد من الاتصال بالإنترنت"); auToggle.want = 0; auUI(); });
+let auAltTry = 0;
+AU.addEventListener("loadedmetadata", () => { auAltTry = 0; });
+AU.addEventListener("error", () => {
+  // جرّب الرابط البديل لنفس التسجيل قبل إظهار الخطأ
+  const us = urlsOf(auUrl), cur = us.indexOf(AU.src);
+  if (AU.src && !AU.src.startsWith("blob:") && !AU.src.startsWith(NDL_PRE) && cur >= 0 && cur + 1 < us.length && auAltTry < us.length) {
+    auAltTry++; const want = auToggle.want || !AU.paused, pos = AU.currentTime || 0; AU.src = us[cur + 1]; AU.load();
+    AU.addEventListener("loadedmetadata", () => { try { AU.currentTime = pos; } catch {} if (want) AU.play().catch(() => {}); }, { once: true });
+    return;
+  }
+ if (AU.src && auToggle.want) toast(navigator.onLine === false ? "لا يوجد اتصال — نزّل التسجيل ليُسمع دون إنترنت" : "تعذّر تشغيل التسجيل، تأكّد من الاتصال بالإنترنت"); auToggle.want = 0; auUI(); });
 AU.addEventListener("ended", () => {
   const st = siraSt();
   if (auMode === "book") { st.maj[MJN] = 1; st.pos.tahdhib = 0; save(); toast("🤍 أتممت الاستماع إلى السيرة كاملة، تقبّل الله منك"); renderAuList(); return; }

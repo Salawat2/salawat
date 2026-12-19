@@ -28,18 +28,24 @@ object SiraFiles {
     fun deletePart(c: Context, url: String) { File(dir(c), key(url) + ".part").delete() }
 
     /** يُنزّل ملفًا واحدًا في خيط مستقل، ويُبلغ الصفحة بالتقدّم عبر cb(state, got, total) */
-    fun start(c: Context, url: String, cb: (String, Long, Long) -> Unit) {
+    fun start(c: Context, url: String, alts: List<String> = emptyList(), cb: (String, Long, Long) -> Unit) {
         if (running) return
         running = true; stopFlag = false
         val main = Handler(Looper.getMainLooper())
         Thread {
             val part = File(dir(c), key(url) + ".part"); val done = File(dir(c), key(url) + ".mp3")
             var state = "error"; var got = part.length(); var total = -1L; var err = ""
+            val urls = listOf(url) + alts; var lastIdx = -1
+            val tag = File(dir(c), key(url) + ".src")
             for (attempt in 0 until 6) {
             if (stopFlag) { state = "paused"; break }
+            // جرّب الروابط بالتناوب؛ الجزء المنزّل يُكمَل فقط من نفس الرابط
+            val idx = if (attempt == 0) (tag.takeIf { it.exists() }?.readText()?.toIntOrNull()?.coerceIn(0, urls.size - 1) ?: 0) else (lastIdx + 1) % urls.size
+            if (idx != lastIdx && lastIdx >= 0) { part.delete() }
+            lastIdx = idx; try { tag.writeText(idx.toString()) } catch (_: Exception) {}
             got = part.length()
             try {
-                val conn = open(URL(url), got)
+                val conn = open(URL(urls[idx]), got)
                 val code = conn.responseCode
                 if (code != 200 && code != 206) throw Exception("HTTP $code")
                 if (code == 200) got = 0
@@ -60,7 +66,7 @@ object SiraFiles {
                 }
                 conn.disconnect()
                 if (state == "done" && total > 0 && got < total) { state = "error"; throw Exception("انقطع عند ${got * 100 / total}%") }
-                if (state == "done") { done.delete(); part.renameTo(done) }
+                if (state == "done") { done.delete(); part.renameTo(done); tag.delete() }
             } catch (e: Exception) { state = if (stopFlag) "paused" else "error"; err = (e.javaClass.simpleName + " " + (e.message ?: "")).take(80) }
             if (state != "error") break
             // انقطع؟ أعد المحاولة تلقائيًّا وأكمل من حيث توقف
@@ -95,8 +101,10 @@ object SiraFiles {
         val name = r.url.lastPathSegment?.removeSuffix(".mp3") ?: return null
         val f = File(dir(c), "$name.mp3"); if (!f.exists()) return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", mapOf("Access-Control-Allow-Origin" to "*"), null)
         val size = f.length()
+        val head = ByteArray(12); try { FileInputStream(f).use { it.read(head) } } catch (_: Exception) {}
+        val mime = if (String(head, 4, 4, Charsets.ISO_8859_1) == "ftyp") "audio/mp4" else "audio/mpeg"
         val range = r.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value
-        val h = mutableMapOf("Accept-Ranges" to "bytes", "Access-Control-Allow-Origin" to "*", "Content-Type" to "audio/mpeg")
+        val h = mutableMapOf("Accept-Ranges" to "bytes", "Access-Control-Allow-Origin" to "*", "Content-Type" to mime)
         if (range != null && range.startsWith("bytes=")) {
             val (a, b) = range.removePrefix("bytes=").split("-").let { (it[0].toLongOrNull() ?: 0L) to (it.getOrNull(1)?.toLongOrNull() ?: (size - 1)) }
             val end = minOf(b, size - 1); val start = minOf(a, end)
@@ -108,9 +116,9 @@ object SiraFiles {
                 override fun close() = ins.close()
             }
             h["Content-Range"] = "bytes $start-$end/$size"; h["Content-Length"] = (end - start + 1).toString()
-            return WebResourceResponse("audio/mpeg", null, 206, "Partial Content", h, limited)
+            return WebResourceResponse(mime, null, 206, "Partial Content", h, limited)
         }
         h["Content-Length"] = size.toString()
-        return WebResourceResponse("audio/mpeg", null, 200, "OK", h, FileInputStream(f))
+        return WebResourceResponse(mime, null, 200, "OK", h, FileInputStream(f))
     }
 }
