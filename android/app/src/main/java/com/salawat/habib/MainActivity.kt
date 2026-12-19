@@ -57,7 +57,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(Bridge(), "AndroidBridge")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
-                    loader.shouldInterceptRequest(r.url)
+                    if (r.url.toString().startsWith(SiraFiles.PREFIX)) SiraFiles.serve(this@MainActivity, r) else loader.shouldInterceptRequest(r.url)
 
                 override fun onPageFinished(v: WebView, url: String) { loaded = true; flushFeed(); flushOpen() }
 
@@ -157,6 +157,26 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun getExtras(): String = JSONObject().put("quick", Store.quickOn(ctx)).put("friday", Store.fridayOn(ctx)).toString()
+
+        @JavascriptInterface
+        fun dlList(): String = SiraFiles.list(ctx)
+
+        @JavascriptInterface
+        fun dlKey(url: String): String = SiraFiles.key(url)
+
+        @JavascriptInterface
+        fun dlStart(url: String) = SiraFiles.start(ctx, url) { st, got, total ->
+            web.evaluateJavascript("window.dlNativeEv && dlNativeEv(${JSONObject.quote(url)},'$st',$got,$total)", null)
+        }
+
+        @JavascriptInterface
+        fun dlStop() = SiraFiles.stop()
+
+        @JavascriptInterface
+        fun dlCancel(url: String) { SiraFiles.stop(); Thread { Thread.sleep(600); SiraFiles.deletePart(ctx, url) }.start() }
+
+        @JavascriptInterface
+        fun dlDeleteAll() { SiraFiles.stop(); SiraFiles.deleteAll(ctx) }
 
         @JavascriptInterface
         fun audioState(title: String, sub: String, playing: Boolean, active: Boolean) {

@@ -1148,14 +1148,29 @@ let dlBusy = false, dlCur = null, dlAbort = null, dlPaused = false, dlStop = nul
 const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " غ.ب" : Math.max(1, Math.round(b / 1e6)) + " م.ب";
 const estSize = (m, i) => m === "book" ? 276.6e6 : SERIES[m].eps[i][2] * SERIES[m].bps;
 const itemUrl = (m, i) => m === "book" ? BK.url : serUrl(m, i);
+// على أندرويد: التنزيل أصليّ داخل التطبيق (أثبت من المتصفح) ويُخدم من ذاكرة الجهاز
+const NDL = !!(window.AndroidBridge && AndroidBridge.dlStart), NDL_PRE = "https://appassets.androidplatform.net/sira/", dlKeyOf = {};
+let dlNativeRes = null;
+function dlAllUrls() { const a = [BK.url]; Object.keys(SERIES).forEach(m => SERIES[m].eps.forEach((_, i) => a.push(serUrl(m, i)))); return a; }
+window.dlNativeEv = (u, st, got, total) => {
+  if (!dlCur || dlCur.u !== u) return;
+  if (total > 0) dlCur.total = total; dlCur.got = got;
+  if (st === "progress") { dlUI(dlCur.total ? got / dlCur.total : 0); return; }
+  const r = dlNativeRes; dlNativeRes = null; r && r(st);
+};
 async function dlInit() {
+  if (NDL) {
+    try { const have = new Set(JSON.parse(AndroidBridge.dlList())); dlAllUrls().forEach(u => { const k = AndroidBridge.dlKey(u); dlKeyOf[u] = k; if (have.has(k)) dlHave.add(u); }); } catch {}
+    if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
+    return;
+  }
   if (!("caches" in window)) return;
   try { const c = await caches.open(DLC); (await c.keys()).forEach(r => dlHave.add(r.url)); } catch {}
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
 }
 function dlAdd(items) {
-  if (!("caches" in window)) { toast("التنزيل غير مدعوم هنا"); return; }
+  if (!NDL && !("caches" in window)) { toast("التنزيل غير مدعوم هنا"); return; }
   let n = 0; items.forEach(([m, i]) => { const u = itemUrl(m, i); if (!dlHave.has(u) && !dlQ.some(q => q.u === u) && (!dlCur || dlCur.u !== u)) { dlQ.push({ m, i, u }); n++; } });
   if (!n) { toast("✓ محفوظة على جهازك"); return; }
   toast(`⬇ ${dlPaused ? "أُضيف إلى قائمة التنزيل (موقوف مؤقتًا)" : `بدأ تنزيل ${AR(n)} ${n === 1 ? "تسجيل" : "تسجيلات"}`}`); dlUI(); dlRun();
@@ -1164,6 +1179,15 @@ async function dlRun() {
   if (dlBusy || dlPaused) return; dlBusy = true;
   while (dlQ.length && !dlPaused) {
     dlCur = dlQ.shift(); const c = dlCur; c.parts = c.parts || []; c.got = c.got || 0; dlUI(c.total ? c.got / c.total : 0);
+    if (NDL) {
+      const st = await new Promise(res => { dlNativeRes = res; try { AndroidBridge.dlStart(c.u); } catch { res("error"); } });
+      if (st === "done") { dlHave.add(c.u); if (!dlKeyOf[c.u]) dlKeyOf[c.u] = AndroidBridge.dlKey(c.u); }
+      else if (dlStop === "cancel") { dlQ.length = 0; break; }
+      else if (dlStop === "pause" || st === "paused") { dlQ.unshift(c); break; }
+      else { dlQ.unshift(c); dlPaused = true; toast(navigator.onLine === false ? "انقطع الاتصال، التنزيل موقوف: اضغط «استئناف» حين يعود" : "تعذّر التنزيل، اضغط «استئناف» للمحاولة من جديد"); break; }
+      if ($("auSheet").classList.contains("on")) renderAuList();
+      continue;
+    }
     try {
       dlAbort = new AbortController();
       const r = await fetch(c.u, { mode: "cors", signal: dlAbort.signal, headers: c.got ? { Range: `bytes=${c.got}-` } : {} });
@@ -1186,12 +1210,13 @@ async function dlRun() {
   dlStop = null; dlBusy = false; dlAbort = null; if (!dlPaused) dlCur = null; dlUI(dlCur && dlCur.total ? dlCur.got / dlCur.total : 0);
   if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
 }
-function dlPause() { if (dlPaused) return; dlPaused = true; if (dlBusy && dlAbort) { dlStop = "pause"; dlAbort.abort(); } dlUI(); toast("⏸ أُوقف التنزيل مؤقتًا"); }
+function dlPause() { if (dlPaused) return; dlPaused = true; if (dlBusy && NDL) { dlStop = "pause"; AndroidBridge.dlStop(); } else if (dlBusy && dlAbort) { dlStop = "pause"; dlAbort.abort(); } dlUI(); toast("⏸ أُوقف التنزيل مؤقتًا"); }
 function dlResume() { if (!dlPaused) return; dlPaused = false; toast("▶ يُستأنف التنزيل من حيث توقف"); dlRun(); dlUI(); }
 function dlCancel() {
   if (!confirm("إلغاء التنزيل نهائيًا؟ ما اكتمل تنزيله يبقى محفوظًا.")) return;
   dlQ.length = 0; dlPaused = false;
-  if (dlBusy && dlAbort) { dlStop = "cancel"; dlAbort.abort(); } else dlCur = null;
+  if (NDL && dlCur) { if (dlBusy) dlStop = "cancel"; AndroidBridge.dlCancel(dlCur.u); }
+  else if (dlBusy && dlAbort) { dlStop = "cancel"; dlAbort.abort(); }
   dlCur = null; dlUI(); toast("✕ أُلغي التنزيل"); if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
 }
 function dlUI(p) {
@@ -1206,9 +1231,10 @@ function dlUI(p) {
 }
 async function dlDeleteAll() {
   if (!confirm("حذف كل التسجيلات المنزّلة من جهازك؟")) return;
-  dlQ.length = 0; dlPaused = false; if (dlAbort) { dlStop = "cancel"; dlAbort.abort(); } dlCur = null; dlUI(); try { await caches.delete(DLC); } catch {} dlHave.clear(); toast("حُذفت التنزيلات"); renderAuList(); auUI();
+  dlQ.length = 0; dlPaused = false; if (dlAbort) { dlStop = "cancel"; dlAbort.abort(); } dlCur = null; dlUI(); if (NDL) { if (dlBusy) dlStop = "cancel"; try { AndroidBridge.dlDeleteAll(); } catch {} } try { await caches.delete(DLC); } catch {} dlHave.clear(); toast("حُذفت التنزيلات"); renderAuList(); auUI();
 }
 async function srcFor(url) {
+  if (NDL && dlHave.has(url)) return NDL_PRE + (dlKeyOf[url] || AndroidBridge.dlKey(url)) + ".mp3";
   if (dlHave.has(url)) { try { const r = await (await caches.open(DLC)).match(url); if (r) { if (auObj) URL.revokeObjectURL(auObj); auObj = URL.createObjectURL(await r.blob()); return auObj; } } catch {} }
   return url;
 }
@@ -1216,7 +1242,7 @@ async function srcFor(url) {
 let auUrl = "";
 async function auSetSrc(url, pos) {
   AU.playbackRate = auRate;
-  if (auUrl !== url || !AU.src || (dlHave.has(url) && !AU.src.startsWith("blob:"))) { auUrl = url; AU.src = await srcFor(url); AU.load(); }
+  if (auUrl !== url || !AU.src || (dlHave.has(url) && !AU.src.startsWith("blob:") && !AU.src.startsWith(NDL_PRE))) { auUrl = url; AU.src = await srcFor(url); AU.load(); }
   const go = () => { try { AU.currentTime = pos || 0; } catch {} };
   if (AU.readyState >= 1) go(); else AU.addEventListener("loadedmetadata", go, { once: true });
 }
