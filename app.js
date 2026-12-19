@@ -1168,7 +1168,8 @@ function dlAllUrls() { const a = [BK.url]; Object.keys(SERIES).forEach(m => SERI
 window.dlNativeEv = (u, st, got, total) => {
   if (!dlCur || dlCur.u !== u) return;
   if (total > 0) dlCur.total = total; dlCur.got = got;
-  if (st === "progress") { dlUI(dlCur.total ? got / dlCur.total : 0); return; }
+  if (st === "progress") { dlCur.retry = 0; dlUI(dlCur.total ? got / dlCur.total : 0); return; }
+  if (st === "retry") { dlCur.retry = (dlCur.retry || 0) + 1; dlUI(); return; }
   const r = dlNativeRes; dlNativeRes = null; r && r(st);
 };
 async function dlInit() {
@@ -1197,7 +1198,7 @@ async function dlRun() {
       if (st === "done") { dlHave.add(c.u); if (!dlKeyOf[c.u]) dlKeyOf[c.u] = AndroidBridge.dlKey(c.u); }
       else if (dlStop === "cancel") { dlQ.length = 0; break; }
       else if (dlStop === "pause" || st === "paused") { dlQ.unshift(c); break; }
-      else { dlQ.unshift(c); dlPaused = true; toast(navigator.onLine === false ? "انقطع الاتصال، التنزيل موقوف: اضغط «استئناف» حين يعود" : "تعذّر التنزيل، اضغط «استئناف» للمحاولة من جديد"); break; }
+      else { dlQ.unshift(c); dlPaused = true; c.err = String(st).replace(/^error:?/, "").trim(); toast(navigator.onLine === false ? "انقطع الاتصال، التنزيل موقوف: اضغط «استئناف» حين يعود" : "تعذّر التنزيل بعد عدة محاولات، اضغط «استئناف» ليكمل من حيث توقف"); break; }
       if ($("auSheet").classList.contains("on")) renderAuList();
       continue;
     }
@@ -1236,7 +1237,8 @@ function dlUI(p) {
   const b = $("dlBar"); if (!b) return;
   if (!dlCur && !dlQ.length) { b.hidden = true; return; }
   b.hidden = false; const left = dlQ.length;
-  b.querySelector("b").textContent = `${dlPaused ? "⏸ التنزيل موقوف مؤقتًا" : "⬇ يُنزَّل للاستماع دون إنترنت"}${left ? ` · بقي ${AR(left)}` : ""}`;
+  const pct = dlCur && dlCur.total > 0 ? ` · ${AR(Math.floor(dlCur.got / dlCur.total * 100))}٪` : "";
+  b.querySelector("b").textContent = `${dlPaused ? "⏸ التنزيل موقوف مؤقتًا" : dlCur && dlCur.retry ? `↻ انقطع الاتصال، يُعاد المحاولة (${AR(dlCur.retry)})…` : "⬇ يُنزَّل للاستماع دون إنترنت"}${pct}${left ? ` · بقي ${AR(left)}` : ""}${dlPaused && dlCur && dlCur.err ? ` — السبب: ${dlCur.err}` : ""}`;
   if (p != null) b.querySelector("i").style.width = Math.round(p * 100) + "%";
   else if (dlCur && dlCur.total) b.querySelector("i").style.width = Math.round(dlCur.got / dlCur.total * 100) + "%";
   b.querySelector(".dlpr").textContent = dlPaused ? "▶ استئناف" : "⏸ إيقاف مؤقت";

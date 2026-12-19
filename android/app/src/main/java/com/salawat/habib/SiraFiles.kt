@@ -34,7 +34,10 @@ object SiraFiles {
         val main = Handler(Looper.getMainLooper())
         Thread {
             val part = File(dir(c), key(url) + ".part"); val done = File(dir(c), key(url) + ".mp3")
-            var state = "error"; var got = part.length(); var total = -1L
+            var state = "error"; var got = part.length(); var total = -1L; var err = ""
+            for (attempt in 0 until 6) {
+            if (stopFlag) { state = "paused"; break }
+            got = part.length()
             try {
                 val conn = open(URL(url), got)
                 val code = conn.responseCode
@@ -56,8 +59,15 @@ object SiraFiles {
                     }
                 }
                 conn.disconnect()
+                if (state == "done" && total > 0 && got < total) { state = "error"; throw Exception("انقطع عند ${got * 100 / total}%") }
                 if (state == "done") { done.delete(); part.renameTo(done) }
-            } catch (e: Exception) { state = if (stopFlag) "paused" else "error" }
+            } catch (e: Exception) { state = if (stopFlag) "paused" else "error"; err = (e.javaClass.simpleName + " " + (e.message ?: "")).take(80) }
+            if (state != "error") break
+            // انقطع؟ أعد المحاولة تلقائيًّا وأكمل من حيث توقف
+            val g0 = got; main.post { cb("retry", g0, total) }
+            try { Thread.sleep(longArrayOf(2000, 4000, 8000, 15000, 25000, 30000)[attempt]) } catch (_: Exception) {}
+            }
+            if (state == "error") state = "error:$err"
             running = false
             val g = got; val t = total; val s = state
             main.post { cb(s, g, t) }
@@ -68,7 +78,7 @@ object SiraFiles {
         var u = start
         repeat(8) {
             val c = u.openConnection() as HttpURLConnection
-            c.instanceFollowRedirects = false; c.connectTimeout = 20000; c.readTimeout = 30000
+            c.instanceFollowRedirects = false; c.connectTimeout = 30000; c.readTimeout = 90000
             c.setRequestProperty("User-Agent", "SalawatApp")
             if (got > 0) c.setRequestProperty("Range", "bytes=$got-")
             val code = c.responseCode

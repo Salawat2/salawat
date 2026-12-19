@@ -166,7 +166,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun dlStart(url: String) = SiraFiles.start(ctx, url) { st, got, total ->
-            web.evaluateJavascript("window.dlNativeEv && dlNativeEv(${JSONObject.quote(url)},'$st',$got,$total)", null)
+            web.evaluateJavascript("window.dlNativeEv && dlNativeEv(${JSONObject.quote(url)},${JSONObject.quote(st)},$got,$total)", null)
         }
 
         @JavascriptInterface
