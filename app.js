@@ -119,7 +119,17 @@ const dispGoal = (k = todayKey()) => S.emerg[k] ? EMERG : goalFor(k) * ((seasonO
 
 // ---------- الألوان ----------
 const themeOf = id => THEMES.find(t => t.id === id) || THEMES[0];
+// حجم الخط ونوعه، على التطبيق كله
+function applyFont() {
+  const d = document.documentElement; d.style.setProperty("--fz", S.set.fz || 1); d.dataset.font = S.set.font || "tajawal";
+}
+// تُفتح الكنوز لكل مئة في أي يوم، ومنها الأيام المستعادة من نسخة احتياطية
+function syncTreasures() {
+  let add = 0; for (const [d, n] of Object.entries(S.days || {})) { const h = Math.floor(n / 100), g = S.rewarded[d] || 0; if (h > g) { add += h - g; S.rewarded[d] = h; } }
+  if (add) { S.treasures += add; save(); } return add;
+}
 function applyTheme() {
+  applyFont();
   const t = themeOf(S.set.theme), r = document.documentElement.style;
   ["bg", "bg2", "card", "card2", "line", "ink", "ink2", "mute", "gold", "gold2", "emerald", "emerald2", "track", "glow", "n1", "n2", "nl", "ongold", "ember"].forEach(k => r.setProperty("--" + k, t[k]));
   r.setProperty("--pattern", `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23${t.pat}' stroke-opacity='${t.light ? ".12" : ".07"}' stroke-width='1'%3E%3Cpath d='M40 10 L48 32 L70 40 L48 48 L40 70 L32 48 L10 40 L32 32 Z'/%3E%3Crect x='25' y='25' width='30' height='30' transform='rotate(45 40 40)'/%3E%3C/g%3E%3C/svg%3E")`);
@@ -814,6 +824,8 @@ function renderSettings() {
     tl.appendChild(b);
   });
   seg($("thrSeg"), [1, 10, 33, 100, 300], S.set.thr, v => v === 1 ? "أي عدد" : AR(v), v => S.set.thr = v);
+  seg($("fzSeg"), [0.9, 1, 1.1, 1.2, 1.35], S.set.fz || 1, v => ({ 0.9: "أصغر", 1: "عادي", 1.1: "كبير", 1.2: "أكبر", 1.35: "كبير جدًّا" })[v], v => { S.set.fz = v; applyFont(); });
+  seg($("fontSeg"), ["tajawal", "amiri", "diwani", "system"], S.set.font || "tajawal", v => ({ tajawal: "تجوّل", amiri: "أميري", diwani: "ديواني", system: "خط الجهاز" })[v], v => { S.set.font = v; applyFont(); });
   const fl = $("fList"); fl.innerHTML = "";
   FORMULAS.forEach(f => {
     const b = document.createElement("button"); b.textContent = f.text; b.classList.toggle("on", f.id === S.set.formula);
@@ -899,7 +911,7 @@ $("importFile").onchange = async e => {
   try {
     const d = parseBackup(await f.text());
     S = Object.assign(fresh(), d); S.set = Object.assign(fresh().set, d.set); S.niyya = Object.assign(fresh().niyya, d.niyya);
-    save(); applyTheme(); renderAll(); renderSettings();
+    syncTreasures(); save(); applyTheme(); renderAll(); renderSettings();
     toast(`تمت الاستعادة ✓ ${AR(total())} صلاة`);
   } catch (err) { toast(err === "empty" ? "الملف فارغ — يبدو أن الحفظ لم يكتمل" : "هذا الملف ليس نسخة احتياطية من صلوات"); }
   e.target.value = "";
@@ -927,6 +939,7 @@ function pullPending() {
 }
 
 // ---------- التنقل ----------
+try { syncTreasures(); } catch {}
 const RENDER = { home: renderHome, sira: () => renderSira(), streak: renderStreak, treasures: renderTreasures, adhkar: renderAdhkar, virtues: renderVirtues };
 let curView = "home";
 function go(v) {

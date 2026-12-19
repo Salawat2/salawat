@@ -581,6 +581,11 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .faida .fbtn{display:flex;gap:8px;margin-top:12px}.faida .fbtn .pill{flex:1}
 .spwatch2{display:block;margin:6px auto 0;background:none;border:0;color:var(--gold,#c9a24a);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}
 .epmk{display:block;font-style:normal;font-size:11px;color:var(--gold2,#c9a24a);margin-top:3px}
+.view,.sheet .box,.cinema .ccap{zoom:var(--fz,1)}
+html[data-font=amiri] body,html[data-font=diwani] body{font-family:"Amiri",serif}
+html[data-font=system] body{font-family:system-ui,sans-serif}
+html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.treasure .tx,.dhlist summary b){font-family:"LaylaDiwani","Amiri",serif!important;font-weight:400}
+#fontSeg button:nth-child(2){font-family:"Amiri",serif}#fontSeg button:nth-child(3){font-family:"LaylaDiwani","Amiri",serif}
 </style>
 </head>
 <body>
@@ -767,6 +772,10 @@ html.light .sheet{background:rgba(40,30,10,.35)}
   <div class="row"><div>هدف اليوم<small id="goalInfo"></small></div></div>
   <div class="row"><div>شرط السلسلة<small>أقل عدد في اليوم لتُحسب السلسلة مستمرة</small></div></div>
   <div class="seg" id="thrSeg"></div>
+  <div class="row"><div>حجم الخط<small>يكبّر النصوص في التطبيق كله</small></div></div>
+  <div class="seg" id="fzSeg"></div>
+  <div class="row"><div>نوع الخط<small>«ديواني» للعناوين والصيغ، والنص بأميري</small></div></div>
+  <div class="seg" id="fontSeg"></div>
   <div class="row"><div>الصيغة على المسبحة</div></div>
   <div class="flist" id="fList"></div>
   <div class="row"><div>الاهتزاز مع كل ضغطة</div><button class="sw" id="swVib" aria-label="الاهتزاز"></button></div>
