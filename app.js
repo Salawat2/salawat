@@ -1159,11 +1159,12 @@ function serSt(m) { const st = siraSt(); st.ser = st.ser || {}; st.heard = st.he
 const DLC = "sira-audio-v1", dlHave = new Set(), dlQ = [];
 let dlBusy = false, dlCur = null, dlAbort = null, dlPaused = false, dlStop = null;
 const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " غ.ب" : Math.max(1, Math.round(b / 1e6)) + " م.ب";
-const estSize = (m, i) => m === "book" ? 276.6e6 : SERIES[m].eps[i][2] * SERIES[m].bps;
+const estSize = (m, i) => m === "book" ? 276.6e6 : SERIES[m].eps[i][2] * (ALT[serUrl(m, i)] ? 16200 : SERIES[m].bps);
 // روابط بديلة لنفس التسجيل، تُجرَّب بالترتيب إن تعذّر الأول
 const ALT = {};
 Object.keys(SERIES).forEach(m => { const A = SERIES[m].alt; if (A) SERIES[m].eps.forEach((_, i) => { const n = A.file(i); if (n) ALT[serUrl(m, i)] = [A.base + String(n).padStart(2, "0") + ".m4a"]; }); });
-const urlsOf = u => [u, ...(ALT[u] || [])];
+// النسخة البديلة أولًا (تعمل حيث تتعذّر الأولى)، والأصلية احتياطًا
+const urlsOf = u => [...(ALT[u] || []), u];
 const itemUrl = (m, i) => m === "book" ? BK.url : serUrl(m, i);
 // على أندرويد: التنزيل أصليّ داخل التطبيق (أثبت من المتصفح) ويُخدم من ذاكرة الجهاز
 const NDL = !!(window.AndroidBridge && AndroidBridge.dlStart), NDL_PRE = "https://appassets.androidplatform.net/sira/", dlKeyOf = {};
@@ -1198,7 +1199,7 @@ async function dlRun() {
   while (dlQ.length && !dlPaused) {
     dlCur = dlQ.shift(); const c = dlCur; c.parts = c.parts || []; c.got = c.got || 0; dlUI(c.total ? c.got / c.total : 0);
     if (NDL) {
-      const st = await new Promise(res => { dlNativeRes = res; try { if (AndroidBridge.dlStart2) AndroidBridge.dlStart2(c.u, (ALT[c.u] || []).join("\n")); else AndroidBridge.dlStart(c.u); } catch { res("error"); } });
+      const st = await new Promise(res => { dlNativeRes = res; try { if (AndroidBridge.dlStart2) AndroidBridge.dlStart2(c.u, urlsOf(c.u).join("\n")); else AndroidBridge.dlStart(c.u); } catch { res("error"); } });
       if (st === "done") { dlHave.add(c.u); if (!dlKeyOf[c.u]) dlKeyOf[c.u] = AndroidBridge.dlKey(c.u); }
       else if (dlStop === "cancel") { dlQ.length = 0; break; }
       else if (dlStop === "pause" || st === "paused") { dlQ.unshift(c); break; }
@@ -1257,6 +1258,7 @@ async function dlDeleteAll() {
   dlQ.length = 0; dlPaused = false; if (dlAbort) { dlStop = "cancel"; dlAbort.abort(); } dlCur = null; dlUI(); if (NDL) { if (dlBusy) dlStop = "cancel"; try { AndroidBridge.dlDeleteAll(); } catch {} } try { await caches.delete(DLC); } catch {} dlHave.clear(); toast("حُذفت التنزيلات"); renderAuList(); auUI();
 }
 async function srcFor(url) {
+  if (!dlHave.has(url)) return urlsOf(url)[0];
   if (NDL && dlHave.has(url)) return NDL_PRE + (dlKeyOf[url] || AndroidBridge.dlKey(url)) + ".mp3";
   if (dlHave.has(url)) { try { const r = await (await caches.open(DLC)).match(url); if (r) { if (auObj) URL.revokeObjectURL(auObj); auObj = URL.createObjectURL(await r.blob()); return auObj; } } catch {} }
   return url;
@@ -1268,7 +1270,7 @@ async function auSetSrc(url, pos) {
   if (auUrl !== url || !AU.src || (dlHave.has(url) && !AU.src.startsWith("blob:") && !AU.src.startsWith(NDL_PRE))) {
     auUrl = url; AU.src = await srcFor(url); AU.load(); auAltTry = 0;
     // إن لم يستجب الخادم خلال 15 ثانية، جرّب النسخة البديلة
-    clearTimeout(auSetSrc.t); if (ALT[url] && AU.src === url) auSetSrc.t = setTimeout(() => { if (AU.src === url && AU.readyState === 0) AU.dispatchEvent(new Event("error")); }, 15000);
+    const first = urlsOf(url)[0]; clearTimeout(auSetSrc.t); if (ALT[url] && AU.src === first) auSetSrc.t = setTimeout(() => { if (AU.src === first && AU.readyState === 0) AU.dispatchEvent(new Event("error")); }, 15000);
   }
   const go = () => { try { AU.currentTime = pos || 0; } catch {} };
   if (AU.readyState >= 1) go(); else AU.addEventListener("loadedmetadata", go, { once: true });

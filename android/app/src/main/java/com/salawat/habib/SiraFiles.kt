@@ -35,7 +35,7 @@ object SiraFiles {
         Thread {
             val part = File(dir(c), key(url) + ".part"); val done = File(dir(c), key(url) + ".mp3")
             var state = "error"; var got = part.length(); var total = -1L; var err = ""
-            val urls = listOf(url) + alts; var lastIdx = -1
+            val urls = alts.ifEmpty { listOf(url) }; var lastIdx = -1  // alts: كل الروابط بالترتيب المفضّل
             val tag = File(dir(c), key(url) + ".src")
             for (attempt in 0 until 6) {
             if (stopFlag) { state = "paused"; break }
