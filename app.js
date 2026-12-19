@@ -1159,10 +1159,10 @@ function serSt(m) { const st = siraSt(); st.ser = st.ser || {}; st.heard = st.he
 const DLC = "sira-audio-v1", dlHave = new Set(), dlQ = [];
 let dlBusy = false, dlCur = null, dlAbort = null, dlPaused = false, dlStop = null;
 const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " غ.ب" : Math.max(1, Math.round(b / 1e6)) + " م.ب";
-const estSize = (m, i) => m === "book" ? 276.6e6 : SERIES[m].eps[i][2] * (ALT[serUrl(m, i)] ? 16200 : SERIES[m].bps);
+const estSize = (m, i) => m === "book" ? 276.6e6 : SERIES[m].eps[i][2] * (ALT[serUrl(m, i)] ? 4100 : SERIES[m].bps);
 // روابط بديلة لنفس التسجيل، تُجرَّب بالترتيب إن تعذّر الأول
 const ALT = {};
-Object.keys(SERIES).forEach(m => { const A = SERIES[m].alt; if (A) SERIES[m].eps.forEach((_, i) => { const n = A.file(i); if (n) ALT[serUrl(m, i)] = [A.base + String(n).padStart(2, "0") + ".m4a"]; }); });
+Object.keys(SERIES).forEach(m => { const A = SERIES[m].alts; if (A) SERIES[m].eps.forEach((_, i) => { ALT[serUrl(m, i)] = A.map(f => f(i)).filter(Boolean); }); });
 // النسخة البديلة أولًا (تعمل حيث تتعذّر الأولى)، والأصلية احتياطًا
 const urlsOf = u => [...(ALT[u] || []), u];
 const itemUrl = (m, i) => m === "book" ? BK.url : serUrl(m, i);
