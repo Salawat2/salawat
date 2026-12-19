@@ -880,12 +880,24 @@ $("exportBtn").onclick = () => {
   a.href = URL.createObjectURL(blob); a.download = `salawat-${todayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("importBtn").onclick = () => $("importFile").click();
+// قراءة النسخة الاحتياطية بتسامح: تُزال العلامات الزائدة، ويُقصّ ما بعد آخر قوس إن بقيت بقايا من ملف قديم
+function parseBackup(t) {
+  t = String(t || "").replace(/^\uFEFF/, "").trim();
+  if (!t) throw "empty";
+  const tryP = x => { try { let d = JSON.parse(x); if (typeof d === "string") d = JSON.parse(d); if (d && d.full && !d.days) d = JSON.parse(d.full); return d && typeof d === "object" && d.days ? d : null; } catch { return null; } };
+  let d = tryP(t); if (d) return d;
+  const st = t.indexOf("{");
+  for (let j = t.lastIndexOf("}"); j > st && st >= 0; j = t.lastIndexOf("}", j - 1)) { d = tryP(t.slice(st, j + 1)); if (d) return d; }
+  throw "bad";
+}
 $("importFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    const d = JSON.parse(await f.text()); if (!d.days) throw 0;
-    S = Object.assign(fresh(), d); S.set = Object.assign(fresh().set, d.set); save(); renderAll(); renderSettings(); toast("تمت الاستعادة ✓");
-  } catch { toast("الملف غير صالح"); }
+    const d = parseBackup(await f.text());
+    S = Object.assign(fresh(), d); S.set = Object.assign(fresh().set, d.set); S.niyya = Object.assign(fresh().niyya, d.niyya);
+    save(); applyTheme(); renderAll(); renderSettings();
+    toast(`تمت الاستعادة ✓ ${AR(total())} صلاة`);
+  } catch (err) { toast(err === "empty" ? "الملف فارغ — يبدو أن الحفظ لم يكتمل" : "هذا الملف ليس نسخة احتياطية من صلوات"); }
   e.target.value = "";
 };
 $("resetBtn").onclick = () => {

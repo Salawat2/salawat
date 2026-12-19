@@ -133,7 +133,7 @@ class MainActivity : Activity() {
         if (requestCode == SAVE_FILE) {
             val uri = data?.data; val text = pendingSave; pendingSave = null
             val ok = resultCode == RESULT_OK && uri != null && text != null && try {
-                contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }; true
+                contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }; true
             } catch (e: Exception) { false }
             web.evaluateJavascript("window.onBackupSaved && onBackupSaved($ok)", null)
         }
