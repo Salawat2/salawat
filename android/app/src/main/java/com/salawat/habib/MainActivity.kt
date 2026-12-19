@@ -184,6 +184,20 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun shareImage(b64: String, text: String) = runOnUiThread {
+            try {
+                val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
+                val f = java.io.File(dir, "faida.png")
+                f.writeBytes(android.util.Base64.decode(b64, android.util.Base64.DEFAULT))
+                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "com.salawat.habib.share", f)
+                val i = Intent(Intent.ACTION_SEND).setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(Intent.createChooser(i, "مشاركة"))
+            } catch (e: Exception) { share(text) }
+        }
+
+        @JavascriptInterface
         fun getSounds(): String = JSONObject()
             .put("available", org.json.JSONArray(Sounds.available(ctx)))
             .put("current", Store.sound(ctx)).toString()

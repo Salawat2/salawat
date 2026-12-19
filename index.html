@@ -546,6 +546,12 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .majgrid button.ok{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold2);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
 .majgrid button.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ongold);border:0;font-weight:800;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
 .quest.link{cursor:pointer}
+.faida{margin:14px 0;padding:16px;border-radius:20px;background:var(--card);border:1px dashed color-mix(in srgb,var(--gold) 50%,transparent);position:relative}
+.faida .fhead{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--gold);font-weight:800}
+.faida .fnext{font-size:12px;color:var(--mute)}
+.faida .ft{font-family:"Amiri",serif;font-size:19px;line-height:1.95;color:var(--ink);margin:8px 0 4px}
+.faida .fs{display:block;font-size:12px;color:var(--mute)}
+.faida .fbtn{display:flex;gap:8px;margin-top:12px}.faida .fbtn .pill{flex:1}
 </style>
 </head>
 <body>
@@ -770,6 +776,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
     </div>
     <div class="wbook"><div class="qbar"><i id="wBook"></i></div><span id="wBookT"></span></div>
   </div>
+  <div class="faida" id="siraFaida"></div>
   <div class="sera">📖 اقرأ وشاهد</div>
   <p class="note" style="margin:-2px 4px 8px">قراءة حلقةٍ تُتمّ وِرد اليوم أيضًا · <span id="siraTxt"></span></p>
   <div id="siraList"></div>
@@ -784,6 +791,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
   <button class="btn gold spwatch" id="spWatch">🎬 شاهد الحلقة</button>
   <div class="sptext" id="spText"></div>
   <small class="rdsrc" id="spSrc"></small>
+  <div class="faida" id="spFaida" hidden></div>
   <div class="rdnav"><button class="pill" id="spPrev">› السابقة</button><button class="pill" id="spShare">مشاركة ↗</button><button class="pill gold" id="spNext">التالية ‹</button></div>
   <button class="btn" data-close>رجوع</button>
 </div></div>

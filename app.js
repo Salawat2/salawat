@@ -1045,7 +1045,7 @@ function shamsa(g, n, r1, r2, c) {
   let h = ""; for (let i = 0; i < n; i++) { const a = i * 360 / n; h += `<path d="M${c} ${c - r2} L${c + 7} ${c - r1} L${c} ${c - r1 + 10} L${c - 7} ${c - r1}Z" transform="rotate(${a} ${c} ${c})"/>`; }
   g.innerHTML = `<g fill="color-mix(in srgb,var(--gold) 70%,transparent)">${h}</g><circle cx="${c}" cy="${c}" r="${r1 - 4}" fill="none" stroke="var(--gold)" stroke-opacity=".5"/><circle cx="${c}" cy="${c}" r="${r1 - 12}" fill="none" stroke="var(--gold)" stroke-opacity=".25" stroke-dasharray="2 4"/>`;
 }
-function setArc(el, v) { el.style.strokeDasharray = `${Math.max(0, Math.min(100, v))} 100`; }
+function setArc(el, v) { el.style.strokeDasharray = `${Math.max(0, Math.min(100, v))} 100`; el.style.opacity = v > 0 ? 1 : 0; }
 
 function renderSiraHome() {
   if (!$("openSira")) return;
@@ -1065,6 +1065,7 @@ function renderSira() {
   document.querySelector(".wird").classList.toggle("done", m >= WIRD);
   const pr = (st.pos.tahdhib || 0) / BK.len; $("wBook").style.width = (pr * 100) + "%";
   $("wBookT").textContent = `${AR(Object.keys(st.maj).length)} من ${AR(MJN)} مجلسًا`;
+  fBox($("siraFaida"), fIdx != null ? SIRA_FAWAID[fIdx] : fOfDay(), true);
   $("siraTxt").textContent = `قرأت ${AR(n)} من ${AR(SIRA.length)}`;
   const L = $("siraList"); L.innerHTML = "";
   SIRA_ERAS.forEach(er => {
@@ -1086,6 +1087,8 @@ function openEp(id) {
   $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}`; $("spT").textContent = x.h;
   $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
   $("spSrc").textContent = "المصدر: " + x.s;
+  const fe = SIRA_FAWAID.filter(f => f.e === id); $("spFaida").hidden = !fe.length;
+  if (fe.length) fBox($("spFaida"), fe[0], false);
   $("spPrev").disabled = id <= 1; $("spNext").disabled = id >= SIRA.length;
   open("spSheet"); $("spSheet").querySelector(".box").scrollTop = 0;
   // تُحتسب الحلقة مقروءةً بعد لحظات من فتحها
@@ -1175,6 +1178,62 @@ $("auRate").onclick = () => { const r = [1, 1.25, 1.5, 0.75]; auRate = r[(r.inde
 if ("mediaSession" in navigator) {
   AU.addEventListener("play", () => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${BK.t} — ${majName(curMaj())}`, artist: "صلوات ﷺ", album: "السيرة النبوية" }); } catch {} });
   try { navigator.mediaSession.setActionHandler("seekforward", () => auJump(30)); navigator.mediaSession.setActionHandler("seekbackward", () => auJump(-30)); } catch {}
+}
+
+
+// ----- فوائد السيرة: تُعرض وتُشارك نصًّا أو صورةً جميلة -----
+let fIdx = null;
+const fOfDay = () => SIRA_FAWAID[dayIndex(new Date()) % SIRA_FAWAID.length];
+const fText = f => `${f.t}\n\n— ${f.s}\n\n— من فوائد السيرة النبوية · تطبيق صلوات ﷺ`;
+function fBox(host, f, withNext) {
+  host.innerHTML = `<div class="fhead"><span>✦ من فوائد السيرة</span>${withNext ? '<button class="fnext">فائدة أخرى ↻</button>' : ""}</div><p class="ft"></p><small class="fs"></small>
+  <div class="fbtn"><button class="pill gold fimg">🖼 شارك صورة</button><button class="pill ftxt">مشاركة نص ↗</button></div>`;
+  host.querySelector(".ft").textContent = f.t; host.querySelector(".fs").textContent = f.s;
+  host.querySelector(".fimg").onclick = () => shareFaida(f);
+  host.querySelector(".ftxt").onclick = () => shareText(fText(f));
+  const nx = host.querySelector(".fnext"); if (nx) nx.onclick = () => { fIdx = ((fIdx ?? SIRA_FAWAID.indexOf(f)) + 1) % SIRA_FAWAID.length; fBox(host, SIRA_FAWAID[fIdx], true); };
+}
+function wrapLines(ctx, text, max) {
+  const words = text.split(/\s+/), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > max && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+async function faidaCanvas(f) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim() || "#000";
+  try { await Promise.all(["700 60px Amiri", "400 40px Amiri", "400 90px LaylaDiwani", "700 30px Tajawal"].map(s => document.fonts.load(s, "ﷺ صلى"))); } catch {}
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, v("--bg2")); g.addColorStop(1, v("--bg")); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const gold = v("--gold"), gold2 = v("--gold2");
+  // إطار مزخرف
+  x.strokeStyle = gold; x.globalAlpha = .55; x.lineWidth = 3; x.strokeRect(46, 46, W - 92, H - 92); x.globalAlpha = .25; x.lineWidth = 1.5; x.strokeRect(64, 64, W - 128, H - 128); x.globalAlpha = 1;
+  [[46, 46], [W - 46, 46], [46, H - 46], [W - 46, H - 46]].forEach(([a, b]) => { x.save(); x.translate(a, b); x.rotate(Math.PI / 4); x.fillStyle = gold; x.fillRect(-11, -11, 22, 22); x.restore(); });
+  // شمسة
+  x.save(); x.translate(W / 2, 220); x.fillStyle = gold; x.globalAlpha = .8;
+  for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.beginPath(); x.moveTo(0, -92); x.lineTo(12, -72); x.lineTo(0, -60); x.lineTo(-12, -72); x.closePath(); x.fill(); }
+  x.globalAlpha = .6; x.strokeStyle = gold; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 56, 0, 7); x.stroke(); x.restore();
+  x.direction = "rtl"; x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillStyle = gold2; x.font = "400 54px LaylaDiwani, Amiri, serif"; x.fillText("ﷺ", W / 2, 224);
+  x.font = "700 34px Tajawal, sans-serif"; x.fillStyle = gold; x.fillText("من فوائد السيرة النبوية", W / 2, 360);
+  // النص
+  let size = 62, lines; x.fillStyle = v("--ink");
+  do { x.font = `700 ${size}px Amiri, serif`; lines = wrapLines(x, f.t, W - 240); size -= 4; } while (lines.length * size * 1.85 > 640 && size > 38);
+  const lh = (size + 4) * 1.85, top = 720 - (lines.length - 1) * lh / 2;
+  lines.forEach((l, i) => x.fillText(l, W / 2, top + i * lh));
+  x.font = "400 34px Amiri, serif"; x.fillStyle = v("--mute"); x.fillText(`— ${f.s}`, W / 2, Math.min(1110, top + lines.length * lh + 40));
+  x.fillStyle = gold; x.globalAlpha = .5; x.fillRect(W / 2 - 120, 1160, 240, 2); x.globalAlpha = 1;
+  x.font = "400 46px LaylaDiwani, Amiri, serif"; x.fillStyle = gold2; x.fillText("صلوات", W / 2, 1215);
+  x.font = "400 26px Tajawal, sans-serif"; x.fillStyle = v("--mute"); x.fillText("اللهم صلِّ وسلّم على نبينا محمد", W / 2, 1262);
+  return c;
+}
+async function shareFaida(f) {
+  toast("يُجهَّز التصميم…");
+  const c = await faidaCanvas(f), url = c.toDataURL("image/png");
+  if (NATIVE && NATIVE.shareImage) { NATIVE.shareImage(url.split(",")[1], fText(f)); return; }
+  try {
+    const blob = await new Promise(r => c.toBlob(r, "image/png")), file = new File([blob], "faida.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: fText(f) }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = url; a.download = "faida-salawat.png"; a.click(); toast("حُفظت الصورة");
 }
 
 renderSiraHome();
