@@ -1073,7 +1073,8 @@ function renderSira() {
     const h = document.createElement("div"); h.className = "sera"; h.style.cssText = "font-size:12.5px;color:var(--mute)"; h.textContent = er.t; L.appendChild(h);
     eps.forEach(x => {
       const e = document.createElement("button"); e.className = "sep" + (st.read[x.id] ? " done" : "");
-      e.innerHTML = `<span class="no">${AR(x.id)}</span><span><b></b><small></small></span><span class="ch">‹</span>`;
+      const bd = epMarks(x, st);
+      e.innerHTML = `<span class="no">${AR(x.id)}</span><span><b></b><small></small>${bd ? `<i class="epmk">${bd}</i>` : ""}</span><span class="ch">‹</span>`;
       e.querySelector("b").textContent = x.h; e.querySelector("small").textContent = x.t[0].slice(0, 70) + "…";
       e.onclick = () => openEp(x.id); L.appendChild(e);
     });
@@ -1081,10 +1082,17 @@ function renderSira() {
   renderSiraHome();
 }
 
+// علامات الختم: قراءة، مشاهدة، سماع كل ما يقابل الحلقة
+function epHeard(x, m) { const r = m === "dhilal" ? x.dh : x.sh; if (!r) return false; const hd = (siraSt().heard || {})[m] || {}; for (let i = r[0]; i <= r[1]; i++) if (!hd[i]) return false; return true; }
+function epMarks(x, st) {
+  const a = []; if (st.read[x.id]) a.push("✓ قُرئت"); if ((st.seen || {})[x.id]) a.push("✓ شوهدت");
+  if (epHeard(x, "dhilal")) a.push("✓ سُمعت (الظلال)"); if (epHeard(x, "shaj")) a.push("✓ سُمع الشرح");
+  return a.join(" · ");
+}
 let epCur = 1;
 function openEp(id) {
   const x = SIRA.find(e => e.id === id); if (!x) return; epCur = id;
-  $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}`; $("spT").textContent = x.h;
+  $("spEra").textContent = eraOf(x.era); { const mk = epMarks(x, siraSt()); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}${mk ? " · " + mk : ""}`; } $("spT").textContent = x.h;
   $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
   $("spSrc").textContent = "المصدر: " + x.s;
   const wp = (siraSt().watch || {})[x.id];
@@ -1319,6 +1327,13 @@ AU.addEventListener("timeupdate", () => {
   }
   auUI();
 });
+function auNative(on) {
+  if (!on && window.auNoNative) { window.auNoNative = 0; return; }
+  try { if (!window.AndroidBridge || !AndroidBridge.audioState) return;
+    const t = auMode === "book" ? `${BK.t} — ${majName(curMaj())}` : serEp(serI)[1], sub = auMode === "book" ? "سيرة النبي ﷺ" : SER().t;
+    AndroidBridge.audioState(t, sub, on, true); } catch {}
+}
+AU.addEventListener("play", () => auNative(true)); AU.addEventListener("pause", () => auNative(false));
 AU.addEventListener("play", () => { auToggle.want = 0; auLast = AU.currentTime; auUI(); });
 AU.addEventListener("pause", () => { auLast = null; save(); auUI(); renderSiraHome(); });
 AU.addEventListener("seeking", () => { auLast = null; });
@@ -1506,7 +1521,7 @@ function cinTick() {
 AU.addEventListener("timeupdate", cinTick); AU.addEventListener("pause", cinTick); AU.addEventListener("play", cinTick);
 AU.addEventListener("ended", () => {
   if (cinEp && cinAudio && serI >= cinRng.b) {
-    const st = siraSt(); if (st.watch) delete st.watch[cinEp.id]; st.rd = st.rd || {}; save();
+    const st = siraSt(); if (st.watch) delete st.watch[cinEp.id]; st.seen = st.seen || {}; st.seen[cinEp.id] = 1; save(); toast("✓ خُتمت مشاهدة الحلقة"); try { renderSira(); } catch {}
     $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000);
   }
 });

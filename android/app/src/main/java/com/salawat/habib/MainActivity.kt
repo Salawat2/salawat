@@ -29,6 +29,7 @@ class MainActivity : Activity() {
 
     companion object {
         var current: MainActivity? = null
+        var live: MainActivity? = null
         private const val PICK_FILE = 7
         private const val SAVE_FILE = 8
         private const val HOST = "https://appassets.androidplatform.net/assets/www/index.html"
@@ -37,6 +38,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        live = this
         window.statusBarColor = 0xFF0C1A16.toInt()
         window.navigationBarColor = 0xFF0C1A16.toInt()
 
@@ -113,6 +115,8 @@ class MainActivity : Activity() {
 
     fun pullPending() = runOnUiThread { web.evaluateJavascript("window.pullPending && pullPending()", null) }
 
+    fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
+    override fun onDestroy() { if (live === this) live = null; AudioService.stop(this); super.onDestroy() }
     override fun onResume() { super.onResume(); current = this; pullPending() }
     override fun onPause() { super.onPause(); if (current === this) current = null; StreakWidget.updateAll(this) }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
@@ -153,6 +157,11 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun getExtras(): String = JSONObject().put("quick", Store.quickOn(ctx)).put("friday", Store.fridayOn(ctx)).toString()
+
+        @JavascriptInterface
+        fun audioState(title: String, sub: String, playing: Boolean, active: Boolean) {
+            if (active) AudioService.update(ctx, title, sub, playing) else AudioService.stop(ctx)
+        }
 
         @JavascriptInterface
         fun keepScreen(on: Boolean) = runOnUiThread {
