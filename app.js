@@ -1461,7 +1461,8 @@ const EP_SCENES = { 1: ["kaaba", "desert", "caravan"], 2: ["desert", "kaaba", "s
   28: ["valley", "mountain", "tents"], 29: ["desert", "caravan", "tents", "mosque"], 30: ["arafat", "kaaba", "tents", "sky"], 31: ["mosque", "madina", "sky"] };
 function watchEp(id, pref) {
   const x = SIRA.find(e => e.id === id); cinEp = x; cinI = 0; cinPlay = true; cinScI = 0;
-  $("cTitle").textContent = x.h;
+  $("cTitle").textContent = x.h; keepAwake(true);
+  $("cMap").hidden = !x.route;
   const set = [...new Set([...(EP_SCENES[id] || [x.scene || "desert"]), x.scene || "desert", ...SCENE_SET[x.era]])];
   cinScene(set[0]);
   $("cinema").hidden = false; $("cPlay").textContent = "❚❚";
@@ -1485,7 +1486,8 @@ function watchEp(id, pref) {
       cinScene(set[cinScI % set.length], true);
     }, 22000);
     cinTick();
-  } else { cinDurs = x.t.map(p => Math.max(6000, p.length * 80)); cinShow(); }
+  } else { cinDurs = x.t.map(p => Math.max(6000, p.length * 80) / cinSpeed); cinShow(); }
+  $("cRate").textContent = "×" + AR(cinAudio ? auRate : cinSpeed);
 }
 let cinSaveT = 0;
 function cinTick() {
@@ -1521,7 +1523,25 @@ function cinShow() {
   $("cPlay").textContent = "❚❚";
   cinT = setTimeout(() => { cinI++; cinShow(); }, cinDurs[cinI]);
 }
-function cinClose() { clearTimeout(cinT); clearInterval(cinSc); if (cinAudio) AU.pause(); cinAudio = false; $("cinema").hidden = true; cinEp = null; }
+// إبقاء الشاشة مضاءة أثناء المشاهدة
+let cinLock = null;
+async function keepAwake(on) {
+  try { if (window.AndroidBridge && AndroidBridge.keepScreen) AndroidBridge.keepScreen(on); } catch {}
+  try { if (on) { if (!cinLock && navigator.wakeLock) cinLock = await navigator.wakeLock.request("screen"); } else if (cinLock) { cinLock.release(); cinLock = null; } } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && cinEp) { cinLock = null; keepAwake(true); } });
+function cinMapToggle() {
+  const r = $("cScene").querySelector(".route"); if (r) { r.closest("svg").remove(); return; }
+  if (cinEp && cinEp.route) $("cScene").insertAdjacentHTML("beforeend", routeSVG(cinEp.route));
+}
+$("cMap").onclick = cinMapToggle;
+$("cRate").onclick = () => {
+  if (cinAudio) { const r = [1, 1.25, 1.5, 2, 0.75]; auRate = r[(r.indexOf(auRate) + 1) % r.length]; AU.playbackRate = auRate; auUI(); }
+  else { const r = [1, 1.5, 2, 0.75]; cinSpeed = r[(r.indexOf(cinSpeed) + 1) % r.length]; if (cinEp) cinDurs = cinEp.t.map(p => Math.max(6000, p.length * 80) / cinSpeed); }
+  $("cRate").textContent = "×" + AR(cinAudio ? auRate : cinSpeed);
+};
+let cinSpeed = 1;
+function cinClose() { keepAwake(false); clearTimeout(cinT); clearInterval(cinSc); if (cinAudio) AU.pause(); cinAudio = false; $("cinema").hidden = true; cinEp = null; }
 $("cClose").onclick = cinClose;
 $("cPlay").onclick = () => {
   if (cinAudio) { auToggle(); return; }

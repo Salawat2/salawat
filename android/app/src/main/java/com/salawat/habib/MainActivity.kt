@@ -155,6 +155,12 @@ class MainActivity : Activity() {
         fun getExtras(): String = JSONObject().put("quick", Store.quickOn(ctx)).put("friday", Store.fridayOn(ctx)).toString()
 
         @JavascriptInterface
+        fun keepScreen(on: Boolean) = runOnUiThread {
+            if (on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+
+        @JavascriptInterface
         fun setQuick(on: Boolean) { Store.setQuick(ctx, on); Reminder.quick(ctx) }
 
         @JavascriptInterface

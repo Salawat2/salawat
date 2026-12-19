@@ -506,7 +506,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .ccap .cmeta{display:block;font-family:Tajawal,sans-serif;font-size:13px;color:rgba(255,255,255,.7);margin-top:8px;direction:rtl}
 .cscene{transition:opacity .7s}.cscene.swap{opacity:0}
 .cbot{position:absolute;inset-inline:22px;bottom:calc(env(safe-area-inset-bottom) + 28px);display:flex;align-items:center;gap:14px;direction:ltr}
-.cbot button{width:46px;height:46px;border-radius:50%;background:rgba(243,220,160,.92);color:#1a1206;font-weight:800}
+.cbot button{width:46px;height:46px;border-radius:50%;background:rgba(243,220,160,.92);color:#1a1206;font-weight:800}.cbot .csm{width:40px;height:40px;background:rgba(255,255,255,.14);color:#f3dca0;font-size:13px;flex:0 0 auto}.cbot .csm[hidden]{display:none}
 .cprog{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.cprog i{display:block;height:100%;width:0;background:#f3dca0}
 .route{fill:none;stroke:#f3dca0;stroke-width:3;stroke-dasharray:8 8;stroke-linecap:round}
 .route.draw{animation:rdraw 6s ease forwards}
@@ -847,7 +847,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
   <div class="cshade"></div>
   <div class="ctop"><span id="cTitle"></span><button id="cClose" aria-label="إغلاق">✕</button></div>
   <div class="ccap" id="cCap"></div>
-  <div class="cbot"><button id="cPlay">❚❚</button><div class="cprog"><i id="cProg"></i></div></div>
+  <div class="cbot"><button id="cPlay">❚❚</button><button class="csm" id="cRate">×1</button><button class="csm" id="cMap" aria-label="الخريطة">🗺</button><div class="cprog"><i id="cProg"></i></div></div>
 </div>
 
 <!-- استمع وردّد -->
