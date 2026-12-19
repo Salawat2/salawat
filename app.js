@@ -1087,6 +1087,8 @@ function openEp(id) {
   $("spEra").textContent = eraOf(x.era); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}`; $("spT").textContent = x.h;
   $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
   $("spSrc").textContent = "المصدر: " + x.s;
+  $("spListen").hidden = !x.dh;
+  if (x.dh) { $("spListenS").textContent = x.dh[0] === x.dh[1] ? `الحلقة ${AR(x.dh[0])} · ${DHILAL.eps[x.dh[0] - 1][1]}` : `الحلقات ${AR(x.dh[0])}–${AR(x.dh[1])} · نحو ${AR(Math.round(DHILAL.eps.slice(x.dh[0] - 1, x.dh[1]).reduce((a, e) => a + e[2], 0) / 60))} دقيقة`; $("spListen").onclick = () => playDhilal(x.dh[0], x.dh[1]); }
   const fe = SIRA_FAWAID.filter(f => f.e === id); $("spFaida").hidden = !fe.length;
   if (fe.length) fBox($("spFaida"), fe[0], false);
   $("spPrev").disabled = id <= 1; $("spNext").disabled = id >= SIRA.length;
@@ -1099,50 +1101,88 @@ function openEp(id) {
   }, 8000);
 }
 $("openSira").onclick = () => { renderSira(); open("siraSheet"); };
-$("wPlay").onclick = () => openAudio(true);
+$("wPlay").onclick = () => openAudio(true, "book");
+$("wDhilal").onclick = () => openAudio(false, "dhilal");
 $("spPrev").onclick = () => openEp(epCur - 1);
 $("spNext").onclick = () => openEp(epCur + 1);
 $("spShare").onclick = () => { const x = SIRA.find(e => e.id === epCur); shareText(`${x.h}\n\n${x.t.join("\n\n")}\n\n— من تطبيق صلوات ﷺ`); };
 $("spWatch").onclick = () => watchEp(epCur);
 
-// ----- الاستماع إلى «تهذيب سيرة ابن هشام» مقسّمًا إلى مجالس -----
+// ----- الاستماع: «تهذيب سيرة ابن هشام» مجالسَ، و«في ظلال السيرة» حلقاتٍ -----
 const AU = new Audio(); AU.preload = "none";
-let auRate = 1, auLast = null, auSaved = 0;
-function auLoad(pos) {
-  if (!AU.src) AU.src = BK.url;
+let auRate = 1, auLast = null, auSaved = 0, auMode = "book", dhI = 0, dhStop = null;
+const dhEp = i => DHILAL.eps[i], dhUrl = i => DHILAL.base + encodeURIComponent(dhEp(i)[0]) + ".mp3";
+const dhPart = i => { let p = DHILAL.parts[0]; DHILAL.parts.forEach(x => { if (i + 1 >= x[0]) p = x; }); return p[1]; };
+function auSetSrc(url, pos) {
+  if (AU.src !== url) { AU.src = url; AU.load(); }
   AU.playbackRate = auRate;
-  const go = () => { try { AU.currentTime = pos; } catch {} };
+  const go = () => { try { AU.currentTime = pos || 0; } catch {} };
   if (AU.readyState >= 1) go(); else AU.addEventListener("loadedmetadata", go, { once: true });
 }
-function openAudio(play) {
+function auLoad(pos) { auMode = "book"; auSetSrc(BK.url, pos); }
+function dhLoad(i, pos) { auMode = "dhilal"; dhI = Math.max(0, Math.min(DHILAL.eps.length - 1, i)); siraSt().dh = { i: dhI, t: pos || 0 }; save(); auSetSrc(dhUrl(dhI), pos || 0); }
+function openAudio(play, mode) {
   shamsa($("auOrn"), 24, 102, 110, 110);
-  $("auSrc").href = BK.page;
-  if (!AU.src) { AU.src = BK.url; auLoad(siraSt().pos.tahdhib || 0); }
-  renderAuList(); auUI(); open("auSheet");
+  const st = siraSt();
+  if (mode === "dhilal") { if (auMode !== "dhilal" || !AU.src) dhLoad((st.dh || {}).i || 0, (st.dh || {}).t || 0); }
+  else if (mode === "book" || !AU.src) { if (auMode !== "book" || !AU.src) auLoad(st.pos.tahdhib || 0); }
+  dhStop = null; renderAuList(); auUI(); open("auSheet");
   if (play && AU.paused) auToggle();
 }
+// يُشغّل حلقات «في ظلال السيرة» المقابلة لحلقة من حلقات التطبيق
+function playDhilal(a, b) { dhLoad(a - 1, 0); dhStop = b - 1; renderAuList(); auUI(); open("auSheet"); auToggle(); }
 function auToggle() {
-  if (AU.paused) { $("auPlay").textContent = "…"; AU.play().catch(() => { toast("تعذّر التشغيل، تأكّد من الاتصال بالإنترنت"); auUI(); }); }
+  if (AU.paused) { auToggle.want = 1; $("auPlay").textContent = "…"; AU.play().catch(() => { toast("تعذّر التشغيل، تأكّد من الاتصال بالإنترنت"); auUI(); }); }
   else AU.pause();
 }
 function renderAuList() {
-  const L = $("auList"), st = siraSt(), cm = curMaj(); L.innerHTML = "";
-  for (let m = 1; m <= MJN; m++) {
-    const e = document.createElement("button"); e.textContent = AR(m);
-    e.className = (m === cm ? "on" : st.maj[m] ? "ok" : "");
-    e.onclick = () => { siraSt().pos.tahdhib = (m - 1) * MJ; save(); auLoad((m - 1) * MJ); renderAuList(); auUI(); if (AU.paused) auToggle(); };
-    L.appendChild(e);
+  const L = $("auList"), st = siraSt(); L.innerHTML = "";
+  $("auTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === auMode));
+  if (auMode === "book") {
+    L.className = "majgrid"; $("auListT").textContent = "المجالس"; const cm = curMaj();
+    for (let m = 1; m <= MJN; m++) {
+      const e = document.createElement("button"); e.textContent = AR(m); e.className = (m === cm ? "on" : st.maj[m] ? "ok" : "");
+      e.onclick = () => { st.pos.tahdhib = (m - 1) * MJ; save(); auLoad((m - 1) * MJ); renderAuList(); auUI(); if (AU.paused) auToggle(); };
+      L.appendChild(e);
+    }
+    $("auSrc").href = BK.page; $("auBy2").textContent = "تهذيب: عبد السلام هارون";
+  } else {
+    L.className = "dhlist"; $("auListT").textContent = `حلقات البرنامج (${AR(DHILAL.eps.length)})`; const dn = st.dhd || {};
+    DHILAL.parts.forEach(([from, name], pi) => {
+      const to = (DHILAL.parts[pi + 1] || [DHILAL.eps.length + 1])[0] - 1;
+      const det = document.createElement("details"); det.open = dhI + 1 >= from && dhI + 1 <= to;
+      const heard = Object.keys(dn).filter(k => k >= from && k <= to).length;
+      det.innerHTML = `<summary><b></b><small>${AR(from)}–${AR(to)} · سمعت ${AR(heard)}</small></summary>`; det.querySelector("b").textContent = name;
+      for (let i = from - 1; i < to; i++) {
+        const [, t, len] = DHILAL.eps[i], e = document.createElement("button");
+        e.className = "les" + (i === dhI ? " on" : "") + (dn[i + 1] ? " done" : "");
+        e.innerHTML = `<span><i>${AR(i + 1)}</i> </span><small>${Math.round(len / 60)} د</small>`; e.querySelector("span").append(t);
+        e.onclick = () => { dhStop = null; dhLoad(i, 0); renderAuList(); auUI(); if (AU.paused) auToggle(); };
+        det.appendChild(e);
+      }
+      L.appendChild(det);
+    });
+    $("auSrc").href = DHILAL.page; $("auBy2").textContent = DHILAL.by;
+    setTimeout(() => { const on = L.querySelector(".les.on"); on && on.scrollIntoView({ block: "center" }); }, 60);
   }
 }
 function auUI() {
-  const st = siraSt(), t = AU.src && AU.readyState >= 1 ? AU.currentTime : (st.pos.tahdhib || 0);
-  const m = Math.min(MJN, Math.floor(t / MJ) + 1), a = (m - 1) * MJ, b = Math.min(BK.len, m * MJ);
-  $("auPlay").textContent = AU.paused ? "▶" : "❚❚";
-  $("auMaj").textContent = `${majName(m)} من ${AR(MJN)} · وِرد اليوم ${AR(wirdMin())}/${AR(WIRD)} دقيقة`;
-  $("auCur").textContent = fmtT(t - a); $("auDur").textContent = fmtT(b - a);
-  if (!auUI.drag) $("auSeek").value = Math.round((t - a) / (b - a) * 1000);
+  const st = siraSt();
+  $("auPlay").textContent = AU.paused ? "▶" : "❚❚"; $("auRate").textContent = "×" + auRate;
   setArc($("auArc"), wirdMin() / WIRD * 100);
-  $("auRate").textContent = "×" + auRate;
+  const wl = `وِرد اليوم ${AR(wirdMin())}/${AR(WIRD)} دقيقة`;
+  if (auMode === "book") {
+    const t = AU.src && AU.readyState >= 1 ? AU.currentTime : (st.pos.tahdhib || 0);
+    const m = Math.min(MJN, Math.floor(t / MJ) + 1), a = (m - 1) * MJ, b = Math.min(BK.len, m * MJ);
+    $("auT").textContent = BK.t; $("auMaj").textContent = `${majName(m)} من ${AR(MJN)} · ${wl}`;
+    $("auCur").textContent = fmtT(t - a); $("auDur").textContent = fmtT(b - a);
+    if (!auUI.drag) $("auSeek").value = Math.round((t - a) / (b - a) * 1000);
+  } else {
+    const [, title, len] = dhEp(dhI), d = AU.duration || len, t = AU.readyState >= 1 ? AU.currentTime : ((st.dh || {}).t || 0);
+    $("auT").textContent = title; $("auMaj").textContent = `في ظلال السيرة · الحلقة ${AR(dhI + 1)} · ${dhPart(dhI)} · ${wl}`;
+    $("auCur").textContent = fmtT(t); $("auDur").textContent = fmtT(d);
+    if (!auUI.drag) $("auSeek").value = Math.round(t / d * 1000);
+  }
   $("auNote").textContent = navigator.onLine === false ? "يحتاج الاستماع إلى اتصال بالإنترنت" : AU.paused ? "يُحفظ موضع توقّفك تلقائيًا" : "";
 }
 AU.addEventListener("timeupdate", () => {
@@ -1156,30 +1196,42 @@ AU.addEventListener("timeupdate", () => {
     }
   }
   auLast = t;
-  const pm = Math.floor((st.pos.tahdhib || 0) / MJ) + 1, nm = Math.floor(t / MJ) + 1;
-  if (nm > pm && nm - pm === 1) { st.maj[pm] = 1; renderAuList(); }
-  if (Math.abs(t - auSaved) > 10 || nm !== pm) { auSaved = t; st.pos.tahdhib = Math.floor(t); save(); }
-  else st.pos.tahdhib = Math.floor(t);
+  if (auMode === "book") {
+    const pm = Math.floor((st.pos.tahdhib || 0) / MJ) + 1, nm = Math.floor(t / MJ) + 1;
+    if (nm - pm === 1) { st.maj[pm] = 1; renderAuList(); }
+    st.pos.tahdhib = Math.floor(t);
+    if (Math.abs(t - auSaved) > 10 || nm !== pm) { auSaved = t; save(); }
+  } else {
+    st.dh = { i: dhI, t: Math.floor(t) };
+    if (Math.abs(t - auSaved) > 10) { auSaved = t; save(); }
+  }
   auUI();
 });
-AU.addEventListener("play", () => { auLast = AU.currentTime; auUI(); });
-AU.addEventListener("pause", () => { auLast = null; siraSt().pos.tahdhib = Math.floor(AU.currentTime); save(); auUI(); renderSiraHome(); });
+AU.addEventListener("play", () => { auToggle.want = 0; auLast = AU.currentTime; auUI(); });
+AU.addEventListener("pause", () => { auLast = null; save(); auUI(); renderSiraHome(); });
 AU.addEventListener("seeking", () => { auLast = null; });
 AU.addEventListener("waiting", () => $("auPlay").textContent = "…");
-AU.addEventListener("error", () => { toast("تعذّر تشغيل التسجيل، تأكّد من الاتصال بالإنترنت"); auUI(); });
-AU.addEventListener("ended", () => { const st = siraSt(); st.maj[MJN] = 1; st.pos.tahdhib = 0; save(); toast("🤍 أتممت الاستماع إلى السيرة كاملة، تقبّل الله منك"); renderAuList(); });
+AU.addEventListener("error", () => { if (AU.src && auToggle.want) toast("تعذّر تشغيل التسجيل، تأكّد من الاتصال بالإنترنت"); auToggle.want = 0; auUI(); });
+AU.addEventListener("ended", () => {
+  const st = siraSt();
+  if (auMode === "book") { st.maj[MJN] = 1; st.pos.tahdhib = 0; save(); toast("🤍 أتممت الاستماع إلى السيرة كاملة، تقبّل الله منك"); renderAuList(); return; }
+  st.dhd = st.dhd || {}; st.dhd[dhI + 1] = 1;
+  if (dhStop != null && dhI >= dhStop) { dhStop = null; save(); toast("✓ انتهت حلقات هذا الفصل"); renderAuList(); auUI(); return; }
+  if (dhI < DHILAL.eps.length - 1) { dhLoad(dhI + 1, 0); AU.play().catch(() => {}); } else save();
+  renderAuList();
+});
 $("auPlay").onclick = auToggle;
-const auWin = () => { const m = curMaj(); return [(m - 1) * MJ, Math.min(BK.len, m * MJ)]; };
+$("auTabs").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.m === auMode) return; AU.pause(); AU.removeAttribute("src"); openAudio(false, b.dataset.m); };
+const auWin = () => { if (auMode !== "book") return [0, AU.duration || dhEp(dhI)[2]]; const m = curMaj(); return [(m - 1) * MJ, Math.min(BK.len, m * MJ)]; };
 $("auSeek").oninput = () => { auUI.drag = 1; const [a, b] = auWin(); $("auCur").textContent = fmtT($("auSeek").value / 1000 * (b - a)); };
-$("auSeek").onchange = () => { auUI.drag = 0; const [a, b] = auWin(); auLoad(a + $("auSeek").value / 1000 * (b - a)); };
-const auJump = s => auLoad(Math.max(0, Math.min(BK.len - 1, (AU.currentTime || siraSt().pos.tahdhib || 0) + s)));
+$("auSeek").onchange = () => { auUI.drag = 0; const [a, b] = auWin(), p = a + $("auSeek").value / 1000 * (b - a); if (auMode === "book") auLoad(p); else AU.currentTime = p; };
+const auJump = s => { const cur = AU.currentTime || 0; if (auMode === "book") auLoad(Math.max(0, Math.min(BK.len - 1, (cur || siraSt().pos.tahdhib || 0) + s))); else AU.currentTime = Math.max(0, Math.min((AU.duration || 1e4) - 1, cur + s)); };
 $("auF").onclick = () => auJump(30); $("auB").onclick = () => auJump(-30);
 $("auRate").onclick = () => { const r = [1, 1.25, 1.5, 0.75]; auRate = r[(r.indexOf(auRate) + 1) % r.length]; AU.playbackRate = auRate; auUI(); };
 if ("mediaSession" in navigator) {
-  AU.addEventListener("play", () => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${BK.t} — ${majName(curMaj())}`, artist: "صلوات ﷺ", album: "السيرة النبوية" }); } catch {} });
+  AU.addEventListener("play", () => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: auMode === "book" ? `${BK.t} — ${majName(curMaj())}` : dhEp(dhI)[1], artist: auMode === "book" ? "صلوات ﷺ" : "في ظلال السيرة", album: "السيرة النبوية" }); } catch {} });
   try { navigator.mediaSession.setActionHandler("seekforward", () => auJump(30)); navigator.mediaSession.setActionHandler("seekbackward", () => auJump(-30)); } catch {}
 }
-
 
 // ----- فوائد السيرة: تُعرض وتُشارك نصًّا أو صورةً جميلة -----
 let fIdx = null;

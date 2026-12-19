@@ -546,6 +546,15 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .majgrid button.ok{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold2);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
 .majgrid button.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ongold);border:0;font-weight:800;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
 .quest.link{cursor:pointer}
+.spact{display:flex;gap:8px;align-items:stretch;margin:4px 0 8px}.spact .btn{margin:0;flex:0 0 32%}
+.splisten{flex:1;text-align:right;padding:9px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:color-mix(in srgb,var(--gold) 10%,var(--card))}
+.splisten b{display:block;font-size:13.5px;color:var(--gold2)}.splisten small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px;line-height:1.5}
+.autabs{justify-content:center;margin:12px 0 4px}
+.dhlist details{border:1px solid var(--line);border-radius:16px;margin-bottom:8px;background:var(--card);overflow:hidden}
+.dhlist summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}
+.dhlist summary b{font-family:"Amiri",serif;font-size:16px;color:var(--gold2)}.dhlist summary small{font-size:11.5px;color:var(--mute)}
+.dhlist .les{text-align:right;gap:10px}.dhlist .les span{flex:1}.dhlist .les i{font-style:normal;color:var(--mute);font-size:12px;margin-left:6px}
+#auT{min-height:1.5em}
 .faida{margin:14px 0;padding:16px;border-radius:20px;background:var(--card);border:1px dashed color-mix(in srgb,var(--gold) 50%,transparent);position:relative}
 .faida .fhead{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--gold);font-weight:800}
 .faida .fnext{font-size:12px;color:var(--mute)}
@@ -777,7 +786,8 @@ html.light .sheet{background:rgba(40,30,10,.35)}
     <div class="wbook"><div class="qbar"><i id="wBook"></i></div><span id="wBookT"></span></div>
   </div>
   <div class="faida" id="siraFaida"></div>
-  <div class="sera">📖 اقرأ وشاهد</div>
+  <button class="ausrc" id="wDhilal"><span class="ic">🎙</span><span style="flex:1"><b>في ظلال السيرة</b><small>إعداد محمد الصوياني وتقديم حمد الدريهم — إذاعة القرآن الكريم · 384 حلقة قصيرة تروي السيرة بأسلوب مؤثّر، من المولد إلى خيبر</small></span><span class="ch">‹</span></button>
+  <div class="sera">📖 اقرأ وشاهد واستمع</div>
   <p class="note" style="margin:-2px 4px 8px">قراءة حلقةٍ تُتمّ وِرد اليوم أيضًا · <span id="siraTxt"></span></p>
   <div id="siraList"></div>
   <p class="note" style="text-align:center">حلقات جديدة تُضاف تباعًا بإذن الله</p>
@@ -788,7 +798,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 <div class="sheet" id="spSheet"><div class="box sp">
   <div class="rdtop"><span class="rdcat" id="spEra"></span><span class="rdno" id="spNo"></span></div>
   <h3 class="sph" id="spT"></h3>
-  <button class="btn gold spwatch" id="spWatch">🎬 شاهد الحلقة</button>
+  <div class="spact"><button class="btn gold" id="spWatch">🎬 شاهد</button><button class="splisten" id="spListen" hidden><b>🎧 استمع من «في ظلال السيرة»</b><small id="spListenS"></small></button></div>
   <div class="sptext" id="spText"></div>
   <small class="rdsrc" id="spSrc"></small>
   <div class="faida" id="spFaida" hidden></div>
@@ -801,15 +811,16 @@ html.light .sheet{background:rgba(40,30,10,.35)}
   <div class="aucover">
     <span class="auring"><svg viewBox="0 0 220 220"><g id="auOrn"></g><circle cx="110" cy="110" r="84" class="trk"/><circle cx="110" cy="110" r="84" class="arc" id="auArc" pathLength="100"/></svg>
       <button class="auplay" id="auPlay" aria-label="تشغيل">▶</button></span>
+    <div class="seg autabs" id="auTabs"><button data-m="book">تهذيب سيرة ابن هشام</button><button data-m="dhilal">في ظلال السيرة</button></div>
     <h3 id="auT">تهذيب سيرة ابن هشام</h3>
     <p id="auMaj"></p>
   </div>
   <div class="aubar"><input type="range" dir="ltr" id="auSeek" min="0" max="1000" value="0" aria-label="موضع التشغيل"><div class="sptime"><span id="auCur">0:00</span><span id="auDur">15:00</span></div></div>
   <div class="auctl"><button id="auB" aria-label="رجوع 30 ثانية">−30</button><button id="auRate">×1</button><button id="auF" aria-label="تقديم 30 ثانية">+30</button></div>
   <p class="note" id="auNote" style="text-align:center"></p>
-  <div class="sera">المجالس</div>
+  <div class="sera" id="auListT">المجالس</div>
   <div class="majgrid" id="auList"></div>
-  <small class="rdsrc">تهذيب: عبد السلام هارون · <a id="auSrc" target="_blank" rel="noopener">المصدر: أرشيف الإنترنت</a></small>
+  <small class="rdsrc"><span id="auBy2"></span> · <a id="auSrc" target="_blank" rel="noopener">المصدر: أرشيف الإنترنت</a></small>
   <button class="btn" data-close>رجوع</button>
 </div></div>
 
