@@ -37,6 +37,8 @@ object Store {
             .putString("niyya", o.optJSONArray("niyya")?.toString() ?: prefs(c).getString("niyya", "[]"))
             .putString("niyya_all", o.optJSONArray("niyyaAll")?.toString() ?: prefs(c).getString("niyya_all", "[]"))
             .putString("niyya_mode", o.optString("niyyaMode", prefs(c).getString("niyya_mode", "daily") ?: "daily"))
+            .putString("theme", o.optString("theme", prefs(c).getString("theme", "1") ?: "1"))
+            .putString("season", o.optString("season", ""))
             .commit()
     }
 
@@ -137,6 +139,15 @@ object Store {
         p.edit().putInt("feed_i", i).apply()
         return i to a.getJSONObject(i)
     }
+
+    fun theme(c: Context) = Themes.of(prefs(c).getString("theme", "1") ?: "1")
+    fun season(c: Context) = prefs(c).getString("season", "") ?: ""
+
+    // الإشعار الثابت للتسجيل السريع، وتذكير الجمعة
+    fun quickOn(c: Context) = prefs(c).getBoolean("quick_on", false)
+    fun setQuick(c: Context, on: Boolean) = prefs(c).edit().putBoolean("quick_on", on).apply()
+    fun fridayOn(c: Context) = prefs(c).getBoolean("fri_on", true)
+    fun setFriday(c: Context, on: Boolean) = prefs(c).edit().putBoolean("fri_on", on).apply()
 
     fun lastUpdateCheck(c: Context) = prefs(c).getLong("upd_at", 0)
     fun setLastUpdateCheck(c: Context) = prefs(c).edit().putLong("upd_at", System.currentTimeMillis()).apply()

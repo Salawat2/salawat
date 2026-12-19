@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_desc">سلسلة أيامك وعدد اليوم، واضغط +1 لتصلّي على النبي ﷺ من الشاشة الرئيسية</string>
+    <string name="widget_mini_desc">عدد اليوم وزر +1 للصلاة على النبي ﷺ بضغطة</string>
+    <string name="widget_niyya_desc">نية اليوم في الصلاة على النبي ﷺ</string>
 </resources>

@@ -20,6 +20,48 @@ object Reminder {
     const val ACTION_ADD = "com.salawat.habib.ADD"
     const val NUDGE_ID = 2
     const val ACTION_FEED = "com.salawat.habib.FEED"
+    const val ACTION_FRIDAY = "com.salawat.habib.FRIDAY"
+    const val QUICK_ID = 5
+
+    /** إشعار ثابت للتسجيل السريع دون فتح التطبيق: عدد اليوم وأزرار 1 / 10 / 15 / 100 */
+    fun quick(c: Context) {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!Store.quickOn(c) || !canNotify(c)) { nm.cancel(QUICK_ID); return }
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("quick", "التسجيل السريع (ثابت)", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        val s = Store.streak(c); val goal = Store.goal(c)
+        val title = "صلّيت اليوم ${s.today} من $goal" + if (s.today >= goal) " ✓" else ""
+        val text = (if (s.current > 0) "سلسلة ${s.current} ${daysWord(s.current)}" else "اضغط زرًّا لتسجّل صلواتك") +
+            (Store.niyyaToday(c).takeIf { it.isNotEmpty() }?.let { " · نيتك: $it" } ?: "")
+        @Suppress("DEPRECATION")
+        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "quick") else android.app.Notification.Builder(c).setPriority(android.app.Notification.PRIORITY_LOW)
+        val open = PendingIntent.getActivity(c, 31, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open)
+            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setAutoCancel(false)
+        nm.notify(QUICK_ID, withButtons(c, b, title, text, QUICK_ID).build())
+    }
+
+    /** تذكير الجمعة: ليلة الجمعة (الخميس 8:30 مساءً) ويوم الجمعة (10 صباحًا) */
+    fun scheduleFriday(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val p = pi(c, ACTION_FRIDAY, 14)
+        if (!Store.fridayOn(c)) { am.cancel(p); return }
+        val now = Calendar.getInstance()
+        for (d in 0..7) for ((dow, m) in listOf(Calendar.THURSDAY to 20 * 60 + 30, Calendar.FRIDAY to 10 * 60)) {
+            val t = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, d); set(Calendar.HOUR_OF_DAY, m / 60); set(Calendar.MINUTE, m % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+            if (t.get(Calendar.DAY_OF_WEEK) == dow && t.timeInMillis > now.timeInMillis + 30_000) { at(am, t.timeInMillis, p); return }
+        }
+    }
+
+    fun friday(c: Context) {
+        if (!canNotify(c)) return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = channel(c, nm, "friday", "تذكير الجمعة")
+        val night = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.THURSDAY
+        val title = if (night) "ليلة الجمعة — أكثِروا من الصلاة على النبي ﷺ" else "يوم الجمعة — هدفك اليوم مضاعف"
+        val text = "«إنّ من أفضل أيامكم يوم الجمعة… فأكثِروا عليّ من الصلاة فيه، فإن صلاتكم معروضةٌ عليّ» رواه أبو داود"
+        nm.notify(4, withButtons(c, builder(c, ch), title, text, 4).build())
+    }
     /** مواعيد النفحات حسب عددها في اليوم (بالدقائق) */
     private fun feedTimes(per: Int) = when (per) {
         1 -> listOf(13 * 60)
@@ -107,6 +149,8 @@ object Reminder {
         am.setAndAllowWhileIdle(AlarmManager.RTC, mid.timeInMillis, pi(c, ACTION_MIDNIGHT, 11))
         scheduleNudge(c)
         scheduleFeed(c)
+        scheduleFriday(c)
+        quick(c)
     }
 
     /** التذكير المتكرر: الموعد القادم على رأس كل فترة، داخل الساعات التي اختارها فقط */
@@ -212,10 +256,12 @@ class AlarmReceiver : BroadcastReceiver() {
             Reminder.ACTION_MIDNIGHT -> {}
             Reminder.ACTION_NUDGE -> { Reminder.nudge(c) }
             Reminder.ACTION_FEED -> { Reminder.feed(c) }
+            Reminder.ACTION_FRIDAY -> { Reminder.friday(c) }
             Reminder.ACTION_ADD -> {
                 val n = intent.getIntExtra("n", 0)
                 if (n > 0) Store.addPending(c, n)
-                (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(intent.getIntExtra("id", Reminder.NUDGE_ID))
+                val nid = intent.getIntExtra("id", Reminder.NUDGE_ID)
+                if (nid != Reminder.QUICK_ID) (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(nid)
                 MainActivity.current?.pullPending()
                 android.widget.Toast.makeText(c, "تقبّل الله ✓ أُضيف $n", android.widget.Toast.LENGTH_SHORT).show()
             }

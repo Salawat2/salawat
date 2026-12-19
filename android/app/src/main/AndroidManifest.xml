@@ -29,11 +29,20 @@
         </activity>
 
         <!-- الويدجت -->
-        <receiver android:name=".StreakWidget" android:exported="true" android:label="صلوات — السلسلة">
+        <receiver android:name=".StreakWidget" android:exported="true" android:label="صلوات — المسبحة">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
+
+        <receiver android:name=".MiniWidget" android:exported="true" android:label="صلوات — زر +1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mini_info" />
+        </receiver>
+        <receiver android:name=".NiyyaWidget" android:exported="true" android:label="صلوات — نية اليوم">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_niyya_info" />
         </receiver>
 
         <!-- التذكير اليومي وتحديث الويدجت بعد منتصف الليل -->

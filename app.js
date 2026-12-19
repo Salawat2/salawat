@@ -40,8 +40,36 @@ function save() {
   if (typeof checkQuests === "function" && S.qdone) try { checkQuests(); } catch {}
   const full = JSON.stringify(S);
   localStorage.setItem(KEY, full);
-  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: dispGoal(), theme: S.set.theme, season: (seasonOf() || {}).short || "", emerg: Object.keys(S.emerg), full, niyya: todayNiyyat().map(x => x.icon + " " + x.t), niyyaAll: NIYYAT.map(x => x.icon + " " + x.t), niyyaMode: S.niyya.mode })); } catch {}
+  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: dispGoal(), theme: S.set.theme, season: (seasonOf() || {}).short || "", emerg: Object.keys(S.emerg), full, niyya: todayNiyyat().map(x => x.ihda && S.niyya.ihda ? "إهداء إلى " + S.niyya.ihda : x.t), niyyaAll: NIYYAT.map(x => x.t), niyyaMode: S.niyya.mode })); } catch {}
 }
+
+
+// ---------- الأيقونات: كل رمز تعبيري في الواجهة يُستبدل بأيقونة مرسومة ----------
+const EMO = {"🔥": "flame", "🤍": "heart", "🌹": "flower-2", "📜": "scroll-text", "🎁": "gift", "📱": "smartphone", "🩹": "bandage", "🎧": "headphones", "🎯": "target", "🏅": "medal", "🕯": "flame-kindling", "✨": "sparkles", "💎": "gem", "🏆": "trophy", "⭐": "star", "🌟": "star", "★": "star", "🌙": "moon", "☾": "moon", "🔔": "bell", "🔕": "bell-off", "🕌": "mosque", "🕋": "box", "📝": "notebook-pen", "💡": "lightbulb", "👑": "crown", "🗒": "list", "🤲": "hands-folded", "✅": "circle-check", "🔒": "lock", "🎙": "mic", "📖": "book-open", "📚": "library", "🌿": "leaf", "🌱": "sprout", "🕊": "bird", "🛡": "shield", "👣": "footprints", "🌴": "tree-palm", "💰": "coins", "🩺": "stethoscope", "🧾": "receipt", "🌤": "cloud-sun", "💍": "gem", "👶": "baby", "🏡": "house", "👨": "user", "👩": "user-round", "👦": "smile", "🎓": "graduation-cap", "💼": "briefcase", "✈": "plane", "🗝": "key-round", "🫶": "heart-handshake", "⏳": "hourglass", "🧭": "compass", "🕰": "clock", "🌅": "sunrise", "🌌": "orbit", "⬇": "download", "⬆": "upload", "🏠": "house", "📿": "beads"};
+const EMO_RE = new RegExp("(" + Object.keys(EMO).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\uFE0F?", "gu");
+function iconize(root) {
+  const todo = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+    const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|TITLE)$/.test(p.nodeName) || (p.closest && p.closest("svg"))) return 2;
+    EMO_RE.lastIndex = 0; return EMO_RE.test(n.data) ? 1 : 2; } });
+  while (w.nextNode()) todo.push(w.currentNode);
+  todo.forEach(n => {
+    const f = document.createDocumentFragment(); let last = 0; EMO_RE.lastIndex = 0; let m;
+    while ((m = EMO_RE.exec(n.data))) {
+      if (m.index > last) f.appendChild(document.createTextNode(n.data.slice(last, m.index)));
+      const id = EMO[m[1]], sv = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      sv.setAttribute("class", "ico i-" + id); sv.setAttribute("aria-hidden", "true");
+      const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#i-" + id); sv.appendChild(u);
+      f.appendChild(sv); last = m.index + m[0].length;
+    }
+    if (last < n.data.length) f.appendChild(document.createTextNode(n.data.slice(last)));
+    n.parentNode.replaceChild(f, n);
+  });
+}
+new MutationObserver(ms => ms.forEach(m => {
+  if (m.type === "characterData") { if (m.target.parentNode) iconize(m.target.parentNode); }
+  else m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (!n.closest || !n.closest("svg")) iconize(n); } else if (n.nodeType === 3 && n.parentNode) iconize(n.parentNode); });
+})).observe(document.body, { childList: true, subtree: true, characterData: true });
+iconize(document.body);
 
 // ---------- التاريخ ----------
 const pad = n => String(n).padStart(2, "0");
@@ -565,7 +593,7 @@ function renderChallenges() {
   const X = [0, -54, -74, -40, 18, 62, 40];
   const MIL = [3, 7, 14, 30, 40, 60, 100, 200, 365].find(m => m > st.cur) || st.cur + 100;
   const nodes = [];
-  for (let i = 4; i >= 1; i--) { const d = addDays(new Date(), -i), kk = keyOf(d), c = countOf(kk); nodes.push({ cls: c >= thrFor(kk) ? "ok" : c > 0 ? "part" : "miss", ic: c >= thrFor(kk) ? "✓" : c > 0 ? "◐" : "·", lb: DAYS[d.getDay()] }); }
+  for (let i = 4; i >= 1; i--) { const d = addDays(new Date(), -i), kk = keyOf(d), c = countOf(kk); nodes.push({ cls: c >= thrFor(kk) ? "ok" : c > 0 ? "part" : "miss", ic: c >= thrFor(kk) ? "✓" : c > 0 ? "◐" : "", lb: DAYS[d.getDay()] }); }
   nodes.push({ cls: "today" + (countOf(k) >= dispGoal() ? " full" : ""), ic: "🤍", lb: "", bub: `اليوم: ${AR(countOf(k))} / ${AR(dispGoal())}${countOf(k) >= dispGoal() ? " ✓" : ""}` });
   nodes.push({ cls: "lock", ic: "🌙", lb: "غدًا" });
   nodes.push({ cls: "mile", ic: "✦", lb: `منزلة ${AR(MIL)} ${MIL <= 10 ? "أيام" : "يومًا"}` });
@@ -817,6 +845,10 @@ function renderSettings() {
     const fs = $("feedSeg"); fs.innerHTML = "";
     [1, 2, 3, 5].forEach(v => { const b = document.createElement("button"); b.textContent = AR(v); b.classList.toggle("on", v === fd.per); b.onclick = () => { try { NATIVE.setFeed(true, v); } catch {} renderSettings(); }; fs.appendChild(b); });
     $("swFeed").onclick = () => { try { NATIVE.setFeed(!fd.on, fd.per); } catch {} renderSettings(); toast(fd.on ? "أُوقفت النفحات" : "✨ ستصلك النفحات خلال اليوم"); };
+    let ex = { quick: false, friday: true }; try { ex = Object.assign(ex, JSON.parse(NATIVE.getExtras())); } catch {}
+    $("swQuick").classList.toggle("on", ex.quick); $("swFri").classList.toggle("on", ex.friday);
+    $("swQuick").onclick = () => { try { NATIVE.setQuick(!ex.quick); } catch {} renderSettings(); toast(ex.quick ? "أُخفي الإشعار الثابت" : "✓ الإشعار الثابت في شريط الإشعارات الآن"); };
+    $("swFri").onclick = () => { try { NATIVE.setFriday(!ex.friday); } catch {} renderSettings(); toast(ex.friday ? "أُوقف تذكير الجمعة" : "🕌 سيصلك تذكير ليلة الجمعة ويومها"); };
     try { $("verTxt").textContent = `الإصدار ${NATIVE.appVersion()} · يتحقق تلقائيًا عند فتح التطبيق`; } catch {}
   }
 }

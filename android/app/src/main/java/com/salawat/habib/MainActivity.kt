@@ -149,7 +149,16 @@ class MainActivity : Activity() {
         private val ctx get() = this@MainActivity
 
         @JavascriptInterface
-        fun sync(json: String) { Store.sync(ctx, json); StreakWidget.updateAll(ctx) }
+        fun sync(json: String) { Store.sync(ctx, json); StreakWidget.updateAll(ctx); Reminder.quick(ctx) }
+
+        @JavascriptInterface
+        fun getExtras(): String = JSONObject().put("quick", Store.quickOn(ctx)).put("friday", Store.fridayOn(ctx)).toString()
+
+        @JavascriptInterface
+        fun setQuick(on: Boolean) { Store.setQuick(ctx, on); Reminder.quick(ctx) }
+
+        @JavascriptInterface
+        fun setFriday(on: Boolean) { Store.setFriday(ctx, on); Reminder.scheduleFriday(ctx) }
 
         @JavascriptInterface
         fun takePending(): String = Store.takePending(ctx)
