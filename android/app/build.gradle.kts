@@ -25,7 +25,6 @@ android {
             val pass = System.getenv("SIGN_PASS") ?: ""
             storeFile = rootProject.file("keystore/salawat2.jks"); storePassword = pass; keyAlias = "salawat"; keyPassword = pass
         }
-        }
     }
     buildTypes {
         release {
