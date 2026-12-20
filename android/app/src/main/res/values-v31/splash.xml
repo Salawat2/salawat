@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Splash1" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_1</item>
+        <item name="android:statusBarColor">#0C1A16</item>
+        <item name="android:navigationBarColor">#0C1A16</item>
+        <item name="android:windowSplashScreenBackground">#0C1A16</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_1</item>
+    </style>
+    <style name="Splash2" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_2</item>
+        <item name="android:statusBarColor">#0B2A20</item>
+        <item name="android:navigationBarColor">#0B2A20</item>
+        <item name="android:windowSplashScreenBackground">#0B2A20</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_2</item>
+    </style>
+    <style name="Splash3" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_3</item>
+        <item name="android:statusBarColor">#0A1226</item>
+        <item name="android:navigationBarColor">#0A1226</item>
+        <item name="android:windowSplashScreenBackground">#0A1226</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_3</item>
+    </style>
+    <style name="Splash4" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_4</item>
+        <item name="android:statusBarColor">#F5EDDC</item>
+        <item name="android:navigationBarColor">#F5EDDC</item>
+        <item name="android:windowSplashScreenBackground">#F5EDDC</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_4</item>
+    </style>
+    <style name="Splash5" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_5</item>
+        <item name="android:statusBarColor">#2A0C14</item>
+        <item name="android:navigationBarColor">#2A0C14</item>
+        <item name="android:windowSplashScreenBackground">#2A0C14</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_5</item>
+    </style>
+    <style name="Splash6" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_6</item>
+        <item name="android:statusBarColor">#082628</item>
+        <item name="android:navigationBarColor">#082628</item>
+        <item name="android:windowSplashScreenBackground">#082628</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_6</item>
+    </style>
+    <style name="Splash7" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_7</item>
+        <item name="android:statusBarColor">#F3F6F4</item>
+        <item name="android:navigationBarColor">#F3F6F4</item>
+        <item name="android:windowSplashScreenBackground">#F3F6F4</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_7</item>
+    </style>
+    <style name="Splash8" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_bg_8</item>
+        <item name="android:statusBarColor">#0B0B0C</item>
+        <item name="android:navigationBarColor">#0B0B0C</item>
+        <item name="android:windowSplashScreenBackground">#0B0B0C</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_8</item>
+    </style>
+</resources>

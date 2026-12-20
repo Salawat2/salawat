@@ -141,6 +141,7 @@ object Store {
     }
 
     fun theme(c: Context) = Themes.of(prefs(c).getString("theme", "1") ?: "1")
+    fun themeId(c: Context) = prefs(c).getString("theme", "1") ?: "1"
     fun season(c: Context) = prefs(c).getString("season", "") ?: ""
 
     // الإشعار الثابت للتسجيل السريع، وتذكير الجمعة

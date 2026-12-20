@@ -37,17 +37,22 @@ class MainActivity : Activity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        // شاشة البداية: الشعار بألوان الثيم الذي اختاره المستخدم
+        val tid = runCatching { Store.themeId(this) }.getOrDefault("1")
+        val pal = Themes.of(tid)
+        splashStyle(tid).let { if (it != 0) setTheme(it) }
         super.onCreate(savedInstanceState)
         live = this
-        window.statusBarColor = 0xFF0C1A16.toInt()
-        window.navigationBarColor = 0xFF0C1A16.toInt()
+        applySplashTheme(tid)
+        window.statusBarColor = pal.i(pal.bg)
+        window.navigationBarColor = pal.i(pal.bg)
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
         web = WebView(this).apply {
-            setBackgroundColor(0xFF0C1A16.toInt())
+            setBackgroundColor(pal.i(pal.bg))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
@@ -59,7 +64,7 @@ class MainActivity : Activity() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
                     if (r.url.toString().startsWith(SiraFiles.PREFIX)) SiraFiles.serve(this@MainActivity, r) else loader.shouldInterceptRequest(r.url)
 
-                override fun onPageFinished(v: WebView, url: String) { loaded = true; flushFeed(); flushOpen() }
+                override fun onPageFinished(v: WebView, url: String) { loaded = true; flushFeed(); flushOpen(); hideSplash() }
 
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     if (r.url.host == "appassets.androidplatform.net") return false
@@ -74,7 +79,18 @@ class MainActivity : Activity() {
                 }
             }
         }
-        setContentView(web)
+        // فوق الصفحة: الشعار بلون الثيم حتى تكتمل
+        splash = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(pal.i(pal.bg))
+            val d = resources.displayMetrics.density
+            addView(android.widget.ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.ic_fg); setColorFilter(pal.i(pal.gold))
+            }, android.widget.FrameLayout.LayoutParams((200 * d).toInt(), (200 * d).toInt(), android.view.Gravity.CENTER))
+        }
+        setContentView(android.widget.FrameLayout(this).apply {
+            addView(web); addView(splash)
+        })
+        splash?.postDelayed({ hideSplash() }, 6000)
         pendingFeed = intent?.getIntExtra("feed", -1) ?: -1
         if (savedInstanceState == null) web.loadUrl(HOST) else web.restoreState(savedInstanceState)
 
@@ -82,6 +98,17 @@ class MainActivity : Activity() {
         askNotificationPermission()
         Updater.check(this, manual = intent?.getBooleanExtra("update", false) == true)
         pendingOpen = intent?.getStringExtra("open")
+    }
+
+    private var splash: android.view.View? = null
+    private fun hideSplash() {
+        val v = splash ?: return; splash = null
+        v.postDelayed({ v.animate().alpha(0f).setDuration(350).withEndAction { (v.parent as? android.view.ViewGroup)?.removeView(v) }.start() }, 250)
+    }
+    private fun splashStyle(id: String) = resources.getIdentifier("Splash$id", "style", packageName)
+    /** على أندرويد 13 فأحدث: يتذكر النظام شاشة البداية بلون الثيم للمرة القادمة */
+    fun applySplashTheme(id: String) {
+        if (Build.VERSION.SDK_INT >= 33) runCatching { val st = splashStyle(id); if (st != 0) splashScreen.setSplashScreenTheme(st) }
     }
 
     private fun askNotificationPermission() {
@@ -153,7 +180,11 @@ class MainActivity : Activity() {
         private val ctx get() = this@MainActivity
 
         @JavascriptInterface
-        fun sync(json: String) { Store.sync(ctx, json); StreakWidget.updateAll(ctx); Reminder.quick(ctx) }
+        fun sync(json: String) {
+            Store.sync(ctx, json); StreakWidget.updateAll(ctx); Reminder.quick(ctx)
+            val id = Store.themeId(ctx)
+            runOnUiThread { applySplashTheme(id); val p = Themes.of(id); window.statusBarColor = p.i(p.bg); window.navigationBarColor = p.i(p.bg) }
+        }
 
         @JavascriptInterface
         fun getExtras(): String = JSONObject().put("quick", Store.quickOn(ctx)).put("friday", Store.fridayOn(ctx)).toString()
