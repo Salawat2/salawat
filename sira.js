@@ -415,12 +415,13 @@ SHAJ.alts = [
 
 // ----- خرائط السيرة: مرسومة بإحداثيات حقيقية وأسماء عربية، بلا تصوير لأي شخص -----
 function geoMap(c, opt = {}) {
+  const U = "_" + (geoMap.n = (geoMap.n || 0) + 1);
   const [x1, y1, x2, y2] = c.box, W = 400, H = c.h || 400;
   const P = (lo, la) => [((lo - x1) / (x2 - x1)) * W, ((y2 - la) / (y2 - y1)) * H];
   let g = "";
   (c.areas || []).forEach(a => { const [x, y] = P(a[0], a[1]); g += `<ellipse cx="${x}" cy="${y}" rx="${a[2]}" ry="${a[3]}" fill="${a[5] || "rgba(120,70,40,.28)"}"/>${a[4] ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" fill="rgba(243,220,160,.45)">${a[4]}</text>` : ""}`; });
   (c.lines || []).forEach(l => { const d = "M" + l.p.map(q => P(q[0], q[1]).join(" ")).join(" L"); g += `<path d="${d}" fill="none" stroke="${l.c || "rgba(243,220,160,.8)"}" stroke-width="${l.w || 3}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ""} stroke-linecap="round" stroke-linejoin="round"/>`; if (l.t) { const [x, y] = P(l.at[0], l.at[1]); g += `<text x="${x}" y="${y}" text-anchor="middle" font-size="12.5" fill="${l.tc || "#f3dca0"}">${l.t}</text>`; } });
-  (c.arrows || []).forEach(a => { const [xa, ya] = P(a[0], a[1]), [xb, yb] = P(a[2], a[3]); g += `<path d="M${xa} ${ya} L${xb} ${yb}" stroke="${a[5] || "#e0805c"}" stroke-width="2.5" marker-end="url(#ah)" fill="none" stroke-dasharray="6 5"/>${a[4] ? `<text x="${(xa + xb) / 2}" y="${(ya + yb) / 2 - 6}" text-anchor="middle" font-size="12" fill="${a[5] || "#e0805c"}">${a[4]}</text>` : ""}`; });
+  (c.arrows || []).forEach(a => { const [xa, ya] = P(a[0], a[1]), [xb, yb] = P(a[2], a[3]); g += `<path d="M${xa} ${ya} L${xb} ${yb}" stroke="${a[5] || "#e0805c"}" stroke-width="2.5" marker-end="url(#ah${U})" fill="none" stroke-dasharray="6 5"/>${a[4] ? `<text x="${(xa + xb) / 2}" y="${(ya + yb) / 2 - 6}" text-anchor="middle" font-size="12" fill="${a[5] || "#e0805c"}">${a[4]}</text>` : ""}`; });
   (c.pts || []).forEach(p => {
     const [x, y] = P(p[0], p[1]), k = p[3] || "dot", an = p[4] || "s", hi = opt.hi && opt.hi.includes(p[2]);
     const col = hi ? "#fff3cf" : "#f3dca0";
@@ -437,9 +438,9 @@ function geoMap(c, opt = {}) {
     g += `<text x="${x + o[0]}" y="${y + o[1]}" text-anchor="${o[2]}" font-size="${hi ? 15 : 13.5}" font-weight="${hi ? 700 : 400}" fill="${col}" paint-order="stroke" stroke="#0b0f14" stroke-width="3">${p[2]}</text>`;
   });
   // في الصفحة العربية (rtl) ينقلب معنى start/end في SVG، فنعكسهما
-  return (`<svg viewBox="0 0 ${W} ${H}" font-family="Amiri,serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#e0805c"/></marker>
-  <radialGradient id="mbg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2a1d14"/><stop offset="1" stop-color="#0b0f14"/></radialGradient></defs>
-  <rect width="${W}" height="${H}" fill="url(#mbg)"/>${g}
+  return (`<svg viewBox="0 0 ${W} ${H}" font-family="Amiri,serif"><defs><marker id="ah${U}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#e0805c"/></marker>
+  <radialGradient id="mbg${U}" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2a1d14"/><stop offset="1" stop-color="#0b0f14"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#mbg${U})"/>${g}
   <text x="${W - 14}" y="24" text-anchor="end" font-size="17" fill="#f3dca0">${c.t}</text><text x="18" y="${H - 14}" text-anchor="start" font-size="11" fill="rgba(243,220,160,.5)">↑ الشمال</text></svg>`).replace(/text-anchor="(start|end)"/g, (m, a) => `text-anchor="${a === "start" ? "end" : "start"}"`);
 }
 const MAPS = {

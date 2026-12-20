@@ -1540,7 +1540,7 @@ function sceneSVG(kind) {
   if (kind === "kaaba") mid = `<path d="M0 470 L60 420 L120 450 L190 390 L260 445 L330 405 L400 450 V700 H0Z" fill="#0b1330"/><g transform="translate(200 500)"><ellipse rx="150" ry="22" fill="#e8dcc0" opacity=".08"/><rect x="-52" y="-92" width="104" height="92" fill="#0a0a0a" stroke="#c9a24a" stroke-width="1"/><rect x="-52" y="-70" width="104" height="10" fill="#c9a24a"/><rect x="-14" y="-40" width="18" height="40" fill="#c9a24a" opacity=".85"/></g>`;
   if (kind === "cave") mid = `<path d="M-20 700 L90 360 L150 300 L210 330 L300 250 L420 520 V700Z" fill="#0b1124"/><path d="M188 395 q22 -30 44 0 v40 h-44z" fill="#000"/><path d="M188 395 q22 -30 44 0" stroke="#f6e7b8" stroke-opacity=".25" fill="none"/><circle cx="210" cy="250" r="90" fill="#f6e7b8" opacity=".06"><animate attributeName="r" values="70;110;70" dur="7s" repeatCount="indefinite"/></circle>`;
   if (kind === "badia") mid = `<g fill="#1a1530">${[[80, 560], [170, 580], [280, 555]].map(([x, y]) => `<path d="M${x - 40} ${y} L${x} ${y - 50} L${x + 40} ${y}Z"/><path d="M${x - 6} ${y} L${x} ${y - 22} L${x + 6} ${y}Z" fill="#f2b35e" opacity=".5"/>`).join("")}</g>` + palm(340, 600) + palm(30, 610);
-  if (kind === "caravan") mid = [60, 150, 240].map((x, i) => camel(x + 30, 560 - i * 6, .9 - i * .1)).join("");
+  if (kind === "caravan") mid = `<g><animateTransform attributeName="transform" type="translate" values="-330 0;430 0" dur="48s" begin="-22s" repeatCount="indefinite"/>${[60, 150, 240].map((x, i) => camel(x + 30, 560 - i * 6, .9 - i * .1)).join("")}</g>` + palm(340, 600);
   if (kind === "sea") mid = `<path d="M0 470 H400 V700 H0Z" fill="#1d3a55"/>` + [0, 1, 2, 3, 4].map(i => `<path d="M-40 ${490 + i * 30} q25 -10 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0" stroke="#ffd98a" stroke-opacity="${.35 - i * .05}" fill="none"><animateTransform attributeName="transform" type="translate" values="0 0;50 0;0 0" dur="${6 + i}s" repeatCount="indefinite"/></path>`).join("") + `<path d="M150 520 h90 l-12 18 h-66z" fill="#2a1410"/><path d="M195 520 v-60 l30 50z" fill="#f2dfb5" opacity=".85"/>`;
   if (kind === "sky") { mid = `<path d="M200 700 Q210 420 300 120" stroke="#f6e7b8" stroke-width="2" fill="none" opacity=".5" stroke-dasharray="4 8"><animate attributeName="stroke-dashoffset" values="0;-120" dur="4s" repeatCount="indefinite"/></path>`; for (let i = 0; i < 40; i++) mid += `<circle cx="${(i * 131) % 400}" cy="${(i * 71) % 460}" r="${i % 6 ? 1 : 2.2}" fill="#fff" opacity=".9"/>`; }
   if (kind === "madina") mid = `<g fill="#0e1530"><rect x="120" y="500" width="160" height="50"/><path d="M110 500 h180 l-10 -12 h-160z"/>${[140, 170, 200, 230, 260].map(x => `<rect x="${x - 6}" y="512" width="12" height="38" fill="#f2b35e" opacity=".35"/>`).join("")}</g>` + palm(60, 590) + palm(345, 585) + palm(95, 610);
@@ -1551,14 +1551,25 @@ function sceneSVG(kind) {
   if (kind === "mosque") mid = `<g fill="#0e1530"><rect x="70" y="470" width="260" height="80"/><path d="M60 470 h280 v-8 h-280z" fill="#1a2550"/>${[90, 125, 160, 195, 230, 265, 300].map(x => `<rect x="${x}" y="478" width="9" height="72" fill="#3b2a1a"/>`).join("")}<rect x="185" y="505" width="30" height="45" fill="#f2b35e" opacity=".45"><animate attributeName="opacity" values=".3;.6;.3" dur="5s" repeatCount="indefinite"/></rect></g>` + palm(30, 600) + palm(370, 600);
   if (kind === "arafat") mid = `<path d="M110 530 Q200 400 290 530Z" fill="#6b3420"/><path d="M200 440 v-26" stroke="#f2dfb5" stroke-width="3"/><g fill="#f2dfb5" opacity=".75">${Array.from({ length: 18 }, (_, i) => { const x = 10 + (i * 47) % 390, y = 560 + (i % 3) * 18; return `<path d="M${x - 12} ${y} L${x} ${y - 14} L${x + 12} ${y}Z"/>`; }).join("")}</g><text x="200" y="405" text-anchor="middle" font-size="13" fill="#fff3cf" opacity=".7" font-family="Amiri,serif">عرفات</text>`;
   if (kind === "tents") mid = `<g>${Array.from({ length: 12 }, (_, i) => { const x = 20 + (i * 67) % 380, y = 540 + (i % 4) * 16, s = .7 + (i % 3) * .2; return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 0 L0 -36 L30 0Z" fill="#1a1530"/><path d="M-5 0 L0 -14 L5 0Z" fill="#f2b35e" opacity="${.3 + (i % 3) * .2}"><animate attributeName="opacity" values=".2;.7;.2" dur="${3 + i % 4}s" repeatCount="indefinite"/></path></g>`; }).join("")}</g>`;
-  if (kind === "desert") mid = palm(320, 590) + `<path d="M0 470 Q120 430 220 470 T400 450" stroke="#ffd98a" stroke-opacity=".2" fill="none"/>`;
+  if (kind === "desert") mid = palm(320, 590) + `<g opacity=".7"><animateTransform attributeName="transform" type="translate" values="420 0;-200 0" dur="70s" begin="-25s" repeatCount="indefinite"/>${[0, 40, 80].map(d => camel(d, 512, .38)).join("")}</g>` + `<path d="M0 470 Q120 430 220 470 T400 450" stroke="#ffd98a" stroke-opacity=".2" fill="none"/>`;
   return `<svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".6" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs>
-  <rect width="400" height="700" fill="url(#skyG)"/>${stars}${orb}
+  <rect width="400" height="700" fill="url(#skyG)"/>${stars}${orb}${clouds(night)}
   <path d="M0 520 Q100 480 200 515 T400 505 V700 H0Z" fill="${dunes[0]}"/>${mid}
-  <path d="M0 600 Q120 560 230 600 T400 590 V700 H0Z" fill="${dunes[1]}"/><path d="M0 650 Q150 625 260 655 T400 645 V700 H0Z" fill="${dunes[2]}"/></svg>`;
+  <path d="M0 600 Q120 560 230 600 T400 590 V700 H0Z" fill="${dunes[1]}"/><path d="M0 650 Q150 625 260 655 T400 645 V700 H0Z" fill="${dunes[2]}"/>${{ sea: 1, sky: 1, mosque: 1 }[kind] ? "" : sand(night)}</svg>`;
 }
-function palm(x, y) { return `<g transform="translate(${x} ${y})" fill="#140f22"><path d="M-3 0 Q2 -50 0 -95 L4 -95 Q6 -50 3 0Z"/>${[-60, -25, 15, 50, 85, 130].map(a => `<path d="M2 -95 q35 -12 60 8 q-30 -8 -60 -3z" transform="rotate(${a} 2 -95)"/>`).join("")}</g>`; }
-function camel(x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})" fill="#2a1410"><path d="M-40 0 l3 -38 q-2 -14 12 -18 q10 -22 26 -6 q10 -14 20 2 q10 -4 14 10 l16 -24 q8 -8 14 0 l-2 8 -8 0 -14 34 l2 34 h-6 l-4 -28 h-30 l-4 28 h-6 l1 -30 -8 2 -3 28 h-6z"/></g>`; }
+// سحب تنساب ببطء
+function clouds(night) {
+  const c = night ? "rgba(180,190,230,.07)" : "rgba(255,226,190,.22)";
+  return [[40, 90, 1, 90], [220, 150, .75, 120], [-60, 210, .6, 150]].map(([x, y, s, d], i) => `<g fill="${c}"><animateTransform attributeName="transform" type="translate" values="${-160 - x} 0;${520 - x} 0" dur="${d}s" begin="-${d * (i + 1) / 3}s" repeatCount="indefinite"/><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="70" ry="16"/><ellipse cx="30" cy="-12" rx="40" ry="16"/><ellipse cx="-30" cy="-6" rx="34" ry="12"/></g></g>`).join("");
+}
+// ذرّات رمل تحملها الريح
+function sand(night) {
+  let g = ""; const c = night ? "#c8c0e0" : "#ffdca0";
+  for (let i = 0; i < 26; i++) { const y = 470 + (i * 37) % 220, d = 5 + (i % 6) * 1.6, r = i % 4 ? .9 : 1.6; g += `<circle cx="0" cy="${y}" r="${r}" fill="${c}" opacity="${night ? .25 : .45}"><animate attributeName="cx" values="-20;420" dur="${d}s" begin="-${(i * 1.3) % d}s" repeatCount="indefinite"/><animate attributeName="cy" values="${y};${y - 18};${y + 6}" dur="${d}s" begin="-${(i * 1.3) % d}s" repeatCount="indefinite"/></circle>`; }
+  return g;
+}
+function palm(x, y) { const d = 4 + (x % 3); return `<g transform="translate(${x} ${y})" fill="#140f22"><g><animateTransform attributeName="transform" type="rotate" values="-1.5 0 0;1.5 0 0;-1.5 0 0" dur="${d + 2}s" repeatCount="indefinite"/><path d="M-3 0 Q2 -50 0 -95 L4 -95 Q6 -50 3 0Z"/><g><animateTransform attributeName="transform" type="rotate" values="-4 2 -95;4 2 -95;-4 2 -95" dur="${d}s" repeatCount="indefinite"/>${[-60, -25, 15, 50, 85, 130].map(a => `<path d="M2 -95 q35 -12 60 8 q-30 -8 -60 -3z" transform="rotate(${a} 2 -95)"/>`).join("")}</g></g></g>`; }
+function camel(x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})" fill="#2a1410"><animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -2;0 0" dur="1.1s" repeatCount="indefinite"/><path d="M-40 0 l3 -38 q-2 -14 12 -18 q10 -22 26 -6 q10 -14 20 2 q10 -4 14 10 l16 -24 q8 -8 14 0 l-2 8 -8 0 -14 34 l2 34 h-6 l-4 -28 h-30 l-4 28 h-6 l1 -30 -8 2 -3 28 h-6z"/></g>`; }
 function routeSVG(r) {
   const pts = ROUTES[r].map(mxy), d = "M" + pts.map(p => p.join(" ")).join(" L");
   const used = new Set([...ROUTES[r], "makka", "madina"]);
@@ -1578,47 +1589,102 @@ const EP_SCENES = { 1: ["kaaba", "desert", "caravan"], 2: ["desert", "kaaba", "s
   16: ["sky", "kaaba", "mosque"], 19: ["cave", "sky", "desert", "caravan"], 20: ["madina", "mosque", "desert"], 21: ["valley", "tents", "desert", "sky"], 22: ["mountain", "valley", "madina"],
   23: ["trench", "madina", "mountain"], 24: ["tents", "desert", "kaaba"], 25: ["fort", "valley", "desert"], 26: ["kaaba", "desert", "tents"], 27: ["kaaba", "tents", "desert", "sky"],
   28: ["valley", "mountain", "tents"], 29: ["desert", "caravan", "tents", "mosque"], 30: ["arafat", "kaaba", "tents", "sky"], 31: ["mosque", "madina", "sky"] };
-function watchEp(id, pref) {
-  const x = SIRA.find(e => e.id === id); cinEp = x; cinI = 0; cinPlay = true; cinScI = 0;
-  $("cTitle").textContent = x.h; keepAwake(true);
-  $("cMap").hidden = !x.route;
-  const set = [...new Set([...(EP_SCENES[id] || [x.scene || "desert"]), x.scene || "desert", ...SCENE_SET[x.era]])];
-  cinScene(set[0]);
-  $("cinema").hidden = false; $("cPlay").textContent = "❚❚";
+// المشاهدة: فهرس الحلقة جانبًا، والنص يتبع الصوت، والمشهد والخريطة بحسب ما يُذكر
+let cinSt = [], cinStK = -1, cinKey = "", cinSet = [], cinSec = 0, cinLastT = -1, cinCapped = false, cinScT = 0, cinParK = -1;
+function cinOffOf(i) { return SERIES[cinRng.m].eps.slice(cinRng.a, i).reduce((t, e) => t + e[2], 0); }
+function cinPos() { return cinOffOf(serI) + (AU.currentTime || 0); }
+function cinOutline() {
+  const L = $("cOutL"); L.innerHTML = "";
+  cinSt.forEach((st, k) => { const li = document.createElement("li"); li.textContent = st.t; li.onclick = () => cinJump(k); L.appendChild(li); });
+}
+function cinJump(k) {
+  const st = cinSt[k]; if (!st) return;
+  if (cinAudio) { serLoad(cinRng.m, st.i, st.at).then(() => { serStop = cinRng.b; AU.play().catch(() => {}); }); }
+  else { cinI = st.p; cinShow(); }
+  if (innerWidth < 760) $("cinema").classList.remove("outon");
+}
+function cinSetStation(k, txt) {
+  if (k === cinStK) return; cinStK = k;
+  $("cOutL").querySelectorAll("li").forEach((li, j) => { li.classList.toggle("now", j === k); li.classList.toggle("past", j < k); });
+  const cur = $("cOutL").children[k]; if (cur) cur.scrollIntoView({ block: "center", behavior: "smooth" });
+  $("cStN").textContent = `${AR(k + 1)} / ${AR(cinSt.length)}`;
+  cinPickScene(txt, true); cinMapFor(txt);
+}
+// المشهد: ما تذكره المحطة أولًا، ثم تتبدّل المناظر كل ١٢ ثانية تقريبًا
+function cinPickScene(txt, force) {
+  const kw = kwPick(KW_SCENE, txt || ""), now = Date.now();
+  if (!force && now - cinScT < 12000) return; cinScT = now;
+  const cur = $("cScene").dataset.k;
+  let k = force && kw ? kw : null;
+  if (!k || k === cur) { const pool = cinSet.filter(s => s !== cur); k = pool[(cinScI++) % pool.length] || cur; }
+  if (k !== cur) { $("cScene").dataset.k = k; cinScene(k, true); }
+}
+function cinMapFor(txt) {
+  // خريطة الغزوة تتقدّم على الخرائط العامة، وإلا فالمكان المذكور، ثم خريطة الحلقة
+  const kw = kwPick(KW_MAP, txt || ""), ep = EP_MAP[cinEp.id], war = { badr: 1, uhud: 1, khandaq: 1 };
+  const key = war[ep] && !war[kw] ? ep : (kw || ep), box = $("cMapIn");
+  if (!key || !MAPS[key]) { box.hidden = true; return; }
+  const sig = key + "|" + (txt || "").slice(0, 80); if (sig === cinKey) return; cinKey = sig;
+  box.hidden = false; box.innerHTML = mapFor(key, txt) + `<span>${MAPS[key].t}</span>`; box.dataset.k = key;
+}
+function cinPar(k, x) {
+  if (k === cinParK || !x.t[k]) return; cinParK = k;
+  const e = $("cCap").querySelector(".cpar"); if (!e) return;
+  e.classList.add("fade"); setTimeout(() => { e.textContent = x.t[k]; e.classList.remove("fade"); }, 300);
+}
+function watchEp(id, pref, startK) {
+  const x = SIRA.find(e => e.id === id); cinEp = x; cinI = 0; cinPlay = true; cinScI = 0; cinStK = -1; cinKey = ""; cinParK = -1; cinSec = 0; cinLastT = -1; cinCapped = false; cinScT = 0;
+  $("cTitle").textContent = x.h; keepAwake(true); $("cCapQ").hidden = true;
+  $("cMap").hidden = true; $("cMapIn").classList.remove("big");
+  cinSet = [...new Set([...(EP_SCENES[id] || [x.scene || "desert"]), x.scene || "desert", ...SCENE_SET[x.era]])];
+  $("cScene").dataset.k = cinSet[0]; cinScene(cinSet[0]);
+  $("cinema").hidden = false; $("cinema").classList.toggle("outon", innerWidth >= 760); $("cPlay").textContent = "❚❚";
   clearInterval(cinSc); clearTimeout(cinT);
-  const m = pref === "shaj" || !x.dh ? (x.sh ? "shaj" : null) : "dhilal";
-  cinAudio = !!m;
+  const au = epAudio(x, pref);
+  cinAudio = !!au; cinSt = epStations(x, au ? au.m : pref); cinOutline();
+  $("cCap").innerHTML = `<small class="cnow">${!au ? "📖 قراءة مصوّرة" : au.m === "dhilal" ? "🎙 في ظلال السيرة" : "📚 الشيخ محمد سيد حاج"}</small><b class="cep"></b><p class="cpar"></p><small class="cmeta"></small>`;
   if (cinAudio) {
     // المشاهدة بالصوت: «في ظلال السيرة» حتى خيبر، ثم دروس الشيخ محمد سيد حاج إلى الوفاة
-    const [a, b] = m === "dhilal" ? x.dh : x.sh, S = SERIES[m];
-    cinRng = { m, a: a - 1, b: b - 1, total: S.eps.slice(a - 1, b).reduce((t, e) => t + e[2], 0) };
-    $("cCap").innerHTML = `<small class="cnow">${m === "dhilal" ? "🎙 في ظلال السيرة" : "📚 الشيخ محمد سيد حاج"}</small><b class="cep"></b><small class="cmeta"></small>`;
+    const S = SERIES[au.m];
+    cinRng = { m: au.m, a: au.a - 1, b: au.b - 1, total: S.eps.slice(au.a - 1, au.b).reduce((t, e) => t + e[2], 0) };
     const st = siraSt(); st.watch = st.watch || {}; const wp = st.watch[id];
-    const resume = wp && wp.m === m && wp.i >= a - 1 && wp.i <= b - 1;
+    const sk = startK != null ? cinSt[startK] : null;
+    const resume = !sk && wp && wp.m === au.m && wp.i >= au.a - 1 && wp.i <= au.b - 1;
     AU.pause();
-    serLoad(m, resume ? wp.i : a - 1, resume ? wp.t : 0).then(() => { serStop = b - 1; auUI(); auToggle(); });
+    serLoad(au.m, sk ? sk.i : resume ? wp.i : au.a - 1, sk ? sk.at : resume ? wp.t : 0).then(() => { serStop = au.b - 1; auUI(); auToggle(); });
     if (resume) toast("تُتابع من حيث توقّفت");
-    cinSc = setInterval(() => {
-      if (AU.paused) return;
-      cinScI++;
-      if (x.route && cinScI % 3 === 1) { if (!$("cScene").querySelector(".route")) $("cScene").insertAdjacentHTML("beforeend", routeSVG(x.route)); return; }
-      cinScene(set[cinScI % set.length], true);
-    }, 22000);
+    cinSc = setInterval(() => { if (!AU.paused) cinPickScene("", false); }, 4000);
     cinTick();
-  } else { cinDurs = x.t.map(p => Math.max(6000, p.length * 80) / cinSpeed); cinShow(); }
+  } else {
+    if (startK != null && cinSt[startK]) cinI = cinSt[startK].p;
+    cinDurs = x.t.map(p => Math.max(6000, p.length * 80) / cinSpeed); cinShow();
+    cinSc = setInterval(() => { if (cinPlay) cinPickScene("", false); }, 4000);
+  }
   $("cRate").textContent = "×" + AR(cinAudio ? auRate : cinSpeed);
 }
 let cinSaveT = 0;
 function cinTick() {
   if (!cinEp || !cinAudio || auMode !== cinRng.m) return;
-  const S = SERIES[cinRng.m], i = serI, ep = S.eps[i]; if (!ep) return;
-  const done = S.eps.slice(cinRng.a, i).reduce((t, e) => t + e[2], 0) + (AU.currentTime || 0);
-  const cep = $("cCap").querySelector(".cep");
-  if (cep && cep.textContent !== ep[1]) { $("cCap").classList.add("fade"); setTimeout(() => { cep.textContent = ep[1]; $("cCap").classList.remove("fade"); }, 300); }
+  const S = SERIES[cinRng.m], i = serI, ep = S.eps[i], x = cinEp; if (!ep) return;
+  const pos = cinPos();
+  // المحطة الحالية من الفهرس
+  let k = 0; cinSt.forEach((st, j) => { if (cinOffOf(st.i) + st.at <= pos + 1) k = j; });
+  const cep = $("cCap").querySelector(".cep"), stT = cinSt[k] ? cinSt[k].t : ep[1];
+  if (cep && cep.textContent !== stT) { cep.classList.add("fade"); setTimeout(() => { cep.textContent = stT; cep.classList.remove("fade"); }, 300); }
+  // الفقرة المقابلة من نص الحلقة، على نسبة ما مضى من الصوت
+  const pk = Math.min(x.t.length - 1, Math.floor(pos / cinRng.total * x.t.length));
+  cinPar(pk, x);
+  cinSetStation(k, stT + " " + (x.t[pk] || ""));
   const cm = $("cCap").querySelector(".cmeta"); if (cm) cm.textContent = `${cinRng.m === "dhilal" ? "الحلقة" : "الدرس"} ${AR(i + 1)}${cinRng.b > cinRng.a ? ` · ${AR(i - cinRng.a + 1)} من ${AR(cinRng.b - cinRng.a + 1)}` : ""} · ${fmtT(AU.currentTime)} / ${fmtT(AU.duration || ep[2])}`;
-  $("cProg").style.transition = "width .5s linear"; $("cProg").style.width = Math.min(100, done / cinRng.total * 100) + "%";
+  $("cProg").style.transition = "width .5s linear"; $("cProg").style.width = Math.min(100, pos / cinRng.total * 100) + "%";
   $("cPlay").textContent = AU.paused ? "▶" : "❚❚";
   $("cScene").style.animationPlayState = AU.paused ? "paused" : "running";
+  $("cinema").classList.toggle("paused", AU.paused);
+  // ربع ساعة من المشاهدة: وقفة لطيفة، ثم يتابع من شاء
+  const t = AU.currentTime || 0;
+  if (!AU.paused && cinLastT >= 0 && t > cinLastT && t - cinLastT < 3) cinSec += (t - cinLastT);
+  cinLastT = t;
+  if (!cinCapped && cinSec >= 900) { cinCapped = true; AU.pause(); $("cCapQ").hidden = false; $("cinema").classList.add("capq"); }
   const now = Date.now();
   if (AU.currentTime > 5 && now - cinSaveT > 5000) { cinSaveT = now; const st = siraSt(); st.watch = st.watch || {}; st.watch[cinEp.id] = { m: cinRng.m, i, t: Math.floor(AU.currentTime) }; save(); }
 }
@@ -1631,11 +1697,11 @@ AU.addEventListener("ended", () => {
 });
 function cinShow() {
   clearTimeout(cinT); const x = cinEp; if (!x) return;
-  if (cinI >= x.t.length) { $("cCap").textContent = "صلّى الله عليه وسلّم"; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); return; }
+  if (cinI >= x.t.length) { $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; { const st = siraSt(); st.seen = st.seen || {}; st.seen[x.id] = 1; save(); try { renderSira(); } catch {} } $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); return; }
   if (x.route && cinI === 1 && !$("cScene").querySelector(".route")) $("cScene").insertAdjacentHTML("beforeend", routeSVG(x.route));
   if (x.route && cinI === 3) $("cScene").querySelectorAll("svg")[1]?.remove();
-  const c = $("cCap"); c.classList.add("fade");
-  setTimeout(() => { c.textContent = x.t[cinI]; c.classList.remove("fade"); }, 350);
+  { const k = cinSt.findIndex(st => st.p === cinI); if (k >= 0) { const cep = $("cCap").querySelector(".cep"); if (cep) cep.textContent = cinSt[k].t; cinSetStation(k, x.t[cinI]); } }
+  cinPar(cinI, x);
   const tot = cinDurs.reduce((a, b) => a + b, 0), done = cinDurs.slice(0, cinI).reduce((a, b) => a + b, 0);
   $("cProg").style.transition = "none"; $("cProg").style.width = (done / tot * 100) + "%";
   requestAnimationFrame(() => { $("cProg").style.transition = `width ${cinDurs[cinI]}ms linear`; $("cProg").style.width = ((done + cinDurs[cinI]) / tot * 100) + "%"; });
@@ -1660,13 +1726,18 @@ $("cRate").onclick = () => {
   $("cRate").textContent = "×" + AR(cinAudio ? auRate : cinSpeed);
 };
 let cinSpeed = 1;
-function cinClose() { keepAwake(false); clearTimeout(cinT); clearInterval(cinSc); if (cinAudio) AU.pause(); cinAudio = false; $("cinema").hidden = true; cinEp = null; }
+function cinClose() { $("cCapQ").hidden = true; $("cinema").classList.remove("capq", "outon"); $("cMapIn").classList.remove("big"); keepAwake(false); clearTimeout(cinT); clearInterval(cinSc); if (cinAudio) AU.pause(); cinAudio = false; $("cinema").hidden = true; cinEp = null; }
 $("cClose").onclick = cinClose;
 $("cPlay").onclick = () => {
   if (cinAudio) { auToggle(); return; }
   if (cinPlay) { clearTimeout(cinT); cinPlay = false; $("cPlay").textContent = "▶"; const w = getComputedStyle($("cProg")).width; $("cProg").style.transition = "none"; $("cProg").style.width = w; $("cScene").style.animationPlayState = "paused"; }
   else { cinPlay = true; $("cScene").style.animationPlayState = "running"; cinShow(); }
 };
-$("cCap").onclick = () => { if (!cinEp) return; if (cinAudio) { if (serI < cinRng.b) serLoad(cinRng.m, serI + 1, 0).then(() => AU.play().catch(() => {})); return; } cinI++; cinShow(); };
+$("cIdx").onclick = () => $("cinema").classList.toggle("outon");
+$("cOutX").onclick = () => $("cinema").classList.remove("outon");
+$("cMapIn").onclick = () => $("cMapIn").classList.toggle("big");
+$("cGoOn").onclick = () => { $("cCapQ").hidden = true; $("cinema").classList.remove("capq"); AU.play().catch(() => {}); };
+$("cEnd").onclick = () => { $("cCapQ").hidden = true; cinClose(); };
+$("cCap").ondblclick = () => { if (!cinEp) return; if (cinAudio) { if (serI < cinRng.b) serLoad(cinRng.m, serI + 1, 0).then(() => AU.play().catch(() => {})); return; } cinI++; cinShow(); };
 
 $("openListen").onclick = () => { renderListen(); open("lSheet"); };
