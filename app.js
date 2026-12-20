@@ -1662,7 +1662,7 @@ function cinPickScene(txt, force) {
 }
 function cinMapFor(txt) {
   // خريطة الغزوة تتقدّم على الخرائط العامة، وإلا فالمكان المذكور، ثم خريطة الحلقة
-  const kw = kwPick(KW_MAP, txt || ""), ep = EP_MAP[cinEp.id], war = { badr: 1, uhud: 1, khandaq: 1 };
+  const kw = kwPick(KW_MAP, txt || ""), ep = EP_MAP[cinEp.id], war = { badr: 1, uhud: 1, khandaq: 1, hijra: 1, habasha: 1, hudaybiya: 1, khaybar: 1, muta: 1, fath: 1, hunayn: 1, tabuk: 1 };
   const key = war[ep] ? ep : (kw || ep), box = $("cMapIn");
   if (!key || !MAPS[key]) { box.hidden = true; return; }
   const sig = key + "|" + (txt || "").slice(0, 80); if (sig === cinKey) return; cinKey = sig;
