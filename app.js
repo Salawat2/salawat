@@ -1620,7 +1620,19 @@ function routeSVG(r) {
 }
 let cinT = null, cinI = 0, cinPlay = true, cinEp = null, cinStart = 0, cinDurs = [], cinAudio = false, cinSc = null, cinScI = 0, cinRng = null;
 const SCENE_SET = { makka1: ["desert", "kaaba", "badia", "caravan"], makka2: ["kaaba", "desert", "sky", "cave"], hijra: ["desert", "cave", "sky", "madina"], madina: ["madina", "valley", "desert", "sky"] };
-function cinScene(kind, fade) {
+// مؤثرات طبيعية مسجَّلة للقراءة المصوّرة (بلا موسيقى): تتبع المشهد، خافتة تحت النص
+// المصدر: مجموعة ESC-50 (K. J. Piczak) من تسجيلات Freesound، برخصة CC BY-NC
+const FX_OF = { desert: "desert", badia: "sheep", caravan: "wind", valley: "wind", mountain: "wind", trench: "wind", storm: "wind", army: "wind", cavalry: "wind", battle: "wind", fort: "wind", tents: "fire", arafat: "wind",
+  kaaba: "night", cave: "night", web: "night", sky: "night", madina: "night", mosque: "night", idols: "night", sea: "sea", ships: "sea", rain: "rain", well: "water", birds: "birds", market: "birds", qaswa: "birds" };
+const FX = new Audio(); FX.loop = true; FX.volume = 0; let fxK = "", fxT = null;
+function fxFade(to, done) { clearInterval(fxT); fxT = setInterval(() => { const v = FX.volume + (to > FX.volume ? .03 : -.03); if (Math.abs(v - to) < .035) { FX.volume = to; clearInterval(fxT); done && done(); } else FX.volume = Math.max(0, Math.min(1, v)); }, 60); }
+function fxSet(kind) {
+  if (!cinEp || cinAudio || S.set.fx === false || !cinPlay) return fxStop();
+  const k = FX_OF[kind] || "wind"; if (k === fxK && !FX.paused) return; fxK = k;
+  fxFade(0, () => { FX.src = `fx/${k}.mp3`; FX.play().then(() => fxFade(.35)).catch(() => {}); });
+}
+function fxStop() { fxK = ""; fxFade(0, () => FX.pause()); }
+function cinScene(kind, fade) { fxSet(kind);
   const box = $("cScene");
   if (!fade) { box.innerHTML = sceneSVG(kind); return; }
   box.classList.add("swap"); setTimeout(() => { box.innerHTML = sceneSVG(kind); box.classList.remove("swap"); }, 700);
@@ -1706,7 +1718,7 @@ function watchClip(id, c, startK) {
   $("cScene").dataset.k = cinSet[0]; cinScene(cinSet[0]);
   $("cinema").hidden = false; $("cinema").classList.toggle("outon", innerWidth >= 760); $("cPlay").textContent = "❚❚";
   clearInterval(cinSc); clearTimeout(cinT);
-  cinT = null; cinAudio = true; cinSt = c.ch.map(([t0, t]) => ({ t, s: t0 })); cinOutline();
+  fxStop(); $("cFx").hidden = true; cinT = null; cinAudio = true; cinSt = c.ch.map(([t0, t]) => ({ t, s: t0 })); cinOutline();
   $("cCap").innerHTML = `<small class="cnow">${c.m === "dhilal" ? "🎙 في ظلال السيرة" : "📚 الشيخ محمد سيد حاج"}</small><b class="cep"></b><p class="cpar"></p><small class="cmeta"></small><small class="ccopy"></small>`;
   $("cCap").querySelector(".cep").textContent = c.h; $("cCap").querySelector(".ccopy").textContent = `© تطبيق صلوات · ${clipCredit(c)}`;
   cinRng = { m: c.m, a: c.i, b: c.i, total: c.b - c.a };
@@ -1747,6 +1759,7 @@ function watchEp0(id, pref, startK) {
     cinSc = setInterval(() => { if (cinPlay) cinPickScene("", false); }, 4000);
   }
   $("cRate").textContent = "×" + AR(cinAudio ? auRate : cinSpeed);
+  $("cFx").hidden = cinAudio; $("cFx").textContent = S.set.fx === false ? "🔇" : "🔊"; if (!cinAudio) fxSet($("cScene").dataset.k);
 }
 let cinSaveT = 0;
 function cinTick() {
@@ -1829,12 +1842,13 @@ $("cRate").onclick = () => {
   $("cRate").textContent = "×" + AR(cinAudio ? auRate : cinSpeed);
 };
 let cinSpeed = 1;
-function cinClose() { cinClip = null; cinT = null; $("cCapQ").hidden = true; $("cinema").classList.remove("capq", "outon"); $("cMapIn").classList.remove("big"); keepAwake(false); clearTimeout(cinT); clearInterval(cinSc); if (cinAudio) AU.pause(); cinAudio = false; $("cinema").hidden = true; cinEp = null; }
+function cinClose() { fxStop(); cinClip = null; cinT = null; $("cCapQ").hidden = true; $("cinema").classList.remove("capq", "outon"); $("cMapIn").classList.remove("big"); keepAwake(false); clearTimeout(cinT); clearInterval(cinSc); if (cinAudio) AU.pause(); cinAudio = false; $("cinema").hidden = true; cinEp = null; }
 $("cClose").onclick = cinClose;
+$("cFx").onclick = () => { S.set.fx = S.set.fx === false; save(); $("cFx").textContent = S.set.fx === false ? "🔇" : "🔊"; if (S.set.fx === false) fxStop(); else fxSet($("cScene").dataset.k); };
 $("cPlay").onclick = () => {
   if (cinAudio) { auToggle(); return; }
-  if (cinPlay) { clearTimeout(cinT); cinPlay = false; $("cPlay").textContent = "▶"; const w = getComputedStyle($("cProg")).width; $("cProg").style.transition = "none"; $("cProg").style.width = w; $("cScene").style.animationPlayState = "paused"; }
-  else { cinPlay = true; $("cScene").style.animationPlayState = "running"; cinShow(); }
+  if (cinPlay) { clearTimeout(cinT); cinPlay = false; fxStop(); $("cPlay").textContent = "▶"; const w = getComputedStyle($("cProg")).width; $("cProg").style.transition = "none"; $("cProg").style.width = w; $("cScene").style.animationPlayState = "paused"; }
+  else { cinPlay = true; $("cScene").style.animationPlayState = "running"; fxSet($("cScene").dataset.k); cinShow(); }
 };
 $("cIdx").onclick = () => $("cinema").classList.toggle("outon");
 $("cOutX").onclick = () => $("cinema").classList.remove("outon");
