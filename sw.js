@@ -1,5 +1,5 @@
 // يحفظ التطبيق على الجهاز ليعمل دون إنترنت
-const CACHE = "salawat-v49";
+const CACHE = "salawat-v50";
 const CORE = ["./", "index.html", "app.js", "data.js", "sira.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "fonts/fonts.css", "fonts/LaylaDiwani.ttf", "audio/salli.mp3", "audio/salli2.mp3", "audio/fahad.mp3", "audio/ahmad.mp3", "audio/mohamed.mp3", "audio/faisal.mp3",
   ...["amiri-400","amiri-700","tajawal-400","tajawal-500","tajawal-700","tajawal-800"].flatMap(f => [`fonts/${f}-arabic.woff2`, `fonts/${f}-latin.woff2`])];
 
