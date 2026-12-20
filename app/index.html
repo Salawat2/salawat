@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل تطبيق صلوات</title>
+<meta name="description" content="تحميل تطبيق صلوات للصلاة على النبي ﷺ">
+<meta name="theme-color" content="#0c1a16">
+<meta property="og:title" content="تطبيق صلوات">
+<meta property="og:description" content="تطبيق للصلاة على النبي ﷺ — اضغط لتحميله">
+<meta property="og:image" content="https://salawat2.github.io/salawat/icons/icon-512.png">
+<link rel="icon" href="../icons/icon-192.png" type="image/png">
+<style>
+:root{--bg:#0c1a16;--ink:#f4ecd8;--ink2:#c9bfa6;--gold:#d4af37}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;text-align:center;padding:24px 16px}
+main{max-width:360px;width:100%}
+img{width:112px;height:112px;border-radius:26px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+h1{font-size:1.6rem;margin:18px 0 6px}
+p{color:var(--ink2);line-height:1.7;margin:6px 0}
+a.btn{display:block;margin:20px 0 10px;padding:14px;border-radius:14px;background:var(--gold);color:#1a1404;font-weight:700;text-decoration:none;font-size:1.05rem}
+a.alt{color:var(--ink2);font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+  <img src="../icons/icon-512.png" alt="شعار صلوات">
+  <h1>صلوات</h1>
+  <p id="msg">يبدأ تحميل التطبيق الآن…</p>
+  <a class="btn" id="dl" href="https://github.com/salawat2/salawat/releases/latest/download/salawat.apk">📱 تحميل تطبيق أندرويد</a>
+  <a class="alt" href="../">أو افتح التطبيق في المتصفح</a>
+</main>
+<script>
+// على أندرويد يبدأ التحميل تلقائيًا، وعلى غيره نعرض رابط فتح التطبيق في المتصفح
+(function(){
+  var apk = document.getElementById("dl").href;
+  if (/android/i.test(navigator.userAgent)) {
+    setTimeout(function(){ location.href = apk; }, 600);
+  } else {
+    document.getElementById("msg").textContent = "التطبيق لأجهزة أندرويد. على الأجهزة الأخرى يمكنك فتحه في المتصفح.";
+  }
+})();
+</script>
+</body>
+</html>
