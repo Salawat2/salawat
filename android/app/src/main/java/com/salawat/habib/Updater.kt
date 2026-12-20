@@ -19,7 +19,23 @@ import java.net.URL
  * وإن كان أحدث من المثبّت يعرض التحديث، ثم ينزّل الملف ويفتح شاشة التثبيت.
  */
 object Updater {
-    private const val BASE = "https://github.com/aseelstoreps-spec/salawat/releases/latest/download/"
+    // الرابط الجديد (منظمة Salawat2) أولًا، والقديم احتياطًا حتى يكتمل النقل
+    private val BASES = listOf(
+        "https://github.com/salawat2/salawat/releases/latest/download/",
+        "https://github.com/aseelstoreps-spec/salawat/releases/latest/download/")
+    @Volatile private var BASE = BASES[0]
+
+    /** يقرأ version.json من أول رابط يعمل، ويحفظه لتنزيل الملف منه */
+    private fun fetchVersion(): JSONObject {
+        var last: Exception? = null
+        for (b in BASES) try {
+            val con = URL(b + "version.json").openConnection() as HttpURLConnection
+            con.connectTimeout = 10_000; con.readTimeout = 10_000; con.instanceFollowRedirects = true
+            val o = JSONObject(con.inputStream.bufferedReader().use { it.readText() })
+            BASE = b; return o
+        } catch (e: Exception) { last = e }
+        throw last ?: Exception("no update source")
+    }
 
     fun installedCode(c: Context): Long {
         val pi = c.packageManager.getPackageInfo(c.packageName, 0)
@@ -34,9 +50,7 @@ object Updater {
         if (!manual && System.currentTimeMillis() - Store.lastUpdateCheck(a) < 6 * 3600_000L) return
         Thread {
             try {
-                val con = URL(BASE + "version.json").openConnection() as HttpURLConnection
-                con.connectTimeout = 10_000; con.readTimeout = 10_000; con.instanceFollowRedirects = true
-                val o = JSONObject(con.inputStream.bufferedReader().use { it.readText() })
+                val o = fetchVersion()
                 Store.setLastUpdateCheck(a)
                 val code = o.getLong("code")
                 a.runOnUiThread {
@@ -55,9 +69,7 @@ object Updater {
         if (System.currentTimeMillis() - p.getLong("upd_bg_at", 0) < 6 * 3600_000L) return
         p.edit().putLong("upd_bg_at", System.currentTimeMillis()).apply()
         try {
-            val con = URL(BASE + "version.json").openConnection() as HttpURLConnection
-            con.connectTimeout = 10_000; con.readTimeout = 10_000; con.instanceFollowRedirects = true
-            val o = JSONObject(con.inputStream.bufferedReader().use { it.readText() })
+            val o = fetchVersion()
             val code = o.getLong("code")
             if (code <= installedCode(c) || p.getLong("upd_notified", 0) >= code) return
             p.edit().putLong("upd_notified", code).apply()
