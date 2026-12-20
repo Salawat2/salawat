@@ -142,12 +142,12 @@ const emergLeft = () => { const ym = todayKey().slice(0, 7); return EMERG_PER_MO
 
 // ---------- الحسابات ----------
 function streakInfo() {
-  const t = new Date(), ok = k => countOf(k) >= thrFor(k);
+  const t = new Date(), ok = k => countOf(k) >= thrFor(k) || !!(S.wd || {})[k];
   const todayOk = ok(keyOf(t));
   let cur = 0, d = todayOk ? t : addDays(t, -1);
   while (ok(keyOf(d))) { cur++; d = addDays(d, -1); }
   // أطول سلسلة عبر كل الأيام المسجّلة
-  const keys = Object.keys(S.days).filter(k => S.days[k] >= thrFor(k)).sort();
+  const keys = [...new Set([...Object.keys(S.days).filter(k => S.days[k] >= thrFor(k)), ...Object.keys(S.wd || {})])].sort();
   let longest = 0, run = 0, prev = null;
   for (const k of keys) {
     const dt = parseKey(k);
@@ -659,7 +659,7 @@ function renderStreak() {
   const st = streakInfo();
   $("sCur").textContent = AR(st.cur); $("sLong").textContent = AR(st.longest);
   $("sTotal").textContent = AR(total()); $("sBest").textContent = AR(best());
-  $("streakRule").textContent = `يُحسب اليوم في السلسلة إذا بلغت فيه ${AR(S.set.thr)} صلاة أو أكثر. السلسلة لا تنقطع حتى ينتهي اليوم، فلا تقلق إن لم تُكمل بعد. (يمكنك تغيير الشرط من الإعدادات)`;
+  $("streakRule").textContent = `يُحسب اليوم في السلسلة إذا بلغت فيه ${AR(S.set.thr)} صلاة أو أكثر. ويُحسب كذلك إذا أتممت فيه مشاهدة حلقة من السيرة أو قصة مصوّرة. السلسلة لا تنقطع حتى ينتهي اليوم، فلا تقلق إن لم تُكمل بعد. (يمكنك تغيير الشرط من الإعدادات)`;
 
   const ch = $("chart"); ch.innerHTML = "";
   const vals = []; for (let i = 29; i >= 0; i--) vals.push(countOf(keyOf(addDays(new Date(), -i))));
@@ -699,12 +699,12 @@ $("calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); rende
 
 function checkBadges() {
   const st = streakInfo(), keys = Object.keys(S.days);
-  const s = { total: total(), best: best(), longest: st.longest,
+  const s = { total: total(), best: best(), longest: st.longest, sh: Object.assign({ t: 0, i: 0, v: 0 }, S.shares), wd: Object.keys(S.wd || {}).length,
     fridays: keys.filter(k => parseKey(k).getDay() === 5 && !S.emerg[k] && S.days[k] >= (S.goals[k] || 100) * 2).length,
     seasons: keys.filter(k => { const se = seasonOf(k); return se && se.id !== "friday" && !S.emerg[k] && S.days[k] >= (S.goals[k] || 100) * se.mult; }).length };
   BADGES.forEach(b => {
     if (!S.badges.includes(b.id) && b.test(s)) {
-      S.badges.push(b.id); save();
+      S.badges.push(b.id); noteAdd(`${b.icon} وسام جديد: ${b.name}`, b.desc); save();
       setTimeout(() => toast(`${b.icon} وسام جديد: ${b.name}`), $("reward").classList.contains("on") ? 2500 : 600);
     }
   });
@@ -731,7 +731,21 @@ function renderTreasures() {
     L.prepend(e);
   }
 }
-async function shareText(t) {
+// الإشعارات: تُجمع بهدوء في باب خاص، وتنبّه نقطةٌ صغيرة على الجرس دون إزعاج
+function noteAdd(t, d) { S.notes = S.notes || []; S.notes.unshift({ t, d: d || "", at: Date.now() }); S.notes = S.notes.slice(0, 60); nDot(); }
+function nDot() { const e = $("nDot"); if (e) e.hidden = !(S.notes || []).some(n => n.at > (S.notesSeen || 0)); }
+$("nBell").onclick = () => {
+  const L = $("nList"), seen = S.notesSeen || 0; L.innerHTML = "";
+  if (!(S.notes || []).length) L.innerHTML = `<div class="n">لا إشعارات بعد. ستجد هنا أوسمتك ومحطاتك.</div>`;
+  (S.notes || []).forEach(n => { const e = document.createElement("div"); e.className = "n" + (n.at > seen ? " new" : ""); e.innerHTML = "<b></b><small></small>"; e.querySelector("b").textContent = n.t; e.querySelector("small").textContent = (n.d ? n.d + " · " : "") + new Date(n.at).toLocaleDateString("ar"); L.appendChild(e); });
+  S.notesSeen = Date.now(); save(); nDot(); open("nSheet");
+};
+setTimeout(nDot, 500);
+// عدّاد المشاركات للأوسمة: نص، صورة، مقطع
+function shareCount(k) { S.shares = Object.assign({ t: 0, i: 0, v: 0 }, S.shares); S.shares[k]++; save(); checkBadges(); }
+// يوم مشاهدة: يُحسب في السلسلة
+function watchDay() { S.wd = S.wd || {}; const k = todayKey(); if (!S.wd[k]) { S.wd[k] = 1; save(); noteAdd("🔥 حُسب اليوم في سلسلتك", "أتممت مشاهدة من السيرة"); checkBadges(); try { renderHome(); } catch {} } }
+async function shareText(t) { shareCount("t");
   if (NATIVE) { NATIVE.share(t); return; }
   try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast("نُسخ النص"); } } catch {}
 }
@@ -1159,8 +1173,13 @@ function openEp(id) {
   const dn = !!(st.done || {})[id]; $("spDone").classList.toggle("on", epDone(x, st)); $("spDone").textContent = epDone(x, st) ? (dn ? "✓ مختومة — اضغط للإلغاء" : "✓ مختومة") : "✓ ختمت الحلقة";
   $("spPrev").disabled = id <= 1; $("spNext").disabled = id >= SIRA.length;
   open("spSheet"); $("spSheet").querySelector(".box").scrollTop = 0;
-  // تُحتسب الحلقة مقروءةً بعد لحظات من فتحها
-  clearTimeout(openEp.t); openEp.t = setTimeout(() => {
+  // نص القراءة مطويّ خلف زر، ويُحتسب مقروءًا بعد لحظات من فتحه
+  clearTimeout(openEp.t); rdShow(id, !!S.set.rdOpen);
+}
+function rdShow(id, on) {
+  $("spText").hidden = !on; $("spSrc").hidden = !on; $("spReadT").textContent = on ? "📖 إخفاء نص الحلقة" : "📖 اقرأ نص الحلقة";
+  clearTimeout(openEp.t); if (!on) return;
+  openEp.t = setTimeout(() => {
     const st = siraSt(), k = todayKey(), was = wirdMin() >= WIRD;
     st.read[id] = 1; st.rd[k] = 1; save(); renderSira(); checkQuests();
     if (!was) toast("🤍 أتممت وِرد السيرة اليوم");
@@ -1183,6 +1202,7 @@ $("spPrev").onclick = () => openEp(epCur - 1);
 $("spNext").onclick = () => openEp(epCur + 1);
 $("spShare").onclick = () => { const x = SIRA.find(e => e.id === epCur); shareText(`${x.h}\n\n${x.t.join("\n\n")}\n\n— من تطبيق صلوات ﷺ`); };
 $("spWatch").onclick = () => watchEp(epCur);
+$("spReadT").onclick = () => { const on = $("spText").hidden; S.set.rdOpen = on; save(); rdShow(epCur, on); if (on) $("spText").scrollIntoView({ behavior: "smooth", block: "start" }); };
 $("spWatch2").onclick = () => watchEp(epCur, "read");
 
 // ----- الاستماع: «تهذيب سيرة ابن هشام» مجالسَ، و«في ظلال السيرة» و«السيرة كاملة» حلقاتٍ، مع التنزيل للاستماع دون إنترنت -----
@@ -1511,7 +1531,7 @@ async function faidaCanvas(f) {
   x.font = "400 26px Tajawal, sans-serif"; x.fillStyle = v("--mute"); x.fillText("اللهم صلِّ وسلّم على نبينا محمد", W / 2, 1262);
   return c;
 }
-async function shareFaida(f) {
+async function shareFaida(f) { shareCount("i");
   toast("يُجهَّز التصميم…");
   const c = await faidaCanvas(f), url = c.toDataURL("image/png");
   if (NATIVE && NATIVE.shareImage) { NATIVE.shareImage(url.split(",")[1], fText(f)); return; }
@@ -1672,7 +1692,7 @@ function clipShowLine(k) {
   cinPickScene(L[2], !!kwPick(KW_SCENE, L[2])); cinMapFor(kwPick(KW_MAP, L[2]) ? L[2] : ctx);
 }
 function cinFinish() {
-  const st = siraSt(); if (st.watch) delete st.watch[cinEp.id]; st.seen = st.seen || {}; st.seen[cinEp.id] = 1; save(); toast("✓ خُتمت مشاهدة الحلقة"); try { renderSira(); } catch {}
+  watchDay(); const st = siraSt(); if (st.watch) delete st.watch[cinEp.id]; st.seen = st.seen || {}; st.seen[cinEp.id] = 1; save(); toast("✓ خُتمت مشاهدة الحلقة"); try { renderSira(); } catch {}
   $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000);
 }
 async function watchEp(id, pref, startK) {
@@ -1780,7 +1800,7 @@ AU.addEventListener("ended", () => {
 });
 function cinShow() {
   clearTimeout(cinT); const x = cinEp; if (!x) return;
-  if (cinI >= x.t.length) { $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; { const st = siraSt(); st.seen = st.seen || {}; st.seen[x.id] = 1; save(); try { renderSira(); } catch {} } $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); return; }
+  if (cinI >= x.t.length) { $("cCap").innerHTML = `<b class="cep">صلّى الله عليه وسلّم</b>`; { watchDay(); const st = siraSt(); st.seen = st.seen || {}; st.seen[x.id] = 1; save(); try { renderSira(); } catch {} } $("cProg").style.width = "100%"; cinT = setTimeout(cinClose, 4000); return; }
   if (x.route && cinI === 1 && !$("cScene").querySelector(".route")) $("cScene").insertAdjacentHTML("beforeend", routeSVG(x.route));
   if (x.route && cinI === 3) $("cScene").querySelectorAll("svg")[1]?.remove();
   { const k = cinSt.findIndex(st => st.p === cinI); if (k >= 0) { const cep = $("cCap").querySelector(".cep"); if (cep) cep.textContent = cinSt[k].t; cinSetStation(k, x.t[cinI]); } }
@@ -1922,7 +1942,7 @@ async function cinExport(opt = {}) {
   $("cExpNote").textContent = silent ? "صُنع المقطع بلا صوت لأن التسجيل لم يُتح من المصدر؛ حمّل الحلقة أولًا ليكون بالصوت." : "مقطع دقيقة من الحلقة، بالصوت والنص.";
 }
 async function expSend(action) {
-  if (!expBlob) return;
+  if (!expBlob) return; if (action === "share") shareCount("v");
   const ext = expBlob.type.includes("mp4") ? "mp4" : "webm", name = `salawat-sira-${cinEp ? cinEp.id : 0}-${Date.now() % 100000}.${ext}`;
   if (NATIVE && NATIVE.vidBegin) {
     toast("لحظة…");

@@ -330,6 +330,12 @@ const VIRTUES = [
 
 // الأوسمة
 const BADGES = [
+  { id: "shT", icon: "📝", name: "ناشر الخير", desc: "شاركت نصًّا من التطبيق", test: s => s.sh.t >= 1 },
+  { id: "shI", icon: "🖼", name: "صورة نافعة", desc: "شاركت صورة فائدة", test: s => s.sh.i >= 1 },
+  { id: "shV", icon: "🎬", name: "مقطع من السيرة", desc: "شاركت مقطعًا من السيرة", test: s => s.sh.v >= 1 },
+  { id: "sh10", icon: "🌟", name: "الدالّ على الخير", desc: "عشر مشاركات من نص وصورة ومقطع", test: s => s.sh.t + s.sh.i + s.sh.v >= 10 },
+  { id: "w1", icon: "📺", name: "أول مشاهدة", desc: "أتممت مشاهدة حلقة أو قصة مصوّرة", test: s => s.wd >= 1 },
+  { id: "w7", icon: "🕌", name: "أسبوع مع السيرة", desc: "شاهدت في سبعة أيام", test: s => s.wd >= 7 },
   { id: "first", icon: "🌱", name: "البداية", desc: "أول صلاة في التطبيق", test: s => s.total >= 1 },
   { id: "d100", icon: "✨", name: "المئة الأولى", desc: "100 صلاة في يوم", test: s => s.best >= 100 },
   { id: "d300", icon: "🌙", name: "ثلاثمئة", desc: "300 صلاة في يوم", test: s => s.best >= 300 },

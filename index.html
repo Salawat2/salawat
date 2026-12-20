@@ -527,6 +527,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .ccap .cpar .w{display:inline-block;animation:wIn .45s ease-out both}
 @keyframes wIn{from{opacity:0;transform:translateY(6px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 .ccap .ccopy{display:block;margin-top:6px;font-size:11px;color:rgba(243,220,160,.6)}
+.nbell{position:relative}.nbell i{position:absolute;top:4px;inset-inline-end:4px;width:8px;height:8px;border-radius:50%;background:#e0805c}.nlist{display:grid;gap:8px;margin:10px 0}.nlist .n{padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.nlist .n small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}.nlist .n.new{border-color:var(--gold2)}
 .cexppick{display:grid;gap:10px;text-align:right}.cexppick label{display:grid;gap:4px;font-size:14px;color:var(--ink2)}.cexppick select{padding:10px;border-radius:12px;background:#111;color:#f3dca0;border:1px solid rgba(243,220,160,.3);font:inherit}
 .cmapin svg{animation:mapIn .8s ease-out}@keyframes mapIn{from{opacity:0;transform:scale(.94)}}
 .ccapq{position:absolute;z-index:6;inset-inline:24px;top:50%;transform:translateY(-50%);padding:22px 18px;border-radius:22px;background:rgba(8,12,10,.92);border:1px solid rgba(243,220,160,.4);text-align:center;display:flex;flex-direction:column;gap:10px}
@@ -653,7 +654,7 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 <div class="app">
   <header>
     <div class="brand"><img src="icons/icon-192.png" alt="" width="44" height="44"><h1><span class="dw">صلوات</span><small id="dateLine"></small></h1></div>
-    <div class="hright"><button class="schip" id="streakChip" aria-label="السلسلة">🔥 <b id="wDays">0</b></button>
+    <div class="hright"><button class="schip nbell" id="nBell" aria-label="الإشعارات">🔔<i id="nDot" hidden></i></button><button class="schip" id="streakChip" aria-label="السلسلة">🔥 <b id="wDays">0</b></button>
     <button class="iconbtn" id="openSettings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </header>
 
@@ -895,8 +896,8 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
   <ol class="epout" id="spOutline"></ol>
   <div class="spsec">🗺 خريطة الحلقة <small id="spMapT"></small></div>
   <button class="spmap" id="spMap"></button>
-  <div class="spsec" id="spReadT">📖 نص الحلقة</div>
-  <div class="sptext" id="spText"></div>
+  <button class="btn" id="spReadT">📖 اقرأ نص الحلقة</button>
+  <div class="sptext" id="spText" hidden></div>
   <small class="rdsrc" id="spSrc"></small>
   <div class="faida" id="spFaida" hidden></div>
   <button class="btn spdone" id="spDone">✓ ختمت الحلقة</button>
@@ -951,6 +952,13 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     <button class="btn" id="cExpX">إغلاق</button></div></div>
   <div class="cbot"><button id="cPlay">❚❚</button><button class="csm" id="cRate">×1</button><button class="csm" id="cMap" aria-label="الخريطة">🗺</button><button class="csm" id="cExp" aria-label="اصنع مقطعًا للمشاركة">🎬</button><div class="cprog"><i id="cProg"></i></div></div>
 </div>
+
+<!-- الإشعارات: أوسمة ومحطات تُجمع هنا بهدوء -->
+<div class="sheet" id="nSheet"><div class="box">
+  <h2>🔔 الإشعارات</h2>
+  <div class="nlist" id="nList"></div>
+  <button class="btn" data-close>إغلاق</button>
+</div></div>
 
 <!-- استمع وردّد -->
 <div class="sheet" id="lSheet"><div class="box">
