@@ -534,6 +534,12 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .gtop span small{display:block;width:100%;text-align:center;font-size:11px;color:var(--ink2);font-weight:400;margin-top:2px}.gtop span{flex-wrap:wrap;justify-content:center}
 .sgrp{border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:0 12px;background:var(--card)}.sgrp summary{list-style:none;cursor:pointer;padding:14px 2px;font-weight:700;display:flex;justify-content:space-between;align-items:center}.sgrp summary::-webkit-details-marker{display:none}.sgrp summary::after{content:"‹";transition:transform .2s;color:var(--ink2)}.sgrp[open] summary::after{transform:rotate(-90deg)}.sgrp[open]{padding-bottom:10px}
 .stabs{display:flex;gap:6px;margin:12px 0 4px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.stabs button{flex:1;padding:10px 4px;border-radius:10px;font-weight:700;color:var(--ink2)}.stabs button.on{background:var(--gold2);color:#1a1404}.stab{display:none}.stab.on{display:block}.stats{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}.stats .stat{padding:10px 4px!important}.stats .stat b{font-size:20px!important}.stats .stat span{font-size:11px!important}
+.erahd{display:flex;justify-content:space-between;align-items:baseline;margin:16px 4px 6px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}.erahd b{color:var(--gold2)}.erahd small{color:var(--ink2);font-size:12px}
+.spath{position:relative;padding:6px 0}.spath::before{content:"";position:absolute;inset-inline-start:50%;top:0;bottom:0;border-inline-start:3px dashed var(--line)}
+.pst{position:relative;display:flex;align-items:center;gap:10px;width:62%;margin:0 0 8px;text-align:start}.pst.r{margin-inline-start:auto;margin-inline-end:6%}.pst.l{margin-inline-start:6%;flex-direction:row-reverse;text-align:end}
+.pst .pc{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--ink)}.pst.done .pc{background:#2f7a5a;border-color:#3aa07a;color:#fff}.pst.cur .pc{background:var(--gold2);color:#1a1404;border-color:var(--gold);animation:pulse 2.4s infinite}
+.pst .pt b{display:block;font-size:14px}.pst .pt small{display:block;font-size:11px;color:var(--ink2)}
+.mapbig{border-radius:18px;overflow:hidden;margin:8px 0}.plc{margin:10px 2px}.plc b{display:block;margin-bottom:6px;color:var(--gold2)}.plc div{display:flex;flex-wrap:wrap;gap:6px}.plc .pill.done{opacity:.7}
 .cexppick{display:grid;gap:10px;text-align:right}.cexppick label{display:grid;gap:4px;font-size:14px;color:var(--ink2)}.cexppick select{padding:10px;border-radius:12px;background:#111;color:#f3dca0;border:1px solid rgba(243,220,160,.3);font:inherit}
 .mroute{stroke-dasharray:1000;stroke-dashoffset:1000;animation:mdraw 3.5s ease-out forwards}@keyframes mdraw{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.mroute{stroke-dashoffset:0}}
 .cmapin svg{animation:mapIn .8s ease-out}@keyframes mapIn{from{opacity:0;transform:scale(.94)}}
@@ -794,7 +800,8 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     </div>
     <div class="wbook"><div class="qbar"><i id="wBook"></i></div><span id="wBookT"></span></div>
   </div>
-  <div class="sera">📖 حلقات السيرة</div>
+  <div class="sera">📖 رحلة السيرة</div>
+  <div class="stabs" id="sirTabs"><button data-v="path" class="on">المسار</button><button data-v="map">🗺 على الخريطة</button></div>
   <p class="note" style="margin:-2px 4px 8px">في كل حلقة: 🎬 شاهد · 📖 اقرأ · 🎧 استمع — من النسب الشريف إلى الرفيق الأعلى ﷺ</p>
   <div id="siraList"></div>
   <div class="sera">🗺 خرائط السيرة</div>

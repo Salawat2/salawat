@@ -701,6 +701,7 @@ function renderStreak() {
     bd.appendChild(e);
   });
 }
+$("sirTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; siraView = b.dataset.v; $("sirTabs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderSira(); };
 // صفحة الوِرد في ثلاثة أبواب
 $("stabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#stabs button,.stab").forEach(x => x.classList.toggle("on", x.dataset.t === b.dataset.t)); };
 $("chartTg").onclick = () => { const h = $("chartBox").hidden = !$("chartBox").hidden; $("chartTg").textContent = h ? "📊 عرض آخر 30 يومًا" : "إخفاء الرسم"; };
@@ -1096,6 +1097,26 @@ function renderSiraHome() {
   $("siraSub").textContent = done ? "بارك الله فيك، تابع إن شئت" : m ? `استمعت ${AR(m)} من ${AR(WIRD)} دقيقة` : "اقرأها أو شاهدها أو استمع ربع ساعة";
   $("openSira").classList.toggle("done", done);
 }
+let siraView = "path";
+// مكان كل حلقة على الخريطة (بإحداثيات حقيقية)
+const SPL = { makka: [39.8262, 21.4225, "مكة"], badia: [40.4, 21.0, "بادية بني سعد"], abwa: [38.95, 23.08, "الأبواء"], busra: [36.48, 32.52, "بُصرى"], taif: [40.42, 21.27, "الطائف"],
+  shuayba: [39.38, 20.85, "الشُّعيبة: إلى الحبشة"], qudayd: [39.13, 22.33, "طريق الهجرة"], madina: [39.6111, 24.4672, "المدينة"], badr: [38.79, 23.78, "بدر"], hudaybiya: [39.62, 21.44, "الحديبية"],
+  khaybar: [39.29, 25.70, "خيبر"], muta: [35.70, 31.08, "مؤتة"], hunayn: [40.06, 21.54, "حنين"], tabuk: [36.57, 28.38, "تبوك"] };
+const EP_PL = ["makka", "makka", "badia", "abwa", "busra", "makka", "makka", "makka", "makka", "makka", "shuayba", "makka", "makka", "makka", "taif", "makka", "makka", "madina", "qudayd", "madina", "badr", "madina", "madina", "hudaybiya", "khaybar", "muta", "makka", "hunayn", "tabuk", "makka", "madina"];
+function siraMapEl(st, nx) {
+  const w = document.createElement("div"), seq = []; EP_PL.forEach(p => { if (seq[seq.length - 1] !== p) seq.push(p); });
+  const by = {}; SIRA.forEach((x, i) => (by[EP_PL[i]] = by[EP_PL[i]] || []).push(x));
+  const cfg = { t: "رحلة السيرة على الخريطة", box: [35.3, 20.3, 41.3, 32.8], h: 520, land: 1, src: "المواضع بإحداثيات حقيقية، والطريق بترتيب الحلقات",
+    routes: [{ p: seq.map(p => SPL[p].slice(0, 2)), c: "rgba(243,220,160,.45)", thin: 1 }],
+    pts: Object.keys(by).map(p => [SPL[p][0], SPL[p][1], by[p].length > 2 ? `${SPL[p][2]} (${AR(by[p].length)} حلقة)` : `${SPL[p][2]} (${by[p].map(x => AR(x.id)).join("، ")})`, by[p].some(x => x.id === nx.id) ? "camp" : "dot", p === "madina" || p === "khaybar" || p === "tabuk" ? "e" : "w", "#d9b45f"]) };
+  w.innerHTML = `<div class="mapbig">${geoMap(cfg, { hi: [] })}</div>`;
+  Object.keys(by).forEach(p => {
+    const g = document.createElement("div"); g.className = "plc"; g.innerHTML = "<b></b><div></div>"; g.querySelector("b").textContent = SPL[p][2];
+    by[p].forEach(x => { const b = document.createElement("button"); b.className = "pill" + (epDone(x, st) ? " done" : "") + (x.id === nx.id ? " gold" : ""); b.textContent = `${AR(x.id)} · ${x.h}`; b.onclick = () => openEp(x.id); g.querySelector("div").appendChild(b); });
+    w.appendChild(g);
+  });
+  return w;
+}
 function renderSira() {
   const st = siraSt(), m = wirdMin(), ws = wirdStreak(), nx = nextEp(), nd = SIRA.filter(x => epDone(x, st)).length;
   shamsa($("shamsaG"), 16, 50, 58, 60);
@@ -1106,21 +1127,23 @@ function renderSira() {
   document.querySelector(".wird").classList.toggle("done", m >= WIRD);
   $("wBook").style.width = (nd / SIRA.length * 100) + "%"; $("wBookT").textContent = `ختمت ${AR(nd)} من ${AR(SIRA.length)} حلقة`;
   fBox($("siraFaida"), fIdx != null ? SIRA_FAWAID[fIdx] : fOfDay(), true);
-  const L = $("siraList"), openEra = [...L.querySelectorAll("details[open]")].map(d => d.dataset.era); L.innerHTML = "";
+  // المسار: الحلقات محطات على طريق بمراحله الأربع، أو على الخريطة في أماكنها
+  const L = $("siraList"); L.innerHTML = "";
+  if (siraView === "map") { L.appendChild(siraMapEl(st, nx)); return; }
+  let k = 0;
   SIRA_ERAS.forEach(er => {
     const eps = SIRA.filter(x => x.era === er.id); if (!eps.length) return;
-    const g = document.createElement("details"); g.className = "eragrp"; g.dataset.era = er.id;
-    g.open = openEra.length ? openEra.includes(er.id) : nx.era === er.id;
-    g.innerHTML = `<summary><span></span><small>ختمت ${AR(eps.filter(x => epDone(x, st)).length)} من ${AR(eps.length)}</small></summary><div></div>`;
-    g.querySelector("summary span").textContent = er.t; const box = g.querySelector("div");
+    const h = document.createElement("div"); h.className = "erahd"; h.innerHTML = "<b></b><small></small>";
+    h.querySelector("b").textContent = er.t; h.querySelector("small").textContent = `ختمت ${AR(eps.filter(x => epDone(x, st)).length)} من ${AR(eps.length)}`; L.appendChild(h);
+    const path = document.createElement("div"); path.className = "spath";
     eps.forEach(x => {
-      const e = document.createElement("button"); e.className = "sep" + (epDone(x, st) ? " done" : "") + (x.id === nx.id ? " cur" : "");
-      const bd = epMarks(x, st);
-      e.innerHTML = `<span class="no">${epDone(x, st) ? "✓" : AR(x.id)}</span><span><b></b><small></small>${bd ? `<i class="epmk">${bd}</i>` : ""}</span><span class="ch">‹</span>`;
-      e.querySelector("b").textContent = x.h; e.querySelector("small").textContent = x.t[0].slice(0, 70) + "…";
-      e.onclick = () => openEp(x.id); box.appendChild(e);
+      const e = document.createElement("button"), dn = epDone(x, st);
+      e.className = "pst " + (k++ % 2 ? "l" : "r") + (dn ? " done" : "") + (x.id === nx.id ? " cur" : "");
+      e.innerHTML = `<span class="pc">${dn ? "✓" : AR(x.id)}</span><span class="pt"><b></b><small></small></span>`;
+      e.querySelector("b").textContent = x.h; e.querySelector("small").textContent = epMarks(x, st) || (x.id === nx.id ? "محطتك التالية" : "");
+      e.onclick = () => openEp(x.id); path.appendChild(e);
     });
-    L.appendChild(g);
+    L.appendChild(path);
   });
   renderMapGrid();
   renderSiraHome();
