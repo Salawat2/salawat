@@ -150,14 +150,29 @@ class MiniWidget : AppWidgetProvider() {
             val s = Store.streak(c); val t = Store.theme(c); val goal = Store.goal(c)
             val v = RemoteViews(c.packageName, R.layout.widget_mini)
             v.setInt(R.id.m_root, "setBackgroundResource", t.wbg)
+            v.setImageViewBitmap(R.id.m_ring, shamsa(s.today, goal, t))
             v.setTextViewText(R.id.m_today, s.today.toString()); v.setTextColor(R.id.m_today, t.i(t.ink))
-            v.setTextViewText(R.id.m_sub, if (s.today >= goal) "أتممت الهدف ✓" else "من $goal · سلسلة ${s.current}"); v.setTextColor(R.id.m_sub, t.i(t.ink2))
-            v.setInt(R.id.m_plus, "setBackgroundResource", t.wgold); v.setTextColor(R.id.m_plus, t.i(t.ongold))
-            v.setOnClickPendingIntent(R.id.m_plus, StreakWidget.plusIntent(c, 1, 5))
-            v.setOnClickPendingIntent(R.id.m_root, StreakWidget.openIntent(c, null, 6))
+            v.setTextViewText(R.id.m_sub, if (s.today >= goal) "أتممت ✓" else "من $goal"); v.setTextColor(R.id.m_sub, t.i(t.gold))
+            v.setTextViewText(R.id.m_streak, if (s.current > 0) "سلسلة ${s.current}" else "ابدأ اليوم")
+            v.setOnClickPendingIntent(R.id.m_root, StreakWidget.plusIntent(c, 1, 5))
             return v
         }
     }
+}
+
+/** شمسة الويدجت الصغير: زخرفة خارجية وقوس الهدف ودائرة في الوسط */
+fun shamsa(today: Int, goal: Int, t: Themes.P): Bitmap {
+    val size = 300; val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val cv = Canvas(b)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG); val gold = t.i(t.gold2)
+    p.style = Paint.Style.FILL; p.color = (gold and 0x00FFFFFF) or 0xCC000000.toInt()
+    for (i in 0 until 16) { cv.save(); cv.rotate(i * 22.5f, 150f, 150f); val tri = android.graphics.Path().apply { moveTo(150f, 4f); lineTo(158f, 18f); lineTo(142f, 18f); close() }; cv.drawPath(tri, p); cv.restore() }
+    p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = (gold and 0x00FFFFFF) or 0x88000000.toInt(); cv.drawCircle(150f, 150f, 134f, p)
+    p.strokeWidth = 14f; p.strokeCap = Paint.Cap.ROUND; p.color = t.i(t.track); cv.drawCircle(150f, 150f, 116f, p)
+    val f = if (goal <= 0) 0f else minOf(1f, today.toFloat() / goal)
+    if (f > 0f) { p.color = gold; cv.drawArc(android.graphics.RectF(34f, 34f, 266f, 266f), -90f, 360f * f, false, p) }
+    p.style = Paint.Style.FILL; p.color = t.i(t.card2); cv.drawCircle(150f, 150f, 98f, p)
+    p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = (gold and 0x00FFFFFF) or 0x66000000; cv.drawCircle(150f, 150f, 98f, p)
+    return b
 }
 
 /** ويدجت النية: نية اليوم، والضغط يفتح النوايا */
