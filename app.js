@@ -1285,11 +1285,11 @@ async function dlInit() {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   if ($("auSheet").classList.contains("on")) { renderAuList(); auUI(); }
 }
-function dlAdd(items) {
+function dlAdd(items, quiet) {
   if (!NDL && !("caches" in window)) { toast("التنزيل غير مدعوم هنا"); return; }
   let n = 0; items.forEach(([m, i]) => { const u = itemUrl(m, i); if (!dlHave.has(u) && !dlQ.some(q => q.u === u) && (!dlCur || dlCur.u !== u)) { dlQ.push({ m, i, u }); n++; } });
-  if (!n) { toast("✓ محفوظة على جهازك"); return; }
-  toast(`⬇ ${dlPaused ? "أُضيف إلى قائمة التنزيل (موقوف مؤقتًا)" : `بدأ تنزيل ${AR(n)} ${n === 1 ? "تسجيل" : "تسجيلات"}`}`); dlUI(); dlRun();
+  if (!n) { if (!quiet) toast("✓ محفوظة على جهازك"); return; }
+  if (!quiet) toast(`⬇ ${dlPaused ? "أُضيف إلى قائمة التنزيل (موقوف مؤقتًا)" : `بدأ تنزيل ${AR(n)} ${n === 1 ? "تسجيل" : "تسجيلات"}`}`); dlUI(); dlRun();
 }
 async function dlRun() {
   if (dlBusy || dlPaused) return; dlBusy = true;
@@ -1844,9 +1844,18 @@ function cinTick() {
   const now = Date.now();
   if (AU.currentTime > 5 && now - cinSaveT > 5000) { cinSaveT = now; const st = siraSt(); st.watch = st.watch || {}; st.watch[cinEp.id] = { m: cinRng.m, i, t: Math.floor(AU.currentTime) }; save(); }
 }
+// حفظ تلقائي: صوت الحلقة بعد نصف دقيقة من مشاهدتها، والحلقة التالية مسبقًا على الواي فاي
+const onWifi = () => { const c = navigator.connection; return !c || (!c.saveData && c.type !== "cellular" && !/2g|3g/.test(c.effectiveType || "")); };
+function clipAutoCache(c) {
+  if (c.cached) return; c.cached = 1;
+  if (c.m === "dhilal" || onWifi()) dlAdd([[c.m, c.i]], true);
+  const nxt = SIRA_CLIPS[cinEp.id + 1];
+  if (nxt && onWifi()) clipLoad(cinEp.id + 1).then(n => { if (n && n.m === "dhilal") dlAdd([[n.m, n.i]], true); });
+}
 function cinTickClip() {
   const c = cinClip; if (serI !== c.i) return;
   const t = AU.currentTime || 0;
+  if (t - c.a > 30 && !AU.paused) clipAutoCache(c);
   if (t >= c.b - .25 && !cinT) { AU.pause(); cinFinish(); return; }
   let k = 0; cinSt.forEach((st, j) => { if (st.s <= t + .5) k = j; });
   if (k !== cinStK) { cinStK = k; $("cOutL").querySelectorAll("li").forEach((li, j) => { li.classList.toggle("now", j === k); li.classList.toggle("past", j < k); }); const cur = $("cOutL").children[k]; if (cur) cur.scrollIntoView({ block: "center", behavior: "smooth" }); $("cStN").textContent = `${AR(k + 1)} / ${AR(cinSt.length)}`; }
