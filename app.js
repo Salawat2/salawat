@@ -181,8 +181,15 @@ function tick(big) {
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
 const open = id => $(id).classList.add("on");
 const close = el => el.classList.remove("on");
+// كل نافذة: زر ✕ في أعلاها، وتُغلق بالسحب إلى الأسفل أو بزر الرجوع في الهاتف
 document.querySelectorAll(".sheet").forEach(sh => {
   sh.addEventListener("click", e => { if (e.target === sh || e.target.closest("[data-close]")) close(sh); });
+  const box = sh.querySelector(".box"); if (!box) return;
+  const x = document.createElement("button"); x.className = "shx"; x.setAttribute("data-close", ""); x.setAttribute("aria-label", "إغلاق"); x.textContent = "✕"; box.prepend(x);
+  let y0 = null;
+  box.addEventListener("touchstart", e => { y0 = box.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  box.addEventListener("touchmove", e => { if (y0 == null) return; const d = e.touches[0].clientY - y0; box.style.transform = d > 0 ? `translateY(${d}px)` : ""; }, { passive: true });
+  box.addEventListener("touchend", e => { if (y0 == null) return; const d = e.changedTouches[0].clientY - y0; box.style.transform = ""; y0 = null; if (d > 110) close(sh); });
 });
 
 function ripple(btn, e) {
