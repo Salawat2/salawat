@@ -367,5 +367,21 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun vibrate(big: Boolean) = StreakWidget.vibrate(ctx, big)
+
+        // إشعار هادئ في شريط الجوال: الأوسمة والمحطات، بلا صوت ولا اهتزاز
+        @JavascriptInterface
+        fun notify(title: String, text: String) {
+            if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+            val nm = ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("notes", "الأوسمة والمحطات", android.app.NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(true) })
+            val open = android.app.PendingIntent.getActivity(ctx, 41,
+                Intent(ctx, MainActivity::class.java).putExtra("notes", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            @Suppress("DEPRECATION")
+            val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(ctx, "notes") else android.app.Notification.Builder(ctx)
+            b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentTitle(title).setContentText(text)
+                .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
+            nm.notify(7000 + (System.currentTimeMillis() % 1000).toInt(), b.build())
+        }
     }
 }

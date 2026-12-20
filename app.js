@@ -732,7 +732,7 @@ function renderTreasures() {
   }
 }
 // الإشعارات: تُجمع بهدوء في باب خاص، وتنبّه نقطةٌ صغيرة على الجرس دون إزعاج
-function noteAdd(t, d) { S.notes = S.notes || []; S.notes.unshift({ t, d: d || "", at: Date.now() }); S.notes = S.notes.slice(0, 60); nDot(); }
+function noteAdd(t, d) { S.notes = S.notes || []; S.notes.unshift({ t, d: d || "", at: Date.now() }); S.notes = S.notes.slice(0, 60); nDot(); try { if (window.AndroidBridge && AndroidBridge.notify) AndroidBridge.notify(t, d || "من تطبيق صلوات ﷺ"); } catch {} }
 function nDot() { const e = $("nDot"); if (e) e.hidden = !(S.notes || []).some(n => n.at > (S.notesSeen || 0)); }
 $("nBell").onclick = () => {
   const L = $("nList"), seen = S.notesSeen || 0; L.innerHTML = "";
