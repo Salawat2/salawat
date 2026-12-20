@@ -21,17 +21,10 @@ android {
     // مفتاح توقيع ثابت حتى تُثبَّت التحديثات فوق النسخة السابقة دون حذفها
     signingConfigs {
         create("release") {
-            // المفتاح الجديد يُفكّ في البناء بكلمة سر محفوظة في أسرار المستودع (SIGN_PASS)، وإلا فالمفتاح القديم مؤقتًا
-            val pass = System.getenv("SIGN_PASS")
-            val fresh = rootProject.file("keystore/salawat2.jks")
-            if (!pass.isNullOrBlank() && fresh.exists()) {
-                storeFile = fresh; storePassword = pass; keyAlias = "salawat"; keyPassword = pass
-            } else {
-                storeFile = rootProject.file("keystore/salawat.jks")
-                storePassword = "salawat-habib"
-                keyAlias = "salawat"
-                keyPassword = "salawat-habib"
-            }
+            // المفتاح يُفكّ في البناء بكلمة سر محفوظة في أسرار المستودع (SIGN_PASS)
+            val pass = System.getenv("SIGN_PASS") ?: ""
+            storeFile = rootProject.file("keystore/salawat2.jks"); storePassword = pass; keyAlias = "salawat"; keyPassword = pass
+        }
         }
     }
     buildTypes {
