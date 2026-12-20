@@ -584,15 +584,15 @@ function checkQuests() {
   const fresh = qs.filter(q => q.done && !had.includes(q.id));
   if (fresh.length) {
     S.qdone = { [k]: had.concat(fresh.map(q => q.id)) };
-    toast(qs.every(q => q.done) ? "🎁 أنجزت تحديات اليوم كلها! افتح الصندوق" : `✓ أنجزت تحديًا: ${fresh[0].t}`);
+    toast(qs.every(q => q.done) ? "🎁 أتممت وِرد اليوم كله! افتح هديتك" : `✓ أتممت: ${fresh[0].t}`);
   }
   const mi = monthInfo();
   if (mi.done >= mi.target && !S.months[mi.ym]) { S.months[mi.ym] = 1; setTimeout(() => toast(`🏆 أتممت تحدي ${mi.name}! بارك الله فيك`), 2400); }
 }
 function renderQuestChip() {
   const qs = questsFor(todayKey()), n = qs.filter(q => q.done).length, got = S.chests[todayKey()];
-  $("qcS").textContent = got ? "✓ فتحت صندوق اليوم — أحسنت" : n === 3 ? "🎁 صندوقك جاهز، افتحه الآن" : qs.find(q => !q.done).t;
-  $("qcT").textContent = `تحديات اليوم ${AR(n)}/3`;
+  $("qcS").textContent = got ? "✓ فتحت هدية اليوم — أحسنت" : n === 3 ? "🎁 هديتك جاهزة، افتحها الآن" : qs.find(q => !q.done).t;
+  $("qcT").textContent = `وِرد اليوم ${AR(n)}/3`;
   $("qcBar").style.width = (n / 3) * 100 + "%";
 }
 $("qChip").onclick = () => go("streak");
@@ -635,11 +635,11 @@ function renderChallenges() {
   const got = S.chests[k], ready = done === 3 && !got, cb = $("chestBtn");
   cb.className = "chest" + (ready ? " ready" : got ? " got" : "");
   $("chestIc").textContent = got ? "✨" : "🎁";
-  $("chestT").textContent = got ? "فتحت صندوق اليوم ✓" : ready ? "افتح صندوق اليوم!" : "صندوق اليوم";
+  $("chestT").textContent = got ? "فتحت هدية اليوم ✓" : ready ? "افتح هدية اليوم!" : "هدية اليوم";
   $("chestS").textContent = got ? "عُد غدًا لتحديات جديدة" : ready ? "اضغط لتأخذ جائزتك" : `أكمل التحديات الثلاثة ليُفتح (${AR(done)}/3)`;
 
   const mi = monthInfo();
-  $("mTitle").textContent = `تحدي ${mi.name}: أكمل ${AR(mi.target)} تحديًا يوميًا`;
+  $("mTitle").textContent = `همّة ${mi.name}: أتمّ وِردك ${AR(mi.target)} يومًا`;
   $("mSub").textContent = mi.done >= mi.target ? "🏆 أتممته! لك وسام الشهر" : `باقٍ ${AR(mi.left)} ${mi.left === 1 ? "يوم" : "أيام"} على نهاية الشهر`;
   $("mBar").style.width = (mi.done / mi.target) * 100 + "%";
   $("mTxt").textContent = `${AR(mi.done)}/${AR(mi.target)}`; $("mTxt").dir = "ltr";
@@ -694,13 +694,16 @@ function renderStreak() {
   }
 
   const bd = $("badges"); bd.innerHTML = "";
-  BADGES.forEach(b => {
+  [...BADGES.filter(b => S.badges.includes(b.id)), ...BADGES.filter(b => !S.badges.includes(b.id))].forEach(b => {
     const on = S.badges.includes(b.id), e = document.createElement("div");
     e.className = "badge" + (on ? "" : " lock");
     e.innerHTML = `<span class="e">${b.icon}</span><b>${b.name}</b><small>${b.desc}</small>`;
     bd.appendChild(e);
   });
 }
+// صفحة الوِرد في ثلاثة أبواب
+$("stabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#stabs button,.stab").forEach(x => x.classList.toggle("on", x.dataset.t === b.dataset.t)); };
+$("chartTg").onclick = () => { const h = $("chartBox").hidden = !$("chartBox").hidden; $("chartTg").textContent = h ? "📊 عرض آخر 30 يومًا" : "إخفاء الرسم"; };
 $("calPrev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); renderStreak(); };
 $("calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); renderStreak(); };
 

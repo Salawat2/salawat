@@ -533,6 +533,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .dmedal{width:min(78vw,300px)}.dmedal .cin b{font-size:54px}.dmedal .cin span{font-size:13px;color:var(--ink2);margin-top:6px}
 .gtop span small{display:block;width:100%;text-align:center;font-size:11px;color:var(--ink2);font-weight:400;margin-top:2px}.gtop span{flex-wrap:wrap;justify-content:center}
 .sgrp{border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:0 12px;background:var(--card)}.sgrp summary{list-style:none;cursor:pointer;padding:14px 2px;font-weight:700;display:flex;justify-content:space-between;align-items:center}.sgrp summary::-webkit-details-marker{display:none}.sgrp summary::after{content:"‹";transition:transform .2s;color:var(--ink2)}.sgrp[open] summary::after{transform:rotate(-90deg)}.sgrp[open]{padding-bottom:10px}
+.stabs{display:flex;gap:6px;margin:12px 0 4px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.stabs button{flex:1;padding:10px 4px;border-radius:10px;font-weight:700;color:var(--ink2)}.stabs button.on{background:var(--gold2);color:#1a1404}.stab{display:none}.stab.on{display:block}.stats{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}.stats .stat{padding:10px 4px!important}.stats .stat b{font-size:20px!important}.stats .stat span{font-size:11px!important}
 .cexppick{display:grid;gap:10px;text-align:right}.cexppick label{display:grid;gap:4px;font-size:14px;color:var(--ink2)}.cexppick select{padding:10px;border-radius:12px;background:#111;color:#f3dca0;border:1px solid rgba(243,220,160,.3);font:inherit}
 .mroute{stroke-dasharray:1000;stroke-dashoffset:1000;animation:mdraw 3.5s ease-out forwards}@keyframes mdraw{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.mroute{stroke-dashoffset:0}}
 .cmapin svg{animation:mapIn .8s ease-out}@keyframes mapIn{from{opacity:0;transform:scale(.94)}}
@@ -733,24 +734,28 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     </div>
     <div class="xp"><i id="xpBar"></i></div>
     <div class="xpt" id="xpTxt"></div>
+    <div class="stabs" id="stabs"><button data-t="today" class="on">اليوم</button><button data-t="stats">إحصاءاتي</button><button data-t="badges">الأوسمة</button></div>
+    <div class="stab on" data-t="today">
     <div class="ghead"><b id="hTitle"></b><small id="hSub"></small></div>
     <div class="season" id="seasonBox" hidden></div>
     <div class="path" id="path"></div>
     <button class="gobtn" id="goPray">📿 صلِّ الآن</button>
 
-    <div class="sec-title">🎯 تحديات اليوم <span class="qleft" id="qLeft"></span></div>
+    <div class="sec-title">🎯 وِرد اليوم <span class="qleft" id="qLeft"></span></div>
     <div class="card quests">
       <div id="qList"></div>
       <button class="chest" id="chestBtn"><span class="ce" id="chestIc">🎁</span><span><b id="chestT"></b><small id="chestS"></small></span></button>
     </div>
 
-    <div class="sec-title">🏆 تحدي الشهر</div>
+    <div class="sec-title">🏆 همّة الشهر</div>
     <div class="card month">
       <div class="mbadge" id="mBadge">🏅</div>
       <div class="mb"><b id="mTitle"></b><small id="mSub"></small><div class="qbar"><i id="mBar"></i></div></div>
       <span class="mtxt" id="mTxt"></span>
     </div>
 
+    </div>
+    <div class="stab" data-t="stats">
     <div class="sec-title">إحصاءاتك</div>
     <div class="stats">
       <div class="card stat"><b id="sCur">0</b><span>🔥 السلسلة الحالية</span></div>
@@ -759,16 +764,18 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
       <div class="card stat"><b id="sBest">0</b><span>⭐ أفضل يوم</span></div>
     </div>
     <p class="note" id="streakRule"></p>
-    <div class="sec-title">آخر 30 يومًا</div>
-    <div class="card"><div class="chart" id="chart"></div><div class="chart-x"><span id="cx0"></span><span>اليوم</span></div></div>
+    <button class="pill" id="chartTg" style="margin:6px auto;display:block">📊 عرض آخر 30 يومًا</button>
+    <div class="card" id="chartBox" hidden><div class="chart" id="chart"></div><div class="chart-x"><span id="cx0"></span><span>اليوم</span></div></div>
     <div class="sec-title">التقويم</div>
     <div class="card">
       <div class="cal-head"><button class="pill" id="calPrev">›</button><b id="calTitle"></b><button class="pill" id="calNext">‹</button></div>
       <div class="cal" id="cal"></div>
       <div class="legend">أقل <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l3b"></i><i style="background:linear-gradient(135deg,#e98a4a,#d9b45f)"></i> الهدف</div>
     </div>
-    <div class="sec-title">الأوسمة</div>
+    </div>
+    <div class="stab" data-t="badges">
     <div class="badges" id="badges"></div>
+    </div>
   </section>
 
   <!-- السيرة النبوية -->
@@ -827,7 +834,7 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 <nav>
   <div class="in">
     <button data-v="home" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>الصلاة</button>
-    <button data-v="streak"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 3 2.5 3 4 0-3 0-5 0-7z"/></svg>التحديات</button>
+    <button data-v="streak"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 3 2.5 3 4 0-3 0-5 0-7z"/></svg>وِردي</button>
     <button data-v="sira"><svg viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>السيرة</button>
     <button data-v="adhkar"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="9" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/><path d="M12 18v3"/></svg>الأذكار</button>
     <button data-v="virtues"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.3L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.7z"/></svg>الفضل</button>
