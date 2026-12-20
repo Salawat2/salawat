@@ -1622,7 +1622,7 @@ function cinPickScene(txt, force) {
 function cinMapFor(txt) {
   // خريطة الغزوة تتقدّم على الخرائط العامة، وإلا فالمكان المذكور، ثم خريطة الحلقة
   const kw = kwPick(KW_MAP, txt || ""), ep = EP_MAP[cinEp.id], war = { badr: 1, uhud: 1, khandaq: 1 };
-  const key = war[ep] && !war[kw] ? ep : (kw || ep), box = $("cMapIn");
+  const key = war[ep] ? ep : (kw || ep), box = $("cMapIn");
   if (!key || !MAPS[key]) { box.hidden = true; return; }
   const sig = key + "|" + (txt || "").slice(0, 80); if (sig === cinKey) return; cinKey = sig;
   box.hidden = false; box.innerHTML = mapFor(key, txt) + `<span>${MAPS[key].t}</span>`; box.dataset.k = key;
@@ -1741,3 +1741,118 @@ $("cEnd").onclick = () => { $("cCapQ").hidden = true; cinClose(); };
 $("cCap").ondblclick = () => { if (!cinEp) return; if (cinAudio) { if (serI < cinRng.b) serLoad(cinRng.m, serI + 1, 0).then(() => AU.play().catch(() => {})); return; } cinI++; cinShow(); };
 
 $("openListen").onclick = () => { renderListen(); open("lSheet"); };
+
+// ----- مقطع قصير للمشاركة: دقيقة من الحلقة بالصورة والنص والصوت -----
+let expRec = null, expStop = null, expBlob = null;
+function expWrap(g, s, w) {
+  const out = []; let line = "";
+  for (const word of s.split(/\s+/)) { const t = line ? line + " " + word : word; if (g.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function expScene(kind, W, H) {
+  return new Promise(r => {
+    const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null);
+    i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(sceneSVG(kind).replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `));
+  });
+}
+async function cinExport() {
+  if (!cinEp || expRec) return;
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { toast("جهازك لا يدعم صنع المقاطع"); return; }
+  const x = cinEp, DUR = 60, W = 540, H = 960;
+  // من أين يبدأ المقطع: الموضع الحالي من الصوت، أو الفقرة الحالية في القراءة
+  const au = cinAudio ? { url: await srcFor(serUrl(cinRng.m, serI)), t0: AU.currentTime || 0, base: cinPos() } : null;
+  if (cinAudio) AU.pause(); else if (cinPlay) $("cPlay").click();
+  const box = $("cExpQ"); box.hidden = false; $("cExpRes").hidden = true; $("cExpRun").hidden = false;
+  $("cExpMsg").textContent = "يُجهَّز المقطع…";
+  await Promise.all(["700 40px Amiri", "28px Amiri", "18px Tajawal"].map(f => document.fonts.load(f).catch(() => {})));
+  // ثلاثة مناظر: ما تذكره المحطة أولًا ثم مناظر الحلقة
+  const txt0 = (cinSt[cinStK] || {}).t || "", kinds = [...new Set([kwPick(KW_SCENE, txt0), ...cinSet].filter(Boolean))].slice(0, 3);
+  const imgs = await Promise.all(kinds.map(k => expScene(k, W, H)));
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  $("cExpCv").innerHTML = ""; $("cExpCv").appendChild(cv);
+  // الصوت: من الملف المحمَّل أو من المصدر مباشرة؛ وإن تعذّر صار المقطع بلا صوت
+  let el = null, ac = null, dest = null, silent = !au;
+  if (au) {
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)(); dest = ac.createMediaStreamDestination();
+      el = new Audio(); el.crossOrigin = "anonymous"; el.preload = "auto"; el.src = au.url;
+      await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = no; setTimeout(no, 20000); });
+      el.currentTime = au.t0;
+      const n = ac.createMediaElementSource(el); n.connect(dest); n.connect(ac.destination);
+    } catch { silent = true; el = null; }
+  }
+  const tracks = [...cv.captureStream(30).getVideoTracks(), ...(el && dest ? dest.stream.getAudioTracks() : [])];
+  const mime = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const rec = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : {});
+  const parts = []; rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  expRec = rec;
+  const stAt = pos => { let k = 0; cinSt.forEach((st, j) => { if (cinOffOf(st.i) + st.at <= pos + 1) k = j; }); return k; };
+  // نص القراءة بلا صوت: فقرات متتابعة بحسب طولها
+  const rdStart = cinAudio ? 0 : cinI, rdDur = x.t.map(p => Math.max(6, p.length * 0.07));
+  const frame = t => {
+    let stT, par;
+    if (au) { const pos = au.base + t, k = stAt(pos); stT = (cinSt[k] || {}).t || x.h; par = x.t[Math.min(x.t.length - 1, Math.floor(pos / cinRng.total * x.t.length))]; }
+    else { let i = rdStart, acc = 0; while (i < x.t.length - 1 && acc + rdDur[i] < t) { acc += rdDur[i]; i++; } par = x.t[i]; const k = cinSt.findIndex(st => st.p === i); stT = k >= 0 ? cinSt[k].t : x.h; }
+    g.fillStyle = "#05070a"; g.fillRect(0, 0, W, H);
+    const seg = DUR / imgs.length, si = Math.min(imgs.length - 1, Math.floor(t / seg)), f = (t - si * seg) / seg;
+    const pic = (im, a, z) => { if (!im) return; g.save(); g.globalAlpha = a; const s = 1.04 + .1 * z; g.translate(W / 2, H * .58); g.scale(s, s); g.translate(-W / 2 - 14 * z, -H * .58 - 8 * z); g.drawImage(im, 0, 0, W, H); g.restore(); };
+    pic(imgs[si], 1, f); if (f > .93 && imgs[si + 1]) pic(imgs[si + 1], (f - .93) / .07, 0);
+    // سحب ورمل
+    g.fillStyle = "rgba(255,226,190,.16)"; [[60, 150, 70, 16], [300, 230, 55, 13], [160, 300, 45, 10]].forEach(([cx, cy, rx, ry], i) => { const X = (cx + t * (8 + i * 4)) % (W + 200) - 100; g.beginPath(); g.ellipse(X, cy, rx, ry, 0, 0, 7); g.ellipse(X + 30, cy - 10, rx * .6, ry, 0, 0, 7); g.fill(); });
+    g.fillStyle = "rgba(255,220,160,.5)"; for (let i = 0; i < 40; i++) { const sp = 60 + (i % 6) * 25, X = (i * 97 + t * sp) % (W + 40) - 20, Y = 640 + (i * 53) % 300 + Math.sin(t * 2 + i) * 8; g.fillRect(X, Y, i % 4 ? 1.5 : 2.5, i % 4 ? 1.5 : 2.5); }
+    // تظليل للقراءة
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(0,0,0,.6)"); gr.addColorStop(.22, "rgba(0,0,0,0)"); gr.addColorStop(.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.88)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.direction = "rtl"; g.textAlign = "center"; g.shadowColor = "rgba(0,0,0,.8)"; g.shadowBlur = 10;
+    g.fillStyle = "rgba(243,220,160,.75)"; g.font = "18px Tajawal, sans-serif"; g.fillText(`السيرة النبوية · الحلقة ${AR(x.id)}`, W / 2, 52);
+    g.fillStyle = "#f3dca0"; g.font = "700 40px Amiri, serif"; g.fillText(x.h, W / 2, 104);
+    g.font = "26px Amiri, serif"; const pl = expWrap(g, par || "", W - 64).slice(0, 7);
+    let y = H - 70 - pl.length * 44;
+    g.fillStyle = "#fff"; g.font = "700 30px Amiri, serif"; g.fillText(stT, W / 2, y - 20);
+    g.font = "26px Amiri, serif"; g.fillStyle = "rgba(255,255,255,.94)"; pl.forEach((l, j) => g.fillText(l, W / 2, y + 26 + j * 44));
+    g.shadowBlur = 0; g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(40, H - 34, W - 80, 4); g.fillStyle = "#f3dca0"; g.fillRect(W - 40 - (W - 80) * (t / DUR), H - 34, (W - 80) * (t / DUR), 4);
+    g.fillStyle = "rgba(243,220,160,.7)"; g.font = "16px Tajawal, sans-serif"; g.fillText("تطبيق صلوات ﷺ", W / 2, H - 48);
+  };
+  frame(0);
+  try { if (el) { await ac.resume(); await el.play(); } } catch { silent = true; }
+  rec.start(500);
+  const t0 = performance.now();
+  await new Promise(done => {
+    let raf = 0, iv = 0; const end = () => { cancelAnimationFrame(raf); clearInterval(iv); done(); }; expStop = end;
+    const tick = () => {
+      const t = Math.min(DUR, el && !silent ? Math.max(0, el.currentTime - au.t0) : (performance.now() - t0) / 1000);
+      frame(t); $("cExpMsg").textContent = `🎬 يُصنع المقطع… ${AR(Math.ceil(DUR - t))} ث`;
+      if (t >= DUR || (el && el.ended)) return end();
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    iv = setInterval(() => { if (document.hidden) tick(); }, 250); // يبقى يعمل إن خفتت الشاشة
+  });
+  const cancelled = !expRec;
+  await new Promise(r => { rec.onstop = r; try { rec.stop(); } catch { r(); } });
+  try { el && el.pause(); ac && ac.close(); } catch {}
+  expRec = null; expStop = null;
+  if (cancelled) { box.hidden = true; return; }
+  expBlob = new Blob(parts, { type: (mime || "video/webm").split(";")[0] });
+  $("cExpRun").hidden = true; $("cExpRes").hidden = false;
+  $("cExpV").src = URL.createObjectURL(expBlob);
+  $("cExpNote").textContent = silent ? "صُنع المقطع بلا صوت لأن التسجيل لم يُتح من المصدر؛ حمّل الحلقة أولًا ليكون بالصوت." : "مقطع دقيقة من الحلقة، بالصوت والنص.";
+}
+async function expSend(action) {
+  if (!expBlob) return;
+  const ext = expBlob.type.includes("mp4") ? "mp4" : "webm", name = `salawat-sira-${cinEp ? cinEp.id : 0}-${Date.now() % 100000}.${ext}`;
+  if (NATIVE && NATIVE.vidBegin) {
+    toast("لحظة…");
+    const buf = new Uint8Array(await expBlob.arrayBuffer()); NATIVE.vidBegin(name);
+    for (let i = 0; i < buf.length; i += 786432) { let s = ""; const c = buf.subarray(i, i + 786432); for (let j = 0; j < c.length; j += 8192) s += String.fromCharCode.apply(null, c.subarray(j, j + 8192)); NATIVE.vidChunk(btoa(s)); }
+    const r = NATIVE.vidDone(expBlob.type, action, cinEp ? `السيرة النبوية — ${cinEp.h}\nمن تطبيق صلوات ﷺ` : "");
+    if (action === "save") toast(r === "ok" ? "✓ حُفظ المقطع في المعرض (Movies/صلوات)" : "تعذّر الحفظ");
+    return;
+  }
+  const file = new File([expBlob], name, { type: expBlob.type });
+  if (action === "share" && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: cinEp ? `السيرة النبوية — ${cinEp.h}` : "" }); } catch {} return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(expBlob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+$("cExp").onclick = cinExport;
+$("cExpX").onclick = () => { if (expRec) { expRec = null; expStop && expStop(); } else { $("cExpQ").hidden = true; expBlob = null; $("cExpV").removeAttribute("src"); } };
+$("cExpShare").onclick = () => expSend("share");
+$("cExpSave").onclick = () => expSend("save");

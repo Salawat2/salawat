@@ -268,6 +268,50 @@ class MainActivity : Activity() {
             } catch (e: Exception) { share(text) }
         }
 
+        // مقطع الفيديو يصل على دفعات (base64) ثم يُشارَك أو يُحفظ في المعرض
+        private var vid: java.io.File? = null
+
+        @JavascriptInterface
+        fun vidBegin(name: String) {
+            val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
+            dir.listFiles()?.filter { it.name.startsWith("salawat-sira-") }?.forEach { it.delete() }
+            vid = java.io.File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_")).apply { writeBytes(ByteArray(0)) }
+        }
+
+        @JavascriptInterface
+        fun vidChunk(b64: String) { vid?.appendBytes(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)) }
+
+        @JavascriptInterface
+        fun vidDone(mime: String, action: String, text: String): String {
+            val f = vid ?: return "no"
+            val type = if (mime.isBlank()) "video/mp4" else mime
+            if (action == "save") return try {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val cv = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, f.name)
+                        put(android.provider.MediaStore.Video.Media.MIME_TYPE, type)
+                        put(android.provider.MediaStore.Video.Media.RELATIVE_PATH, "Movies/صلوات")
+                    }
+                    val uri = contentResolver.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv) ?: return "no"
+                    contentResolver.openOutputStream(uri)?.use { o -> f.inputStream().use { it.copyTo(o) } }
+                    "ok"
+                } else {
+                    val dir = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_MOVIES), "صلوات").apply { mkdirs() }
+                    f.copyTo(java.io.File(dir, f.name), true); "ok"
+                }
+            } catch (e: Exception) { "no" }
+            runOnUiThread {
+                try {
+                    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "com.salawat.habib.share", f)
+                    val i = Intent(Intent.ACTION_SEND).setType(type)
+                        .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(i, "مشاركة المقطع"))
+                } catch (_: Exception) {}
+            }
+            return "ok"
+        }
+
         @JavascriptInterface
         fun getSounds(): String = JSONObject()
             .put("available", org.json.JSONArray(Sounds.available(ctx)))
