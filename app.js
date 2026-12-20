@@ -218,7 +218,7 @@ const ARC = 2 * Math.PI * 124;
   h += `<circle class="rg" cx="150" cy="150" r="140"/><circle class="rg dt" cx="150" cy="150" r="133"/>`;
   h += `<circle class="trk" cx="150" cy="150" r="124"/><circle class="arc" id="arc" cx="150" cy="150" r="124" stroke-dasharray="${ARC}" stroke-dashoffset="${ARC}" transform="rotate(-90 150 150)"/>`;
   for (let i = 0; i < 33; i++) { const a = (i / 33) * 2 * Math.PI - Math.PI / 2; h += `<circle class="bd" cx="${(150 + 104 * Math.cos(a)).toFixed(1)}" cy="${(150 + 104 * Math.sin(a)).toFixed(1)}" r="6.2"/>`; }
-  o.innerHTML = h;
+  o.innerHTML = h; $("dOrn").innerHTML = h.replace('id="arc"', 'id="dArc"');
 })();
 function renderHome() {
   try { renderSiraHome(); } catch {}
@@ -780,11 +780,14 @@ function openDhikr(d) {
 function renderD() {
   const n = dCount(curD.id), g = curD.goal;
   $("dCount").textContent = AR(n); $("dGoal").textContent = n >= g ? `أتممت ${AR(g)} ✓` : `من ${AR(g)}`;
-  const r = n % g; $("dRing").style.strokeDashoffset = C - C * ((n && !r) ? 1 : r / g);
+  const r = n % g; $("dArc").style.strokeDashoffset = ARC - ARC * ((n && !r) ? 1 : r / g);
+  const lit = n ? (n % 33 || 33) : 0; document.querySelectorAll("#dOrn .bd").forEach((b, i) => b.classList.toggle("on", i < lit));
+  $("dOrn").closest(".medal").classList.toggle("done", n >= g);
 }
 $("dCounter").addEventListener("pointerdown", e => {
   e.preventDefault(); const n = dCount(curD.id) + 1; setD(curD.id, n);
-  ripple($("dCounter"), e); tick(n === curD.goal);
+  ripple($("dCounter"), e); tick(n === curD.goal); $("dCounter").classList.add("hit"); setTimeout(() => $("dCounter").classList.remove("hit"), 120);
+  { const b = document.querySelectorAll("#dOrn .bd")[(n % 33 || 33) - 1]; if (b) { b.classList.remove("pop"); void b.getBBox(); b.classList.add("pop"); } }
   if (n === curD.goal) toast("✓ أتممت الذكر، تقبّل الله"); renderD(); renderAdhkar();
 });
 $("dUndo").onclick = () => { setD(curD.id, dCount(curD.id) - 1); renderD(); renderAdhkar(); };

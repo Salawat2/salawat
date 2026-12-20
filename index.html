@@ -530,6 +530,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .ccap .ccopy{display:block;margin-top:6px;font-size:11px;color:rgba(243,220,160,.6)}
 .nbell{position:relative}.nbell i{position:absolute;top:4px;inset-inline-end:4px;width:8px;height:8px;border-radius:50%;background:#e0805c}.nlist{display:grid;gap:8px;margin:10px 0}.nlist .n{padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.nlist .n small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}.nlist .n.new{border-color:var(--gold2)}
 .sheet .box{position:relative}.sheet .box>.btn[data-close]{display:none}.sheet .shx{position:absolute;top:12px;inset-inline-end:12px;width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink2);font-size:16px;z-index:2}.sheet .box::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:-6px auto 10px}
+.dmedal{width:min(78vw,300px)}.dmedal .cin b{font-size:54px}.dmedal .cin span{font-size:13px;color:var(--ink2);margin-top:6px}
 .cexppick{display:grid;gap:10px;text-align:right}.cexppick label{display:grid;gap:4px;font-size:14px;color:var(--ink2)}.cexppick select{padding:10px;border-radius:12px;background:#111;color:#f3dca0;border:1px solid rgba(243,220,160,.3);font:inherit}
 .mroute{stroke-dasharray:1000;stroke-dashoffset:1000;animation:mdraw 3.5s ease-out forwards}@keyframes mdraw{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.mroute{stroke-dashoffset:0}}
 .cmapin svg{animation:mapIn .8s ease-out}@keyframes mapIn{from{opacity:0;transform:scale(.94)}}
@@ -994,9 +995,10 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 <div class="sheet dsheet" id="dSheet"><div class="box">
   <div class="tx" id="dTx"></div>
   <div class="fd" id="dFd"></div>
-  <div class="counter-wrap">
-    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="54"/><circle class="fg" id="dRing" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
-    <button class="counter" id="dCounter" aria-label="اضغط للعدّ"><div class="cnt"><b id="dCount">0</b><span id="dGoal"></span></div></button>
+  <!-- مسبحة الذكر بشكل شمسة الواجهة: زخرفة، وقوس الهدف، وحبّات 33 تضيء مع كل ضغطة -->
+  <div class="medal dmedal">
+    <svg class="orn" id="dOrn" viewBox="0 0 300 300" aria-hidden="true"></svg>
+    <button class="core" id="dCounter" aria-label="اضغط للعدّ"><span class="cin"><b id="dCount">0</b><span id="dGoal"></span></span></button>
   </div>
   <div class="under"><button class="pill" id="dUndo">↶ تراجع</button><button class="pill" id="dReset">⟲ من جديد</button></div>
   <button class="btn gold" data-close>رجوع</button>
