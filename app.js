@@ -1821,14 +1821,14 @@ function expScene(kind, W, H) {
     i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(sceneSVG(kind).replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `));
   });
 }
-async function cinExport() {
+async function cinExport(opt = {}) {
   if (!cinEp || expRec) return;
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { toast("جهازك لا يدعم صنع المقاطع"); return; }
-  const x = cinEp, DUR = 60, W = 540, H = 960;
+  const x = cinEp, DUR = opt.dur || 60, W = 540, H = 960;
   // من أين يبدأ المقطع: الموضع الحالي من الصوت، أو الفقرة الحالية في القراءة
-  const au = cinAudio ? { url: await srcFor(serUrl(cinRng.m, serI)), t0: AU.currentTime || 0, base: cinPos() } : null;
+  const au = cinAudio ? { url: await srcFor(serUrl(cinRng.m, serI)), t0: opt.t0 != null ? opt.t0 : AU.currentTime || 0, base: cinPos() } : null;
   if (cinAudio) AU.pause(); else if (cinPlay) $("cPlay").click();
-  const box = $("cExpQ"); box.hidden = false; $("cExpRes").hidden = true; $("cExpRun").hidden = false;
+  const box = $("cExpQ"); box.hidden = false; $("cExpPick").hidden = true; $("cExpRes").hidden = true; $("cExpRun").hidden = false;
   $("cExpMsg").textContent = "يُجهَّز المقطع…";
   await Promise.all(["700 40px Amiri", "28px Amiri", "18px Tajawal"].map(f => document.fonts.load(f).catch(() => {})));
   // ثلاثة مناظر: ما تذكره المحطة أولًا ثم مناظر الحلقة
@@ -1919,7 +1919,28 @@ async function expSend(action) {
   if (action === "share" && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: cinEp ? `السيرة النبوية — ${cinEp.h}` : "" }); } catch {} return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(expBlob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
-$("cExp").onclick = cinExport;
-$("cExpX").onclick = () => { if (expRec) { expRec = null; expStop && expStop(); } else { $("cExpQ").hidden = true; expBlob = null; $("cExpV").removeAttribute("src"); } };
+// اختيار المقطع من فهرس الحلقة: من محطة إلى محطة، أو من الموضع الحالي
+const EXP_MAX = 180;
+function expPick() {
+  const c = cinClip; if (!c || expRec) return cinExport();
+  AU.pause();
+  const now = Math.max(c.a, AU.currentTime || c.a), F = $("cExpFrom"), T = $("cExpTo");
+  F.innerHTML = ""; T.innerHTML = "";
+  F.add(new Option(`الموضع الحالي (${fmtT(now - c.a)})`, now));
+  c.ch.forEach(([t0, t]) => F.add(new Option(`${fmtT(t0 - c.a)} · ${t}`, t0)));
+  c.ch.forEach(([, t], k) => { const end = k + 1 < c.ch.length ? c.ch[k + 1][0] : c.b; T.add(new Option(`حتى نهاية: ${t} (${fmtT(end - c.a)})`, end)); });
+  const upd = () => {
+    const a = +F.value; [...T.options].forEach(o => o.disabled = +o.value <= a + 3);
+    if (+T.value <= a + 3) { const o = [...T.options].find(o => !o.disabled); if (o) T.value = o.value; }
+    const d = Math.min(EXP_MAX, +T.value - a);
+    $("cExpLen").textContent = d > 0 ? `طول المقطع: ${fmtT(d)}${+T.value - a > EXP_MAX ? " (أقصى طول ثلاث دقائق)" : ""} — يُسجَّل في وقته الحقيقي` : "اختر نهاية بعد البداية";
+    $("cExpGo").disabled = !(d > 0);
+  };
+  F.onchange = upd; T.onchange = upd; upd();
+  $("cExpQ").hidden = false; $("cExpPick").hidden = false; $("cExpRun").hidden = true; $("cExpRes").hidden = true;
+}
+$("cExpGo").onclick = () => { const a = +$("cExpFrom").value; cinExport({ t0: a, dur: Math.min(EXP_MAX, +$("cExpTo").value - a) }); };
+$("cExp").onclick = () => cinClip ? expPick() : cinExport();
+$("cExpX").onclick = () => { $("cExpPick").hidden = true; if (expRec) { expRec = null; expStop && expStop(); } else { $("cExpQ").hidden = true; expBlob = null; $("cExpV").removeAttribute("src"); } };
 $("cExpShare").onclick = () => expSend("share");
 $("cExpSave").onclick = () => expSend("save");

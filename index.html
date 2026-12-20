@@ -527,6 +527,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .ccap .cpar .w{display:inline-block;animation:wIn .45s ease-out both}
 @keyframes wIn{from{opacity:0;transform:translateY(6px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 .ccap .ccopy{display:block;margin-top:6px;font-size:11px;color:rgba(243,220,160,.6)}
+.cexppick{display:grid;gap:10px;text-align:right}.cexppick label{display:grid;gap:4px;font-size:14px;color:var(--ink2)}.cexppick select{padding:10px;border-radius:12px;background:#111;color:#f3dca0;border:1px solid rgba(243,220,160,.3);font:inherit}
 .cmapin svg{animation:mapIn .8s ease-out}@keyframes mapIn{from{opacity:0;transform:scale(.94)}}
 .ccapq{position:absolute;z-index:6;inset-inline:24px;top:50%;transform:translateY(-50%);padding:22px 18px;border-radius:22px;background:rgba(8,12,10,.92);border:1px solid rgba(243,220,160,.4);text-align:center;display:flex;flex-direction:column;gap:10px}
 .ccapq[hidden]{display:none}.ccapq b{font-family:Amiri,serif;font-size:22px;color:#f3dca0}.ccapq small{color:rgba(255,255,255,.75);font-size:14px;line-height:1.7}
@@ -942,7 +943,10 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
   <div class="ccap" id="cCap"></div>
   <div class="ccapq" id="cCapQ" hidden><b>✓ أتممت ربع ساعة من السيرة</b><small>بارك الله فيك. تابع إن شئت، أو أكمل غدًا من حيث وقفت.</small><button class="btn gold" id="cGoOn">▶ تابع الاستماع</button><button class="btn" id="cEnd">إنهاء</button></div>
   <div class="cexpq" id="cExpQ" hidden><div class="cexpbox">
-    <div id="cExpRun"><div class="cexpcv" id="cExpCv"></div><b id="cExpMsg"></b><small>يُسجَّل دقيقة من حيث أنت الآن</small></div>
+    <div id="cExpPick" class="cexppick" hidden><b>🎬 اختر المقطع الذي تريده</b>
+      <label>من <select id="cExpFrom"></select></label><label>إلى <select id="cExpTo"></select></label>
+      <small id="cExpLen"></small><button class="btn gold" id="cExpGo">اصنع المقطع</button></div>
+    <div id="cExpRun"><div class="cexpcv" id="cExpCv"></div><b id="cExpMsg"></b><small>يُسجَّل المقطع في وقته الحقيقي، فابقَ على الشاشة</small></div>
     <div id="cExpRes" hidden><video id="cExpV" controls playsinline></video><small id="cExpNote"></small><div class="cexpbtns"><button class="btn gold" id="cExpShare">↗ شارك</button><button class="btn" id="cExpSave">⬇ احفظ</button></div></div>
     <button class="btn" id="cExpX">إغلاق</button></div></div>
   <div class="cbot"><button id="cPlay">❚❚</button><button class="csm" id="cRate">×1</button><button class="csm" id="cMap" aria-label="الخريطة">🗺</button><button class="csm" id="cExp" aria-label="اصنع مقطعًا للمشاركة">🎬</button><div class="cprog"><i id="cProg"></i></div></div>
