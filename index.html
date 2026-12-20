@@ -532,6 +532,7 @@ html.light .sheet{background:rgba(40,30,10,.35)}
 .sheet .box{position:relative}.sheet .box>.btn[data-close]{display:none}.sheet .shx{position:absolute;top:12px;inset-inline-end:12px;width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink2);font-size:16px;z-index:2}.sheet .box::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:-6px auto 10px}
 .dmedal{width:min(78vw,300px)}.dmedal .cin b{font-size:54px}.dmedal .cin span{font-size:13px;color:var(--ink2);margin-top:6px}
 .gtop span small{display:block;width:100%;text-align:center;font-size:11px;color:var(--ink2);font-weight:400;margin-top:2px}.gtop span{flex-wrap:wrap;justify-content:center}
+.sgrp{border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:0 12px;background:var(--card)}.sgrp summary{list-style:none;cursor:pointer;padding:14px 2px;font-weight:700;display:flex;justify-content:space-between;align-items:center}.sgrp summary::-webkit-details-marker{display:none}.sgrp summary::after{content:"‹";transition:transform .2s;color:var(--ink2)}.sgrp[open] summary::after{transform:rotate(-90deg)}.sgrp[open]{padding-bottom:10px}
 .cexppick{display:grid;gap:10px;text-align:right}.cexppick label{display:grid;gap:4px;font-size:14px;color:var(--ink2)}.cexppick select{padding:10px;border-radius:12px;background:#111;color:#f3dca0;border:1px solid rgba(243,220,160,.3);font:inherit}
 .mroute{stroke-dasharray:1000;stroke-dashoffset:1000;animation:mdraw 3.5s ease-out forwards}@keyframes mdraw{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.mroute{stroke-dashoffset:0}}
 .cmapin svg{animation:mapIn .8s ease-out}@keyframes mapIn{from{opacity:0;transform:scale(.94)}}
@@ -836,20 +837,19 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 <!-- الإعدادات -->
 <div class="sheet" id="settings"><div class="box">
   <h2>الإعدادات</h2>
-  <div class="row"><div>ألوان التطبيق<small>اختر ما يريح عينك</small></div></div>
-  <div class="themes" id="themeList"></div>
+  <details class="sgrp" open><summary>العدّاد والهدف</summary>
   <div class="row"><div>هدف اليوم<small id="goalInfo"></small></div></div>
   <div class="row"><div>شرط السلسلة<small>أقل عدد في اليوم لتُحسب السلسلة مستمرة</small></div></div>
   <div class="seg" id="thrSeg"></div>
-  <div class="row"><div>حجم الخط<small>يكبّر النصوص في التطبيق كله</small></div></div>
-  <div class="seg" id="fzSeg"></div>
-  <div class="row"><div>نوع الخط<small>«ديواني» للعناوين والصيغ، والنص بأميري</small></div></div>
-  <div class="seg" id="fontSeg"></div>
   <div class="row"><div>الصيغة على المسبحة</div></div>
   <div class="flist" id="fList"></div>
+  </details>
+  <details class="sgrp"><summary>الصوت والاهتزاز</summary>
   <div class="row"><div>الاهتزاز مع كل ضغطة</div><button class="sw" id="swVib" aria-label="الاهتزاز"></button></div>
   <div class="row"><div>صوت خفيف مع كل ضغطة</div><button class="sw" id="swSnd" aria-label="الصوت"></button></div>
+  </details>
   <div id="remBox" hidden>
+  <details class="sgrp"><summary>التذكيرات والإشعارات</summary>
     <div class="row"><div>التذكير اليومي<small>إشعار يذكّرك بالصلاة على النبي ﷺ وبسلسلتك</small></div><button class="sw" id="swRem" aria-label="التذكير اليومي"></button></div>
     <div class="row"><div>وقت التذكير</div><input type="time" id="remTime" class="time"></div>
     <div class="row"><div>صوت الإشعار<small>اختر الصوت، ثم اضغط «تجربة» لتسمعه</small></div><button class="pill" id="testSound">▶ تجربة</button></div>
@@ -864,13 +864,27 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     <div class="row"><div>تذكير الجمعة<small>ليلة الجمعة ويومها: «أكثِروا عليّ من الصلاة»</small></div><button class="sw" id="swFri" aria-label="تذكير الجمعة"></button></div>
     <div class="row"><div>نفحات وفوائد<small>إشعار مختلف عن التذكير: فضيلة أو حديث أو قصة أو نية، تُفتح كاملة عند الضغط</small></div><button class="sw" id="swFeed" aria-label="النفحات"></button></div>
     <div class="row" id="feedOpts"><div>عددها في اليوم</div><div class="seg" id="feedSeg"></div></div>
+  </details>
+  <details class="sgrp"><summary>عن التطبيق والتحديث</summary>
     <div class="row"><div>تحديث التطبيق<small id="verTxt">يتحقق التطبيق تلقائيًا عند فتحه</small></div><button class="pill" id="updBtn">⟳ تحقّق الآن</button></div>
+  </details>
   </div>
+  <details class="sgrp"><summary>المظهر</summary>
+  <div class="row"><div>ألوان التطبيق<small>اختر ما يريح عينك</small></div></div>
+  <div class="themes" id="themeList"></div>
+  <div class="row"><div>حجم الخط<small>يكبّر النصوص في التطبيق كله</small></div></div>
+  <div class="seg" id="fzSeg"></div>
+  <div class="row"><div>نوع الخط<small>«ديواني» للعناوين والصيغ، والنص بأميري</small></div></div>
+  <div class="seg" id="fontSeg"></div>
+  </details>
+  <details class="sgrp"><summary>بياناتي</summary>
   <a class="btn" id="apkBtn" href="https://github.com/salawat2/salawat/releases/latest/download/salawat.apk" style="text-align:center;text-decoration:none" hidden>📱 تحميل تطبيق أندرويد (ويدجت + تذكير يومي)</a>
   <button class="btn" id="exportBtn">⬇ حفظ نسخة احتياطية</button>
   <button class="btn" id="importBtn">⬆ استعادة نسخة احتياطية</button>
   <input type="file" id="importFile" hidden>
   <button class="btn danger" id="resetBtn">مسح كل البيانات</button>
+
+  </details>
   <button class="btn gold" data-close>تم</button>
 </div></div>
 
