@@ -48,21 +48,18 @@
         android:layout_weight="1"
         android:layout_marginStart="12dp"
         android:orientation="vertical">
-        <TextView
-            android:id="@+id/w_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="صلوات"
-            android:textColor="#F0D58E"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/w_moons"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:scaleType="fitStart" />
         <TextView
             android:id="@+id/w_streak"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:text="🔥 ابدأ اليوم"
+            android:text="ابدأ سلسلتك اليوم"
             android:textColor="#C9BFA6"
             android:textSize="12sp" />
         <TextView
@@ -91,7 +88,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:background="@drawable/wgold_1"
-                android:text="اضغط +1 ﷺ"
+                android:text="+1 ﷺ"
                 android:textColor="#1A1206"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -102,9 +99,20 @@
                 android:layout_marginStart="6dp"
                 android:gravity="center"
                 android:background="@drawable/wout_1"
-                android:text="+100"
+                android:text="+33"
                 android:textColor="#F0D58E"
                 android:textSize="14sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/w_undo"
+                android:layout_width="40dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:gravity="center"
+                android:background="@drawable/wout_1"
+                android:text="↶"
+                android:textColor="#F0D58E"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

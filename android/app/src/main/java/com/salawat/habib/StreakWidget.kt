@@ -29,10 +29,12 @@ class StreakWidget : AppWidgetProvider() {
     override fun onReceive(c: Context, intent: Intent) {
         super.onReceive(c, intent)
         if (intent.action == ACTION_PLUS) {
-            val n = intent.getIntExtra("n", 1)
+            val n0 = intent.getIntExtra("n", 1)
             val before = Store.count(c, Store.todayKey())
+            val n = if (n0 < 0) -minOf(-n0, before) else n0 // التراجع لا ينزل تحت الصفر
+            if (n == 0) return
             Store.addPending(c, n)
-            vibrate(c, (before + n) / 100 > before / 100)
+            if (n > 0) vibrate(c, (before + n) / 100 > before / 100)
             updateAll(c)
             Reminder.quick(c)
             MainActivity.current?.pullPending()
@@ -74,39 +76,57 @@ class StreakWidget : AppWidgetProvider() {
             v.setImageViewBitmap(R.id.w_ring, ring(c, s.today, goal, t))
             v.setTextViewText(R.id.w_today, s.today.toString()); v.setTextColor(R.id.w_today, t.i(t.ink))
             v.setTextViewText(R.id.w_goal, if (s.today >= goal) "أتممت ✓" else "من $goal"); v.setTextColor(R.id.w_goal, t.i(t.gold))
-            v.setTextColor(R.id.w_title, t.i(t.gold2))
-            val season = Store.season(c)
+            v.setImageViewBitmap(R.id.w_moons, moons(c, t))
+            val season = Store.season(c); val thr = Store.threshold(c)
             v.setTextViewText(R.id.w_streak, buildString {
-                append(if (s.current > 0) "سلسلة ${s.current} ${daysWord(s.current)}" else "ابدأ سلسلتك اليوم")
-                if (season.isNotEmpty()) append(" · $season") else if (s.today >= goal) append(" · الهدف ✓")
+                append(if (s.current > 0) "${s.current} ${if (s.current in 3..10) "ليالٍ مكتملة" else "ليلة مكتملة"}" else "ابدأ سلسلتك اليوم")
+                append(" · "); append(if (s.today >= thr) "اكتمل بدر اليوم ✓" else "بقي ${thr - s.today} ليكتمل بدر اليوم")
+                if (season.isNotEmpty()) append(" · $season")
             })
-            v.setTextColor(R.id.w_streak, t.i(t.ink2))
+            v.setTextColor(R.id.w_streak, t.i(if (s.today >= thr) t.gold2 else t.ink2))
             val niyya = Store.niyyaToday(c)
             v.setTextViewText(R.id.w_niyya, if (niyya.isEmpty()) "جدّد نيتك قبل الصلاة عليه ﷺ" else "نية اليوم: $niyya")
             v.setTextColor(R.id.w_niyya, t.i(t.gold2)); v.setInt(R.id.w_niyya, "setBackgroundResource", t.wchip)
             v.setInt(R.id.w_plus, "setBackgroundResource", t.wgold); v.setTextColor(R.id.w_plus, t.i(t.ongold))
             v.setInt(R.id.w_plus100, "setBackgroundResource", t.wout); v.setTextColor(R.id.w_plus100, t.i(t.gold2))
             v.setOnClickPendingIntent(R.id.w_plus, plusIntent(c, 1, 1))
-            v.setOnClickPendingIntent(R.id.w_plus100, plusIntent(c, 100, 4))
+            v.setOnClickPendingIntent(R.id.w_plus100, plusIntent(c, 33, 4))
+            v.setInt(R.id.w_undo, "setBackgroundResource", t.wout); v.setTextColor(R.id.w_undo, t.i(t.gold2))
+            v.setOnClickPendingIntent(R.id.w_undo, plusIntent(c, -1, 8))
             v.setOnClickPendingIntent(R.id.w_root, openIntent(c))
             return v
         }
 
-        /** حلقة 33 حبّة تضيء بنسبة ما أتممت من هدف اليوم، ودائرة في الوسط */
+        /** قوس صلاة اليوم: يمتلئ بنسبة ما أتممت من الهدف */
         fun ring(c: Context, today: Int, goal: Int, t: Themes.P): Bitmap {
             val size = 300; val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val cv = Canvas(b)
-            val p = Paint(Paint.ANTI_ALIAS_FLAG); val cx = size / 2f
-            val lit = if (goal <= 0) 0 else minOf(33, Math.round(33f * today / goal))
-            p.style = Paint.Style.FILL; p.color = t.i(t.card2); cv.drawCircle(cx, cx, 102f, p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = 3f; p.color = (t.i(t.gold) and 0x00FFFFFF) or 0x99000000.toInt(); cv.drawCircle(cx, cx, 102f, p)
-            p.style = Paint.Style.FILL
-            for (i in 0 until 33) {
-                val a = i / 33.0 * 2 * Math.PI - Math.PI / 2
-                val x = (cx + 130 * cos(a)).toFloat(); val y = (cx + 130 * sin(a)).toFloat()
-                if (i < lit) {
-                    p.color = (t.i(t.gold2) and 0x00FFFFFF) or 0x55000000; cv.drawCircle(x, y, 15f, p)
-                    p.color = t.i(t.gold2); cv.drawCircle(x, y, 10f, p)
-                } else { p.color = t.i(t.track); cv.drawCircle(x, y, 10f, p) }
+            val p = Paint(Paint.ANTI_ALIAS_FLAG); val r = 128f; val o = android.graphics.RectF(150 - r, 150 - r, 150 + r, 150 + r)
+            p.style = Paint.Style.FILL; p.color = t.i(t.card2); cv.drawCircle(150f, 150f, 110f, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 18f; p.strokeCap = Paint.Cap.ROUND
+            p.color = t.i(t.track); cv.drawCircle(150f, 150f, r, p)
+            val f = if (goal <= 0) 0f else minOf(1f, today.toFloat() / goal)
+            if (f > 0f) { p.color = t.i(t.gold2); cv.drawArc(o, -90f, 360f * f, false, p) }
+            return b
+        }
+
+        /** منازل القمر: آخر سبعة أيام، كل يوم ثبتّ فيه بدرٌ مكتمل، واليوم يمتلئ بقدر صلاتك */
+        fun moons(c: Context, t: Themes.P): Bitmap {
+            val w = 560; val h = 68; val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val cv = Canvas(b)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG); val thr = maxOf(1, Store.threshold(c)); val names = arrayOf("ح", "ن", "ث", "ر", "خ", "ج", "س")
+            val cal = java.util.Calendar.getInstance(); cal.add(java.util.Calendar.DAY_OF_YEAR, -6)
+            p.textAlign = Paint.Align.CENTER; p.textSize = 17f
+            for (i in 0 until 7) {
+                val x = w - 40f - i * 78f; val y = 24f; val r = 20f
+                val n = Store.count(c, Store.keyOf(cal)); val today = i == 6
+                val f = if (n >= thr) 1f else if (today) n.toFloat() / thr else 0f
+                p.style = Paint.Style.FILL; p.color = t.i(t.card2); cv.drawCircle(x, y, r, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = (t.i(t.gold) and 0x00FFFFFF) or 0x88000000.toInt(); cv.drawCircle(x, y, r, p)
+                p.style = Paint.Style.FILL; p.color = t.i(t.gold2)
+                if (f >= 1f) cv.drawCircle(x, y, r, p)
+                else if (f > 0f) { cv.save(); cv.clipRect(x + r - 2 * r * f, y - r, x + r, y + r); cv.drawCircle(x, y, r, p); cv.restore() }
+                else { p.alpha = 70; cv.save(); cv.clipRect(x + r * .45f, y - r, x + r, y + r); cv.drawCircle(x, y, r, p); cv.restore(); p.alpha = 255 }
+                p.color = t.i(t.ink2); cv.drawText(names[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1], x, h - 4f, p)
+                cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
             }
             return b
         }
