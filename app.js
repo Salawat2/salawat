@@ -980,7 +980,8 @@ if (!NATIVE && "serviceWorker" in navigator) addEventListener("load", () => navi
 
 renderHome();
 if (NATIVE) { save(); pullPending(); try { NATIVE.setFeedItems(JSON.stringify(FEED.map(x => ({ c: x.c, h: x.h, t: x.t, s: x.s || "" })))); } catch {} }
-go(RENDER[location.hash.slice(1)] ? location.hash.slice(1) : "home");
+// نبدأ بالرئيسية، ثم ننتقل إلى القسم المطلوب بعد تحميل كل شيء
+{ const h0 = location.hash.slice(1); go("home"); if (h0 && h0 !== "home" && RENDER[h0]) setTimeout(() => go(h0), 0); }
 checkBadges();
 
 // ---------- استمع وردّد ----------
@@ -1062,39 +1063,58 @@ function setArc(el, v) { el.style.strokeDasharray = `${Math.max(0, Math.min(100,
 
 function renderSiraHome() {
   if (!$("openSira")) return;
-  const m = wirdMin(), done = m >= WIRD;
+  const m = wirdMin(), done = m >= WIRD, nx = nextEp();
   setArc($("shArc"), m / WIRD * 100);
-  $("shMaj").textContent = done ? "أتممت وِرد اليوم ✓" : majName(curMaj()) + " من " + AR(MJN);
-  $("siraSub").textContent = done ? "بارك الله فيك، تابع إن شئت أو اقرأ حلقة" : m ? `استمعت ${AR(m)} من ${AR(WIRD)} دقيقة` : "ربع ساعة من «تهذيب سيرة ابن هشام» مسموعًا";
+  $("shMaj").textContent = done ? "أتممت وِرد اليوم ✓" : `الحلقة ${AR(nx.id)}: ${nx.h}`;
+  $("siraSub").textContent = done ? "بارك الله فيك، تابع إن شئت" : m ? `استمعت ${AR(m)} من ${AR(WIRD)} دقيقة` : "اقرأها أو شاهدها أو استمع ربع ساعة";
   $("openSira").classList.toggle("done", done);
 }
 function renderSira() {
-  const st = siraSt(), n = SIRA.filter(x => st.read[x.id]).length, m = wirdMin(), ws = wirdStreak();
+  const st = siraSt(), m = wirdMin(), ws = wirdStreak(), nx = nextEp(), nd = SIRA.filter(x => epDone(x, st)).length;
   shamsa($("shamsaG"), 16, 50, 58, 60);
   setArc($("wArc"), m / WIRD * 100); $("wMin").textContent = AR(m);
-  $("wMaj").textContent = majName(curMaj());
-  $("wPlay").textContent = m >= WIRD ? "✓ أتممته — تابع الاستماع" : (st.pos.tahdhib ? "▶ تابع الاستماع" : "▶ ابدأ الاستماع");
+  $("wEra").textContent = (SIRA_ERAS.find(e => e.id === nx.era) || {}).t || ""; $("wEp").textContent = `الحلقة ${AR(nx.id)}: ${nx.h}`;
+  $("wGo").textContent = m >= WIRD ? "✓ أتممت وِرد اليوم — تابع" : (st.watch || {})[nx.id] ? "▶ تابع الحلقة" : "▶ ابدأ الحلقة";
   $("wStreak").textContent = ws ? `🔥 ${AR(ws)} ${ws === 1 ? "يوم" : "أيام"} متتالية` : "";
   document.querySelector(".wird").classList.toggle("done", m >= WIRD);
-  const pr = (st.pos.tahdhib || 0) / BK.len; $("wBook").style.width = (pr * 100) + "%";
-  $("wBookT").textContent = `${AR(Object.keys(st.maj).length)} من ${AR(MJN)} مجلسًا`;
+  $("wBook").style.width = (nd / SIRA.length * 100) + "%"; $("wBookT").textContent = `ختمت ${AR(nd)} من ${AR(SIRA.length)} حلقة`;
   fBox($("siraFaida"), fIdx != null ? SIRA_FAWAID[fIdx] : fOfDay(), true);
-  $("siraTxt").textContent = `قرأت ${AR(n)} من ${AR(SIRA.length)}`;
-  const L = $("siraList"); L.innerHTML = "";
+  const L = $("siraList"), openEra = [...L.querySelectorAll("details[open]")].map(d => d.dataset.era); L.innerHTML = "";
   SIRA_ERAS.forEach(er => {
     const eps = SIRA.filter(x => x.era === er.id); if (!eps.length) return;
-    const h = document.createElement("div"); h.className = "sera"; h.style.cssText = "font-size:12.5px;color:var(--mute)"; h.textContent = er.t; L.appendChild(h);
+    const g = document.createElement("details"); g.className = "eragrp"; g.dataset.era = er.id;
+    g.open = openEra.length ? openEra.includes(er.id) : nx.era === er.id;
+    g.innerHTML = `<summary><span></span><small>ختمت ${AR(eps.filter(x => epDone(x, st)).length)} من ${AR(eps.length)}</small></summary><div></div>`;
+    g.querySelector("summary span").textContent = er.t; const box = g.querySelector("div");
     eps.forEach(x => {
-      const e = document.createElement("button"); e.className = "sep" + (st.read[x.id] ? " done" : "");
+      const e = document.createElement("button"); e.className = "sep" + (epDone(x, st) ? " done" : "") + (x.id === nx.id ? " cur" : "");
       const bd = epMarks(x, st);
-      e.innerHTML = `<span class="no">${AR(x.id)}</span><span><b></b><small></small>${bd ? `<i class="epmk">${bd}</i>` : ""}</span><span class="ch">‹</span>`;
+      e.innerHTML = `<span class="no">${epDone(x, st) ? "✓" : AR(x.id)}</span><span><b></b><small></small>${bd ? `<i class="epmk">${bd}</i>` : ""}</span><span class="ch">‹</span>`;
       e.querySelector("b").textContent = x.h; e.querySelector("small").textContent = x.t[0].slice(0, 70) + "…";
-      e.onclick = () => openEp(x.id); L.appendChild(e);
+      e.onclick = () => openEp(x.id); box.appendChild(e);
     });
+    L.appendChild(g);
   });
+  renderMapGrid();
   renderSiraHome();
 }
-
+// الحلقة مختومة: بزر «ختمت الحلقة»، أو بمشاهدتها كاملة، أو بسماع كل ما يقابلها
+function epDone(x, st = siraSt()) { return !!((st.done || {})[x.id] || (st.seen || {})[x.id] || epHeard(x, "dhilal") || epHeard(x, "shaj")); }
+function nextEp() { const st = siraSt(); return SIRA.find(x => !epDone(x, st)) || SIRA[SIRA.length - 1]; }
+// صوت الحلقة: «في ظلال السيرة» حيث وُجد، ثم دروس الشيخ محمد سيد حاج
+function epAudio(x, pref) { const m = pref === "shaj" || !x.dh ? (x.sh ? "shaj" : null) : "dhilal"; if (!m) return null; const [a, b] = m === "dhilal" ? x.dh : x.sh; return { m, a, b }; }
+const headOf = p => { const h = p.split(/[،.:؛]/)[0].trim(); return h.length > 46 ? h.slice(0, 44).replace(/\s\S*$/, "") + "…" : h; };
+// فهرس الحلقة: محطاتها بالترتيب مع موضع كل محطة في الصوت
+function epStations(x, pref) {
+  const au = epAudio(x, pref); if (!au) return x.t.map((p, k) => ({ t: headOf(p), p: k }));
+  const S = SERIES[au.m], eps = S.eps.slice(au.a - 1, au.b), out = []; let off = 0;
+  if (eps.length >= 2) eps.forEach((e, k) => { out.push({ t: e[1].replace(/^[\d\s\-–_.]+/, ""), i: au.a - 1 + k, at: 0, off }); off += e[2]; });
+  else { // درس واحد طويل: محطاته من فقرات الحلقة، موزّعة على مدته تقريبًا
+    const e = eps[0], L = x.t.reduce((t, p) => t + p.length, 0); let c = 0;
+    x.t.forEach(p => { const at = Math.floor(c / L * e[2]); out.push({ t: headOf(p), i: au.a - 1, at, off: at }); c += p.length; });
+  }
+  return out;
+}
 // علامات الختم: قراءة، مشاهدة، سماع كل ما يقابل الحلقة
 function epHeard(x, m) { const r = m === "dhilal" ? x.dh : x.sh; if (!r) return false; const hd = (siraSt().heard || {})[m] || {}; for (let i = r[0]; i <= r[1]; i++) if (!hd[i]) return false; return true; }
 function epMarks(x, st) {
@@ -1105,25 +1125,35 @@ function epMarks(x, st) {
 let epCur = 1;
 function openEp(id) {
   const x = SIRA.find(e => e.id === id); if (!x) return; epCur = id;
-  $("spEra").textContent = eraOf(x.era); { const mk = epMarks(x, siraSt()); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}${mk ? " · " + mk : ""}`; } $("spT").textContent = x.h;
+  const st = siraSt();
+  $("spEra").textContent = eraOf(x.era); { const mk = epMarks(x, st); $("spNo").textContent = `الحلقة ${AR(x.id)} من ${AR(SIRA.length)}${mk ? " · " + mk : ""}`; } $("spT").textContent = x.h;
   $("spText").innerHTML = ""; x.t.forEach(p => { const e = document.createElement("p"); e.textContent = p; $("spText").appendChild(e); });
   $("spSrc").textContent = "المصدر: " + x.s;
-  const wp = (siraSt().watch || {})[x.id];
-  $("spWatch").textContent = (wp ? "🎬 تابع المشاهدة" : "🎬 شاهد الحلقة") + (x.dh ? " بصوت «في ظلال السيرة»" : x.sh ? " بصوت الشيخ محمد سيد حاج" : "");
-  $("spWatch2").hidden = !(x.dh && x.sh); $("spWatch2").textContent = "أو شاهدها بصوت الشيخ محمد سيد حاج";
+  const wp = (st.watch || {})[x.id], au = epAudio(x);
+  $("spWatch").querySelector("b").textContent = wp ? "تابع المشاهدة" : "شاهد";
+  $("spWatch2").hidden = !(x.dh && x.sh); $("spWatch2").textContent = "أو شاهدها بصوت الشيخ محمد سيد حاج (الشرح والدروس)";
+  // استمع: الرواية القصصية أو الشرح والدروس
   const lst = [];
-  if (x.dh) lst.push(["dhilal", x.dh, "🎙 في ظلال السيرة"]);
-  if (x.sh) lst.push(["shaj", x.sh, "📚 دروس الشيخ محمد سيد حاج"]);
-  $("spListen").innerHTML = ""; $("spListen").hidden = !lst.length;
-  lst.forEach(([m, [a, b], name]) => {
-    const S2 = SERIES[m], eps = S2.eps.slice(a - 1, b), mins = Math.round(eps.reduce((t, e) => t + e[2], 0) / 60), unit = m === "shaj" ? "الدرس" : "الحلقة";
+  if (x.dh) lst.push(["dhilal", x.dh, "🎙 الرواية القصصية", "«في ظلال السيرة»"]);
+  if (x.sh) lst.push(["shaj", x.sh, "📚 الشرح والدروس", "الشيخ محمد سيد حاج"]);
+  $("spListen").innerHTML = ""; $("spListen").hidden = true; $("spListenBtn").classList.remove("on");
+  lst.forEach(([m, [a, b], name, by]) => {
+    const S2 = SERIES[m], eps = S2.eps.slice(a - 1, b), mins = Math.round(eps.reduce((t, e) => t + e[2], 0) / 60);
     const e = document.createElement("button"); e.className = "splisten";
-    e.innerHTML = `<b></b><small></small>`; e.querySelector("b").textContent = "استمع: " + name;
-    e.querySelector("small").textContent = (a === b ? `${unit} ${AR(a)} · ${eps[0][1]}` : `${m === "shaj" ? "الدروس" : "الحلقات"} ${AR(a)}–${AR(b)}`) + ` · ${mins >= 60 ? Math.round(mins / 6) / 10 + " ساعة" : AR(mins) + " دقيقة"}`;
+    e.innerHTML = `<b></b><small></small>`; e.querySelector("b").textContent = name;
+    e.querySelector("small").textContent = `${by} · ${a === b ? eps[0][1] : `${AR(b - a + 1)} ${m === "shaj" ? "دروس" : "حلقات"}`} · ${mins >= 60 ? Math.round(mins / 6) / 10 + " ساعة" : AR(mins) + " دقيقة"}`;
     e.onclick = () => playSeries(m, a, b); $("spListen").appendChild(e);
   });
+  // فهرس الحلقة
+  const sts = epStations(x), O = $("spOutline"); O.innerHTML = "";
+  $("spOutN").textContent = au ? `${AR(sts.length)} محطات · اضغط محطة لتشاهد منها` : "";
+  sts.forEach((t, k) => { const li = document.createElement("li"); li.textContent = t.t; li.onclick = () => au ? watchEp(id, null, k) : $("spText").children[t.p]?.scrollIntoView({ behavior: "smooth", block: "center" }); O.appendChild(li); });
+  // خريطة الحلقة
+  const mk = EP_MAP[id] || "hijaz"; $("spMapT").textContent = MAPS[mk].t;
+  $("spMap").innerHTML = mapFor(mk, x.h + " " + x.t.join(" ")); $("spMap").onclick = () => openMap(mk, x.h + " " + x.t.join(" "));
   const fe = SIRA_FAWAID.filter(f => f.e === id); $("spFaida").hidden = !fe.length;
   if (fe.length) fBox($("spFaida"), fe[0], false);
+  const dn = !!(st.done || {})[id]; $("spDone").classList.toggle("on", epDone(x, st)); $("spDone").textContent = epDone(x, st) ? (dn ? "✓ مختومة — اضغط للإلغاء" : "✓ مختومة") : "✓ ختمت الحلقة";
   $("spPrev").disabled = id <= 1; $("spNext").disabled = id >= SIRA.length;
   open("spSheet"); $("spSheet").querySelector(".box").scrollTop = 0;
   // تُحتسب الحلقة مقروءةً بعد لحظات من فتحها
@@ -1133,9 +1163,17 @@ function openEp(id) {
     if (!was) toast("🤍 أتممت وِرد السيرة اليوم");
   }, 8000);
 }
+$("spRead").onclick = () => $("spReadT").scrollIntoView({ behavior: "smooth", block: "start" });
+$("spListenBtn").onclick = () => { const h = !$("spListen").hidden; $("spListen").hidden = h; $("spListenBtn").classList.toggle("on", !h); };
+$("spDone").onclick = () => {
+  const st = siraSt(); st.done = st.done || {};
+  if (st.done[epCur]) delete st.done[epCur]; else if (!epDone(SIRA.find(e => e.id === epCur), st)) { st.done[epCur] = 1; toast("✓ ختمت الحلقة، تقبّل الله منك"); }
+  save(); renderSira(); openEp(epCur);
+};
+$("wGo").onclick = () => openEp(nextEp().id);
 $("openSira").onclick = () => go("sira");
 if ($("goTreasures2")) $("goTreasures2").onclick = () => go("treasures");
-$("wPlay").onclick = () => openAudio(true, "book");
+$("wPlay").onclick = () => openAudio(false, "book");
 $("wDhilal").onclick = () => openAudio(false, "dhilal");
 $("wShaj").onclick = () => openAudio(false, "shaj");
 $("spPrev").onclick = () => openEp(epCur - 1);
@@ -1482,6 +1520,7 @@ async function shareFaida(f) {
 }
 
 renderSiraHome();
+
 
 // ----- المشاهدة: مناظر مرسومة وخرائط، بلا تصوير لأي شخص -----
 const MAPP = { makka: [39.83, 21.42, "مكة"], madina: [39.61, 24.47, "المدينة"], badia: [40.4, 21.0, "بادية بني سعد"], abwa: [38.85, 23.1, "الأبواء"], busra: [36.48, 32.5, "بُصرى الشام"],

@@ -412,3 +412,101 @@ SHAJ.alts = [
     : i === 23 ? null : `https://archive.org/download/sudanlib-sayyid-al-sira-al-nabawiyya/${String(i).padStart(2, "0")}.m4a`, // 37 درسًا
   i => `https://archive.org/download/Hajj-sirah/sera_mohmed_said_${String(i + 1).padStart(2, "0")}.mp3`,         // 38 درسًا
 ];
+
+// ----- خرائط السيرة: مرسومة بإحداثيات حقيقية وأسماء عربية، بلا تصوير لأي شخص -----
+function geoMap(c, opt = {}) {
+  const [x1, y1, x2, y2] = c.box, W = 400, H = c.h || 400;
+  const P = (lo, la) => [((lo - x1) / (x2 - x1)) * W, ((y2 - la) / (y2 - y1)) * H];
+  let g = "";
+  (c.areas || []).forEach(a => { const [x, y] = P(a[0], a[1]); g += `<ellipse cx="${x}" cy="${y}" rx="${a[2]}" ry="${a[3]}" fill="${a[5] || "rgba(120,70,40,.28)"}"/>${a[4] ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" fill="rgba(243,220,160,.45)">${a[4]}</text>` : ""}`; });
+  (c.lines || []).forEach(l => { const d = "M" + l.p.map(q => P(q[0], q[1]).join(" ")).join(" L"); g += `<path d="${d}" fill="none" stroke="${l.c || "rgba(243,220,160,.8)"}" stroke-width="${l.w || 3}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ""} stroke-linecap="round" stroke-linejoin="round"/>`; if (l.t) { const [x, y] = P(l.at[0], l.at[1]); g += `<text x="${x}" y="${y}" text-anchor="middle" font-size="12.5" fill="${l.tc || "#f3dca0"}">${l.t}</text>`; } });
+  (c.arrows || []).forEach(a => { const [xa, ya] = P(a[0], a[1]), [xb, yb] = P(a[2], a[3]); g += `<path d="M${xa} ${ya} L${xb} ${yb}" stroke="${a[5] || "#e0805c"}" stroke-width="2.5" marker-end="url(#ah)" fill="none" stroke-dasharray="6 5"/>${a[4] ? `<text x="${(xa + xb) / 2}" y="${(ya + yb) / 2 - 6}" text-anchor="middle" font-size="12" fill="${a[5] || "#e0805c"}">${a[4]}</text>` : ""}`; });
+  (c.pts || []).forEach(p => {
+    const [x, y] = P(p[0], p[1]), k = p[3] || "dot", an = p[4] || "s", hi = opt.hi && opt.hi.includes(p[2]);
+    const col = hi ? "#fff3cf" : "#f3dca0";
+    if (k === "mount") g += `<path d="M${x - 16} ${y + 9} L${x} ${y - 13} L${x + 16} ${y + 9}Z" fill="#6b3a22" stroke="${col}" stroke-opacity=".5"/>`;
+    else if (k === "hill") g += `<path d="M${x - 9} ${y + 5} L${x} ${y - 7} L${x + 9} ${y + 5}Z" fill="#7a4428" stroke="${col}" stroke-opacity=".5"/>`;
+    else if (k === "kaaba") g += `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="#111" stroke="#d9b45f" stroke-width="2"/>`;
+    else if (k === "mosque") g += `<rect x="${x - 7}" y="${y - 5}" width="14" height="10" fill="#1f5e48" stroke="${col}"/>`;
+    else if (k === "camp") g += `<path d="M${x - 9} ${y + 6} L${x} ${y - 7} L${x + 9} ${y + 6}Z" fill="${p[5] || "#c0563c"}"/>`;
+    else if (k === "well") g += `<circle cx="${x}" cy="${y}" r="6" fill="#3a7fb0" stroke="${col}"/>`;
+    else if (k === "fort") g += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="#5a3320" stroke="${col}"/>`;
+    else g += `<circle cx="${x}" cy="${y}" r="${hi ? 7 : 5}" fill="${col}"/>`;
+    if (hi) g += `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#fff3cf"><animate attributeName="r" values="10;22;10" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="2.4s" repeatCount="indefinite"/></circle>`;
+    const o = { s: [0, 24, "middle"], n: [0, -16, "middle"], e: [14, 5, "start"], w: [-14, 5, "end"] }[an];
+    g += `<text x="${x + o[0]}" y="${y + o[1]}" text-anchor="${o[2]}" font-size="${hi ? 15 : 13.5}" font-weight="${hi ? 700 : 400}" fill="${col}" paint-order="stroke" stroke="#0b0f14" stroke-width="3">${p[2]}</text>`;
+  });
+  // في الصفحة العربية (rtl) ينقلب معنى start/end في SVG، فنعكسهما
+  return (`<svg viewBox="0 0 ${W} ${H}" font-family="Amiri,serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#e0805c"/></marker>
+  <radialGradient id="mbg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2a1d14"/><stop offset="1" stop-color="#0b0f14"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#mbg)"/>${g}
+  <text x="${W - 14}" y="24" text-anchor="end" font-size="17" fill="#f3dca0">${c.t}</text><text x="18" y="${H - 14}" text-anchor="start" font-size="11" fill="rgba(243,220,160,.5)">↑ الشمال</text></svg>`).replace(/text-anchor="(start|end)"/g, (m, a) => `text-anchor="${a === "start" ? "end" : "start"}"`);
+}
+const MAPS = {
+  hijaz: { t: "الحجاز ورحلات السيرة", d: "مكة والمدينة وما حولهما: بادية بني سعد، والطائف، وبدر، والحديبية، وخيبر، ومؤتة، وتبوك، وطريق الشام والحبشة.", eps: [3, 5, 11, 15, 19, 21, 24, 25, 26, 28, 29],
+    box: [35.3, 20.3, 41.3, 32.8], h: 520,
+    lines: [{ p: [[38.6, 32.8], [39.2, 27.5], [38.9, 24.8], [39.6, 22.3], [40.3, 20.3]], c: "rgba(0,0,0,0)" }],
+    areas: [[36.6, 25.5, 70, 220, "البحر الأحمر", "rgba(70,120,160,.25)"]],
+    pts: [[39.83, 21.42, "مكة", "kaaba", "e"], [39.61, 24.47, "المدينة", "mosque", "e"], [40.42, 21.27, "الطائف", "dot", "e"], [40.4, 21.0, "بادية بني سعد", "dot", "s"], [38.77, 23.78, "بدر", "well", "w"],
+      [39.5, 21.6, "الحديبية", "dot", "w"], [39.29, 25.7, "خيبر", "fort", "e"], [36.57, 28.38, "تبوك", "dot", "e"], [35.72, 31.1, "مؤتة", "dot", "e"], [36.48, 32.5, "بُصرى", "dot", "e"], [40.1, 21.6, "حنين", "dot", "n"]] },
+  makka: { t: "مكة المكرمة ومشاعرها", d: "الكعبة والمسجد الحرام، وشعب أبي طالب حيث الحصار، وغار حراء في جبل النور حيث نزل الوحي، وغار ثور في الجنوب حيث الهجرة، والتنعيم، وفي الشرق منى ومزدلفة وعرفات.", eps: [1, 2, 7, 8, 9, 13, 16, 19, 27, 30],
+    box: [39.74, 21.33, 40.02, 21.49],
+    areas: [[39.83, 21.425, 30, 18, "", "rgba(217,180,95,.12)"]],
+    lines: [{ p: [[39.826, 21.4225], [39.893, 21.413], [39.936, 21.39], [39.984, 21.355]], c: "rgba(243,220,160,.35)", w: 2, dash: "4 6", t: "طريق المشاعر", at: [39.91, 21.425] }],
+    pts: [[39.8262, 21.4225, "الكعبة", "kaaba", "w"], [39.8335, 21.4235, "شعب أبي طالب", "dot", "n"], [39.8583, 21.4576, "غار حراء (جبل النور)", "mount", "e"], [39.85, 21.377, "غار ثور", "mount", "s"],
+      [39.786, 21.465, "التنعيم", "dot", "w"], [39.893, 21.413, "منى", "camp", "s"], [39.936, 21.39, "مزدلفة", "dot", "n"], [39.984, 21.355, "عرفات", "mount", "s"]],
+    arrows: [[39.79, 21.44, 39.755, 21.48, "إلى المدينة", "rgba(243,220,160,.6)"]] },
+  madina: { t: "المدينة المنورة", d: "المسجد النبوي في قلبها، وقباء في الجنوب، وجبل أحد في الشمال وأمامه جبل الرماة، وجبل سَلْع، ووادي العقيق في الغرب، والحرّتان شرقًا وغربًا، وديار بني قريظة وبني النضير.", eps: [20, 22, 23, 31],
+    box: [39.555, 24.415, 39.67, 24.525],
+    areas: [[39.648, 24.462, 34, 120, "حرّة واقم", "rgba(60,40,30,.55)"], [39.572, 24.462, 30, 110, "حرّة الوبرة", "rgba(60,40,30,.55)"]],
+    lines: [{ p: [[39.585, 24.425], [39.582, 24.46], [39.59, 24.49], [39.6, 24.52]], c: "rgba(90,150,190,.55)", w: 4, t: "وادي العقيق", at: [39.577, 24.5] }],
+    pts: [[39.6111, 24.4672, "المسجد النبوي", "mosque", "e"], [39.6173, 24.4393, "قباء", "mosque", "e"], [39.615, 24.505, "جبل أحد", "mount", "n"], [39.6115, 24.4985, "جبل الرماة", "hill", "w"],
+      [39.6, 24.478, "سَلْع", "mount", "w"], [39.6165, 24.4665, "البقيع", "dot", "s"], [39.636, 24.447, "بنو قريظة", "fort", "e"], [39.626, 24.43, "بنو النضير", "fort", "e"]] },
+  badr: { t: "غزوة بدر الكبرى", d: "المسلمون بالعُدوة الدنيا (القريبة من المدينة)، وقريش بالعُدوة القصوى، والقافلة أسفل منهم نحو الساحل ﴿إِذْ أَنتُم بِالْعُدْوَةِ الدُّنْيَا وَهُم بِالْعُدْوَةِ الْقُصْوَىٰ وَالرَّكْبُ أَسْفَلَ مِنكُمْ﴾. نزل المسلمون عند أقرب ماء من بدر، وبُني للنبي ﷺ عريش يشرف على المعركة.", eps: [21],
+    box: [0, 0, 10, 10],
+    areas: [[5, 5, 120, 60, "وادي بدر", "rgba(200,160,90,.12)"], [1.5, 8.5, 50, 40, "", "rgba(60,40,30,.6)"], [8.5, 1.5, 60, 40, "", "rgba(60,40,30,.6)"]],
+    pts: [[5.2, 5.1, "ماء بدر", "well", "s"], [6.4, 6.4, "العريش", "camp", "e", "#d9b45f"], [6.9, 6.9, "المسلمون — العُدوة الدنيا", "camp", "n", "#3aa07a"], [3.3, 3.2, "قريش — العُدوة القصوى", "camp", "s"], [1.2, 5.5, "القافلة نحو الساحل", "dot", "e"]],
+    arrows: [[9.3, 9.3, 7.4, 7.4, "من المدينة", "#3aa07a"], [1.2, 1.0, 2.9, 2.7, "من مكة"], [3.0, 6.6, 1.5, 5.8, "", "rgba(243,220,160,.5)"]] },
+  uhud: { t: "غزوة أحد", d: "جعل النبي ﷺ جبل أحد خلف ظهر المسلمين، ووضع خمسين راميًا على جبل عينين (جبل الرماة) يحمون ظهر الجيش، وقال: «لا تبرحوا مكانكم». فلما نزل أكثرهم التفّ خالد بن الوليد بالخيل من خلف الجبل.", eps: [22],
+    box: [0, 0, 10, 10],
+    areas: [[5, 8.6, 190, 55, "جبل أحد", "rgba(107,58,34,.85)"], [5, 4.7, 200, 12, "وادي قناة", "rgba(90,150,190,.25)"]],
+    pts: [[5.2, 6.7, "صفوف المسلمين", "camp", "s", "#3aa07a"], [3.4, 5.4, "جبل الرماة (50 راميًا)", "hill", "n"], [5.4, 2.6, "جيش قريش", "camp", "n"], [5.5, 0.8, "↓ إلى المدينة", "dot", "n"]],
+    arrows: [[1.2, 2.4, 1.6, 5.6, "خيل خالد", "#e0805c"], [1.6, 5.6, 3.8, 6.8, ""]] },
+  khandaq: { t: "غزوة الخندق (الأحزاب)", d: "حفر المسلمون الخندق في شمال المدينة بين الحرّتين بمشورة سلمان الفارسي رضي الله عنه، وعسكروا عند جبل سَلْع، ونزلت قريش ومن معها عند مجمع الأسيال، وغطفان إلى جانب أحد، ونقضت بنو قريظة العهد في الجنوب الشرقي.", eps: [23],
+    box: [39.555, 24.415, 39.67, 24.525],
+    areas: [[39.648, 24.462, 34, 120, "حرّة واقم", "rgba(60,40,30,.55)"], [39.572, 24.462, 30, 110, "حرّة الوبرة", "rgba(60,40,30,.55)"]],
+    lines: [{ p: [[39.583, 24.482], [39.598, 24.488], [39.615, 24.487], [39.635, 24.483]], c: "#e0b15c", w: 5, dash: "10 5", t: "الخندق", at: [39.622, 24.477] }],
+    pts: [[39.6111, 24.4672, "المسجد النبوي", "mosque", "e"], [39.6, 24.479, "معسكر المسلمين عند سَلْع", "camp", "w", "#3aa07a"], [39.59, 24.505, "قريش (مجمع الأسيال)", "camp", "w"],
+      [39.625, 24.505, "غطفان", "camp", "e"], [39.615, 24.512, "جبل أحد", "mount", "n"], [39.636, 24.447, "بنو قريظة", "fort", "e"]] },
+};
+const MAP_ORDER = ["hijaz", "makka", "madina", "badr", "uhud", "khandaq"];
+const EP_MAP = { 1: "makka", 2: "makka", 3: "hijaz", 4: "hijaz", 5: "hijaz", 6: "makka", 7: "makka", 8: "makka", 9: "makka", 10: "makka", 11: "hijaz", 12: "makka", 13: "makka", 14: "makka", 15: "hijaz",
+  16: "makka", 17: "makka", 18: "hijaz", 19: "hijaz", 20: "madina", 21: "badr", 22: "uhud", 23: "khandaq", 24: "hijaz", 25: "hijaz", 26: "hijaz", 27: "makka", 28: "hijaz", 29: "hijaz", 30: "makka", 31: "madina" };
+// كلمات تختار الخريطة والمشهد حسب موضوع المقطع المسموع
+const KW_MAP = [[/بدر/, "badr"], [/أحد|الرماة|حمراء الأسد/, "uhud"], [/الخندق|الأحزاب/, "khandaq"], [/قريظة|النضير|قينقاع|قباء|المدينة|يثرب|المسجد النبوي|البقيع|الأنصار|المؤاخاة/, "madina"],
+  [/حراء|ثور|الشعب|عرفة|عرفات|منى|الكعبة|مكة|الحرم|الصفا|أبي قبيس|الفيل|زمزم/, "makka"], [/الطائف|الحبشة|الشام|بصرى|خيبر|مؤتة|حنين|الحديبية|تبوك|حليمة|بني سعد|العقبة|الأبواء/, "hijaz"]];
+const KW_SCENE = [[/الفيل|أبرهة|زمزم/, "kaaba"], [/حليمة|بني سعد|البادية|الرضاع|شق الصدر/, "badia"], [/الغار|حراء|ثور|الوحي|اقرأ/, "cave"], [/الحبشة|النجاشي|البحر/, "sea"], [/الإسراء|المعراج|السماء/, "sky"],
+  [/بدر/, "valley"], [/أحد|الرماة/, "mountain"], [/الخندق|الأحزاب/, "trench"], [/خيبر|حصون|النضير|قينقاع|قريظة/, "fort"], [/الحديبية|الرضوان|العمرة|عمرة/, "tents"], [/عرفة|عرفات|الوداع|الحج/, "arafat"],
+  [/المدينة|يثرب|قباء|المسجد|الأنصار|المؤاخاة|الوفاة|وفاة/, "mosque"], [/قافلة|تجارة|الشام|ميسرة|تبوك|سرية|السرايا|الهجرة|هجرة/, "caravan"], [/مكة|الكعبة|قريش|الحرم|الفتح|الأصنام/, "kaaba"],
+  [/الطائف|ثقيف|حنين|مؤتة/, "valley"], [/الشعب|الحصار|المقاطعة|خديجة|الحزن/, "badia"]];
+const kwPick = (tbl, s) => { for (const [r, v] of tbl) if (r.test(s)) return v; return null; };
+// المكان المذكور في المحطة: يُضاء على الخريطة
+function mapFor(key, text) {
+  const c = MAPS[key]; if (!c) return "";
+  const hi = text ? (c.pts || []).map(p => p[2]).filter(n => n.split(/[ (—]/).some(w => w.length > 2 && text.includes(w))) : [];
+  return geoMap(c, { hi });
+}
+function renderMapGrid() {
+  const G = $("mapGrid"); if (!G) return; G.innerHTML = "";
+  MAP_ORDER.forEach(k => {
+    const c = MAPS[k], e = document.createElement("button"); e.className = "mapcard";
+    e.innerHTML = `${geoMap(c)}<b></b><small></small>`; e.querySelector("b").textContent = c.t; e.querySelector("small").textContent = `${AR(c.eps.length)} ${c.eps.length > 10 ? "حلقة" : "حلقات"}`;
+    e.onclick = () => openMap(k); G.appendChild(e);
+  });
+}
+function openMap(k, hiText) {
+  const c = MAPS[k]; $("mpT").textContent = "🗺 " + c.t; $("mpSvg").innerHTML = mapFor(k, hiText); $("mpD").textContent = c.d;
+  const E = $("mpEps"); E.innerHTML = "";
+  c.eps.forEach(id => { const x = SIRA.find(e => e.id === id), b = document.createElement("button"); b.className = "pill"; b.textContent = `${AR(id)} · ${x.h}`; b.onclick = () => { close($("mapSheet")); openEp(id); }; E.appendChild(b); });
+  open("mapSheet");
+}

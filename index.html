@@ -586,6 +586,36 @@ html[data-font=amiri] body,html[data-font=diwani] body{font-family:"Amiri",serif
 html[data-font=system] body{font-family:system-ui,sans-serif}
 html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.treasure .tx,.dhlist summary b){font-family:"LaylaDiwani","Amiri",serif!important;font-weight:400}
 #fontSeg button:nth-child(2){font-family:"Amiri",serif}#fontSeg button:nth-child(3){font-family:"LaylaDiwani","Amiri",serif}
+
+.epact{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+.epact button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;cursor:pointer}
+.epact button span{font-size:22px}.epact button b{font-size:14px}
+.epact #spWatch{background:linear-gradient(160deg,var(--gold2),var(--gold));color:var(--ongold);border:0}
+.epact button.on{outline:2px solid var(--gold)}
+.spsec{margin:16px 2px 6px;font-weight:700;color:var(--gold2);font-size:14px}.spsec small{font-weight:400;color:var(--mute);font-size:11.5px;margin-inline-start:6px}
+.epout{list-style:none;margin:0;padding:0;counter-reset:o;border-inline-start:2px solid var(--line);margin-inline-start:8px}
+.epout li{position:relative;padding:6px 12px 6px 4px;font-size:13.5px;color:var(--ink2);cursor:pointer;counter-increment:o}
+.epout li::before{content:"";position:absolute;inset-inline-start:-7px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--line)}
+.epout li.now{color:var(--gold2);font-weight:700}.epout li.now::before{background:var(--gold);border-color:var(--gold)}
+.epout li.past{color:var(--mute)}.epout li.past::before{background:var(--line)}
+.epout li small{color:var(--mute);font-size:11px;margin-inline-start:6px}
+.spmap{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#0b0f14;cursor:pointer}
+.spmap svg{display:block;width:100%;height:auto}
+.spdone{margin-top:14px}.spdone.on{background:color-mix(in srgb,var(--emerald) 25%,var(--card));color:var(--ink)}
+.sep.cur{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.eragrp{border:1px solid var(--line);border-radius:18px;margin-bottom:10px;background:color-mix(in srgb,var(--card) 60%,transparent);overflow:hidden}
+.eragrp>summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;font-family:"Amiri",serif;font-size:17px;color:var(--gold2)}
+.eragrp>summary small{font-family:Tajawal,sans-serif;font-size:12px;color:var(--mute)}
+.eragrp>div{padding:0 8px 8px}
+.mapgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.mapcard{padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0b0f14;color:#f3dca0;text-align:right;cursor:pointer;font:inherit}
+.mapcard svg{display:block;width:100%;height:110px}
+.mapcard b{display:block;padding:8px 10px 2px;font-size:13px}.mapcard small{display:block;padding:0 10px 9px;font-size:11px;color:rgba(243,220,160,.65)}
+.mpbig{border-radius:18px;overflow:hidden;background:#0b0f14;border:1px solid var(--line)}.mpbig svg{display:block;width:100%;height:auto}
+.mpeps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.aulib{border:1px solid var(--line);border-radius:18px;margin:12px 0;background:var(--card);overflow:hidden}
+.aulib>summary{padding:14px;cursor:pointer;list-style:none;font-weight:700;color:var(--gold2)}.aulib>summary small{font-weight:400;color:var(--mute);font-size:12px;margin-inline-start:6px}
+.aulib>.ausrc{margin:0 10px 8px;width:calc(100% - 20px)}
 </style>
 </head>
 <body>
@@ -713,23 +743,27 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     <p>على صاحبها أفضل الصلاة وأتمّ التسليم</p>
   </div>
   <div class="wird">
-    <div class="wtop"><span>وِرد اليوم</span><span id="wStreak"></span></div>
+    <div class="wtop"><span>وِردك اليوم</span><span id="wStreak"></span></div>
     <div class="wmain">
       <span class="wring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="arc" id="wArc" pathLength="100"/></svg><b id="wMin">0</b><small>من 15 دقيقة</small></span>
-      <span class="wtx"><b id="wMaj"></b><small>من «تهذيب سيرة ابن هشام» — عبد السلام هارون، كتاب مسموع كامل</small>
-        <button class="btn gold" id="wPlay">▶ تابع الاستماع</button></span>
+      <span class="wtx"><small id="wEra"></small><b id="wEp"></b><small>اقرأها أو شاهدها أو استمع ربع ساعة</small>
+        <button class="btn gold" id="wGo">▶ تابع</button></span>
     </div>
     <div class="wbook"><div class="qbar"><i id="wBook"></i></div><span id="wBookT"></span></div>
   </div>
-  <div class="sera">🎬 الحلقات: اقرأ وشاهد واستمع</div>
-  <p class="note" style="margin:-2px 4px 8px">قراءة حلقةٍ تُتمّ وِرد اليوم أيضًا · <span id="siraTxt"></span></p>
+  <div class="sera">📖 حلقات السيرة</div>
+  <p class="note" style="margin:-2px 4px 8px">في كل حلقة: 🎬 شاهد · 📖 اقرأ · 🎧 استمع — من النسب الشريف إلى الرفيق الأعلى ﷺ</p>
   <div id="siraList"></div>
-  <p class="note" style="text-align:center">السيرة كاملةً في 31 حلقة: من النسب الشريف إلى الرفيق الأعلى ﷺ</p>
-  <div class="sera">🎧 مكتبة الاستماع</div>
-  <button class="ausrc" id="wDhilal"><span class="ic">🎙</span><span style="flex:1"><b>في ظلال السيرة</b><small>إعداد محمد الصوياني وتقديم حمد الدريهم — إذاعة القرآن الكريم · 384 حلقة قصيرة تروي السيرة بأسلوب مؤثّر، من المولد إلى خيبر</small></span><span class="ch">‹</span></button>
-  <button class="ausrc" id="wShaj"><span class="ic">📚</span><span style="flex:1"><b>السيرة النبوية كاملة</b><small>دروس الشيخ محمد سيد حاج رحمه الله · 38 درسًا من المولد إلى الوفاة</small></span><span class="ch">‹</span></button>
-  <p class="note" style="margin:0 4px 6px">⬇ يمكنك تنزيل أي تسجيل ليُسمع دون إنترنت</p>
+  <div class="sera">🗺 خرائط السيرة</div>
+  <div class="mapgrid" id="mapGrid"></div>
   <div class="faida" id="siraFaida"></div>
+  <details class="aulib" id="auLib">
+    <summary>🎧 المكتبة الصوتية الكاملة <small>للاستماع المتواصل</small></summary>
+    <button class="ausrc" id="wDhilal"><span class="ic">🎙</span><span style="flex:1"><b>الرواية القصصية</b><small>«في ظلال السيرة» — إذاعة القرآن الكريم · 384 حلقة قصيرة من المولد إلى خيبر</small></span><span class="ch">‹</span></button>
+    <button class="ausrc" id="wShaj"><span class="ic">📚</span><span style="flex:1"><b>الشرح والدروس</b><small>الشيخ محمد سيد حاج رحمه الله · 38 درسًا من المولد إلى الوفاة</small></span><span class="ch">‹</span></button>
+    <button class="ausrc" id="wPlay"><span class="ic">📕</span><span style="flex:1"><b>الكتاب مسموعًا كاملًا</b><small>«تهذيب سيرة ابن هشام» — عبد السلام هارون · 77 مجلسًا</small></span><span class="ch">‹</span></button>
+    <p class="note" style="margin:0 4px 6px">⬇ يمكنك تنزيل أي تسجيل ليُسمع دون إنترنت</p>
+  </details>
 </section>
 
   <!-- الكنوز -->
@@ -821,13 +855,32 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 <div class="sheet" id="spSheet"><div class="box sp">
   <div class="rdtop"><span class="rdcat" id="spEra"></span><span class="rdno" id="spNo"></span></div>
   <h3 class="sph" id="spT"></h3>
-  <button class="btn gold spwatch" id="spWatch">🎬 شاهد الحلقة</button>
+  <div class="epact">
+    <button id="spWatch"><span>🎬</span><b>شاهد</b></button>
+    <button id="spRead"><span>📖</span><b>اقرأ</b></button>
+    <button id="spListenBtn"><span>🎧</span><b>استمع</b></button>
+  </div>
   <button class="spwatch2" id="spWatch2" hidden></button>
   <div class="splist" id="spListen" hidden></div>
+  <div class="spsec">🧭 فهرس الحلقة <small id="spOutN"></small></div>
+  <ol class="epout" id="spOutline"></ol>
+  <div class="spsec">🗺 خريطة الحلقة <small id="spMapT"></small></div>
+  <button class="spmap" id="spMap"></button>
+  <div class="spsec" id="spReadT">📖 نص الحلقة</div>
   <div class="sptext" id="spText"></div>
   <small class="rdsrc" id="spSrc"></small>
   <div class="faida" id="spFaida" hidden></div>
+  <button class="btn spdone" id="spDone">✓ ختمت الحلقة</button>
   <div class="rdnav"><button class="pill" id="spPrev">› السابقة</button><button class="pill" id="spShare">مشاركة ↗</button><button class="pill gold" id="spNext">التالية ‹</button></div>
+  <button class="btn" data-close>رجوع</button>
+</div></div>
+
+<!-- خرائط السيرة -->
+<div class="sheet" id="mapSheet"><div class="box">
+  <h2 id="mpT"></h2>
+  <div class="mpbig" id="mpSvg"></div>
+  <p class="note" id="mpD"></p>
+  <div class="mpeps" id="mpEps"></div>
   <button class="btn" data-close>رجوع</button>
 </div></div>
 
