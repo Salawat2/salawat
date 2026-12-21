@@ -12,11 +12,6 @@ table{width:100%;border-collapse:collapse;margin-top:18px;font-size:.9rem}td,th{
 <h1>إحصاءات تطبيق صلوات</h1>
 <p>عدد تحميلات التطبيق من صفحة الإصدارات، وعدد مرات تحقّق التطبيق المثبّت من التحديثات (مرة كل 3 ساعات على الأكثر لكل جهاز، فهي تقريبٌ لعدد المستعملين النشطين). والتحميل يشمل التحديثات من داخل التطبيق.</p>
 <div class="g"><div class="c"><b id="dl">…</b><small>تنزيل لملف التطبيق (مع التحديثات)</small></div><div class="c"><b id="op">…</b><small>تحقُّق من التحديث (تقريب للنشطين)</small></div></div>
-<h2 style="color:var(--gold);font-size:1.1rem;margin:22px 0 6px">المستعملون في اليوم</h2>
-<p style="margin-bottom:8px">كل جهاز يُحسب مرة واحدة في اليوم الذي يُفتح فيه التطبيق، بلا اسم ولا رقم جهاز. يعمل في الإصدارات التي فيها العدّاد فقط.</p>
-<div class="g"><div class="c"><b id="today">…</b><small>اليوم حتى الآن</small></div><div class="c"><b id="avg">…</b><small>متوسط آخر 7 أيام</small></div></div>
-<table><thead><tr><th>اليوم</th><th>مستعملون</th></tr></thead><tbody id="dt"></tbody></table>
-<h2 style="color:var(--gold);font-size:1.1rem;margin:22px 0 0">الإصدارات</h2>
 <table><thead><tr><th>الإصدار</th><th>التاريخ</th><th>تحميل</th><th>تحقُّق</th></tr></thead><tbody id="t"></tbody></table>
 <p id="note" style="margin-top:14px;font-size:.85rem"></p>
 </main><script>
@@ -25,12 +20,6 @@ let d=0,o=0;const T=document.getElementById("t");
 all.filter(x=>x.tag_name!=="ping").forEach(x=>{const f=n=>(x.assets.find(a=>a.name===n)||{}).download_count||0,a=f("salawat.apk"),b=f("version.json");d+=a;o+=b;
  const tr=document.createElement("tr");[x.tag_name,new Date(x.created_at).toLocaleDateString("ar"),a,b].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});T.appendChild(tr)});
 document.getElementById("dl").textContent=d.toLocaleString("ar");document.getElementById("op").textContent=o.toLocaleString("ar");
-try{const P=all.find(x=>x.tag_name==="ping"),now=P?((P.assets.find(a=>a.name==="day.txt")||{}).download_count||0):0;
- let J={};try{J=await (await fetch("daily.json?"+Date.now())).json()}catch(e){}
- const ks=Object.keys(J).sort(),rows=[];let prev=0;ks.forEach(k=>{rows.push([k,Math.max(0,J[k]-prev)]);prev=J[k]});
- document.getElementById("today").textContent=Math.max(0,now-prev).toLocaleString("ar");
- const l7=rows.slice(-7);document.getElementById("avg").textContent=l7.length?(Math.round(l7.reduce((a,r)=>a+r[1],0)/l7.length*10)/10).toLocaleString("ar"):"—";
- const DT=document.getElementById("dt");rows.slice().reverse().slice(0,30).forEach(r=>{const tr=document.createElement("tr");[new Date(r[0]).toLocaleDateString("ar"),r[1].toLocaleString("ar")].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});DT.appendChild(tr)});}catch(e){}
 document.getElementById("note").textContent="الأرقام تُحسب من الإصدار الأول المحفوظ برقمه؛ ما قبل ذلك لم يُحفظ.";}
 catch(e){document.getElementById("note").textContent="تعذّر جلب الأرقام الآن، أعد المحاولة بعد قليل."}})();
 </script></body></html>
