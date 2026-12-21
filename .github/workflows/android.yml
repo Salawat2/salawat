@@ -4,6 +4,8 @@ name: Android APK
 on:
   push:
     branches: [main]
+    # صفحات لا تدخل في التطبيق: تعديلها لا يُصدر نسخة جديدة
+    paths-ignore: ["stats/**", "app/**", "README.md", "**.md"]
   workflow_dispatch:
 
 permissions:
