@@ -55,7 +55,12 @@ jobs:
         run: |
           # كل إصدار يُحفظ برقمه فتتراكم أعداد التحميل، ورابط releases/latest يشير دائمًا إلى أحدثها
           gh release delete latest --yes --cleanup-tag || true
-          echo "{\"code\": $GITHUB_RUN_NUMBER, \"notes\": $(git log -1 --pretty=%s | tr -d '\n' | jq -Rs .)}" > version.json
+          # [silent] في رسالة التعديل: نسخة جديدة للتحميل دون أن يُعرض التحديث على المستعملين الحاليين
+          CODE=$GITHUB_RUN_NUMBER
+          if git log -1 --pretty=%B | grep -qF '[silent]'; then
+            PREV=$(curl -sfL https://github.com/salawat2/salawat/releases/latest/download/version.json | jq -r .code) && [ -n "$PREV" ] && CODE=$PREV
+          fi
+          echo "{\"code\": $CODE, \"notes\": $(git log -1 --pretty=%s | sed 's/ *\[silent\]//' | tr -d '\n' | jq -Rs .)}" > version.json
           gh release create "v$GITHUB_RUN_NUMBER" salawat.apk version.json --latest \
             --target "$GITHUB_SHA" \
             --title "تطبيق أندرويد — إصدار $GITHUB_RUN_NUMBER" \

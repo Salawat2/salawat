@@ -1,0 +1,36 @@
+# يحفظ كل ليلة عدد تنزيل ملف العدّاد اليومي؛ الفرق بين يومين = عدد من استعمل التطبيق في ذلك اليوم
+name: Daily users
+
+on:
+  schedule:
+    - cron: "57 21 * * *"   # قرابة منتصف الليل بتوقيت الشام
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/daily.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure counter file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ping >/dev/null 2>&1 || { echo ping > day.txt; gh release create ping day.txt --latest=false \
+            --title "عدّاد يومي (لا تحذفه)" --notes "ملف صغير يجلبه التطبيق مرة في اليوم ليُحسب عدد المستعملين، بلا أي هوية."; }
+      - name: Record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(gh api repos/salawat2/salawat/releases/tags/ping --jq '[.assets[]|select(.name=="day.txt")|.download_count][0] // 0')
+          D=$(TZ=Asia/Damascus date +%F)
+          F=stats/daily.json; [ -f $F ] || echo '{}' > $F
+          jq --arg d "$D" --argjson n "$N" '.[$d]=$n' $F > t && mv t $F
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $F; git diff --cached --quiet || { git commit -m "Daily users $D"; git push; }
