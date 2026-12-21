@@ -73,7 +73,7 @@ class StreakWidget : AppWidgetProvider() {
             val s = Store.streak(c); val goal = goal(c); val t = Store.theme(c)
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setInt(R.id.w_root, "setBackgroundResource", t.wbg)
-            v.setImageViewBitmap(R.id.w_ring, ring(c, s.today, goal, t))
+            v.setImageViewBitmap(R.id.w_ring, shamsa(s.today, goal, t, true))
             v.setTextViewText(R.id.w_today, s.today.toString()); v.setTextColor(R.id.w_today, t.i(t.ink))
             v.setTextViewText(R.id.w_goal, if (s.today >= goal) "أتممت ✓" else "من $goal"); v.setTextColor(R.id.w_goal, t.i(t.gold))
             v.setImageViewBitmap(R.id.w_moons, moons(c, t))
@@ -90,6 +90,7 @@ class StreakWidget : AppWidgetProvider() {
             v.setInt(R.id.w_plus, "setBackgroundResource", t.wgold); v.setTextColor(R.id.w_plus, t.i(t.ongold))
             v.setInt(R.id.w_plus100, "setBackgroundResource", t.wout); v.setTextColor(R.id.w_plus100, t.i(t.gold2))
             v.setOnClickPendingIntent(R.id.w_plus, plusIntent(c, 1, 1))
+            v.setOnClickPendingIntent(R.id.w_core, plusIntent(c, 1, 9))
             v.setOnClickPendingIntent(R.id.w_plus100, plusIntent(c, 33, 4))
             v.setInt(R.id.w_undo, "setBackgroundResource", t.wout); v.setTextColor(R.id.w_undo, t.i(t.gold2))
             v.setOnClickPendingIntent(R.id.w_undo, plusIntent(c, -1, 8))
@@ -124,7 +125,7 @@ class StreakWidget : AppWidgetProvider() {
                 p.style = Paint.Style.FILL; p.color = t.i(t.gold2)
                 if (f >= 1f) cv.drawCircle(x, y, r, p)
                 else if (f > 0f) { cv.save(); cv.clipRect(x + r - 2 * r * f, y - r, x + r, y + r); cv.drawCircle(x, y, r, p); cv.restore() }
-                else { p.alpha = 70; cv.save(); cv.clipRect(x + r * .45f, y - r, x + r, y + r); cv.drawCircle(x, y, r, p); cv.restore(); p.alpha = 255 }
+                else { p.alpha = 45; cv.save(); cv.clipRect(x + r * .72f, y - r, x + r, y + r); cv.drawCircle(x, y, r, p); cv.restore(); p.alpha = 255 }
                 p.color = t.i(t.ink2); cv.drawText(names[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1], x, h - 4f, p)
                 cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
             }
@@ -161,7 +162,7 @@ class MiniWidget : AppWidgetProvider() {
 }
 
 /** شمسة الويدجت الصغير: زخرفة خارجية وقوس الهدف ودائرة في الوسط */
-fun shamsa(today: Int, goal: Int, t: Themes.P): Bitmap {
+fun shamsa(today: Int, goal: Int, t: Themes.P, beads: Boolean = false): Bitmap {
     val size = 300; val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val cv = Canvas(b)
     val p = Paint(Paint.ANTI_ALIAS_FLAG); val gold = t.i(t.gold2)
     p.style = Paint.Style.FILL; p.color = (gold and 0x00FFFFFF) or 0xCC000000.toInt()
@@ -170,8 +171,14 @@ fun shamsa(today: Int, goal: Int, t: Themes.P): Bitmap {
     p.strokeWidth = 14f; p.strokeCap = Paint.Cap.ROUND; p.color = t.i(t.track); cv.drawCircle(150f, 150f, 116f, p)
     val f = if (goal <= 0) 0f else minOf(1f, today.toFloat() / goal)
     if (f > 0f) { p.color = gold; cv.drawArc(android.graphics.RectF(34f, 34f, 266f, 266f), -90f, 360f * f, false, p) }
-    p.style = Paint.Style.FILL; p.color = t.i(t.card2); cv.drawCircle(150f, 150f, 98f, p)
-    p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = (gold and 0x00FFFFFF) or 0x66000000; cv.drawCircle(150f, 150f, 98f, p)
+    if (beads) { // حبّات المسبحة الـ33 تضيء مع كل دورة، كما في شمسة التطبيق
+        val lit = if (today <= 0) 0 else (today % 33).let { if (it == 0) 33 else it }
+        p.style = Paint.Style.FILL
+        for (i in 0 until 33) { val a = i / 33.0 * 2 * Math.PI - Math.PI / 2; val x = (150 + 96 * cos(a)).toFloat(); val y = (150 + 96 * sin(a)).toFloat()
+            p.color = if (i < lit) gold else t.i(t.track); cv.drawCircle(x, y, 5.5f, p) }
+    }
+    p.style = Paint.Style.FILL; p.color = t.i(t.card2); cv.drawCircle(150f, 150f, if (beads) 82f else 98f, p)
+    p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = (gold and 0x00FFFFFF) or 0x66000000; cv.drawCircle(150f, 150f, if (beads) 82f else 98f, p)
     return b
 }
 

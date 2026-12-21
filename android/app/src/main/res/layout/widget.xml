@@ -11,8 +11,9 @@
     android:background="@drawable/wbg_1">
 
     <FrameLayout
-        android:layout_width="112dp"
-        android:layout_height="112dp">
+        android:id="@+id/w_core"
+        android:layout_width="118dp"
+        android:layout_height="118dp">
         <ImageView
             android:id="@+id/w_ring"
             android:layout_width="match_parent"
