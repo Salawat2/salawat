@@ -144,7 +144,7 @@ class MainActivity : Activity() {
 
     fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
     override fun onDestroy() { if (live === this) live = null; AudioService.stop(this); super.onDestroy() }
-    override fun onResume() { super.onResume(); current = this; pullPending(); Updater.dailyPing(this) }
+    override fun onResume() { super.onResume(); current = this; pullPending() }
     override fun onPause() { super.onPause(); if (current === this) current = null; StreakWidget.updateAll(this) }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
 

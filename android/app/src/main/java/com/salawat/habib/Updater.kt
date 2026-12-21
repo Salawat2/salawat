@@ -37,22 +37,6 @@ object Updater {
         throw last ?: Exception("no update source")
     }
 
-    /** عدّاد بلا هوية: مرة في اليوم يجلب ملفًا صغيرًا من GitHub، فيزيد عدد تنزيله واحدًا.
-     *  لا يُرسَل اسم ولا رقم جهاز ولا أي بيانات؛ الفرق اليومي في العدد = المستعملون في ذلك اليوم */
-    fun dailyPing(c: Context) {
-        val p = c.getSharedPreferences("salawat", Context.MODE_PRIVATE)
-        val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-        if (p.getString("ping_day", "") == day) return
-        Thread {
-            try {
-                val con = URL("https://github.com/salawat2/salawat/releases/download/ping/day.txt").openConnection() as HttpURLConnection
-                con.connectTimeout = 10_000; con.readTimeout = 10_000; con.instanceFollowRedirects = true
-                con.inputStream.use { it.readBytes() }
-                p.edit().putString("ping_day", day).apply()
-            } catch (_: Exception) {}
-        }.start()
-    }
-
     fun installedCode(c: Context): Long {
         val pi = c.packageManager.getPackageInfo(c.packageName, 0)
         @Suppress("DEPRECATION")
