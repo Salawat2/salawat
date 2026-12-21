@@ -1,0 +1,18 @@
+# إصلاح لمرة واحدة: يعيد رقم الإصدار في v73 إلى 72 حتى لا يُعرض تحديث على المستعملين
+name: Fix v73 code
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/fix.yml"]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v73 -R "$GITHUB_REPOSITORY" -p version.json -O v.json
+          jq '.code=72' v.json > version.json && cat version.json
+          gh release upload v73 version.json --clobber -R "$GITHUB_REPOSITORY"
