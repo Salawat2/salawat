@@ -10,9 +10,9 @@ main{max-width:520px;margin:auto}h1{color:var(--gold);font-size:1.5rem;margin:0 
 table{width:100%;border-collapse:collapse;margin-top:18px;font-size:.9rem}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:start}th{color:var(--ink2);font-weight:400}
 </style></head><body><main>
 <h1>إحصاءات تطبيق صلوات</h1>
-<p>عدد تحميلات التطبيق من صفحة الإصدارات، وعدد مرات تحقّق التطبيق المثبّت من التحديثات (تقريبٌ لعدد مرات فتحه).</p>
-<div class="g"><div class="c"><b id="dl">…</b><small>تحميل للتطبيق</small></div><div class="c"><b id="op">…</b><small>مرة فُتح فيها التطبيق</small></div></div>
-<table><thead><tr><th>الإصدار</th><th>التاريخ</th><th>تحميل</th><th>فتح</th></tr></thead><tbody id="t"></tbody></table>
+<p>عدد تحميلات التطبيق من صفحة الإصدارات، وعدد مرات تحقّق التطبيق المثبّت من التحديثات (مرة كل 3 ساعات على الأكثر لكل جهاز، فهي تقريبٌ لعدد المستعملين النشطين). والتحميل يشمل التحديثات من داخل التطبيق.</p>
+<div class="g"><div class="c"><b id="dl">…</b><small>تنزيل لملف التطبيق (مع التحديثات)</small></div><div class="c"><b id="op">…</b><small>تحقُّق من التحديث (تقريب للنشطين)</small></div></div>
+<table><thead><tr><th>الإصدار</th><th>التاريخ</th><th>تحميل</th><th>تحقُّق</th></tr></thead><tbody id="t"></tbody></table>
 <p id="note" style="margin-top:14px;font-size:.85rem"></p>
 </main><script>
 (async()=>{try{let all=[],pg=1;while(true){const r=await fetch(`https://api.github.com/repos/Salawat2/salawat/releases?per_page=100&page=${pg}`);const a=await r.json();if(!Array.isArray(a)||!a.length)break;all=all.concat(a);if(a.length<100)break;pg++}
