@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     # صفحات لا تدخل في التطبيق: تعديلها لا يُصدر نسخة جديدة
-    paths-ignore: ["stats/**", "app/**", "README.md", "**.md"]
+    paths-ignore: ["stats/**", "app/**", "README.md", "**.md", ".github/workflows/daily.yml", ".github/workflows/fix.yml"]
   workflow_dispatch:
 
 permissions:
@@ -58,7 +58,8 @@ jobs:
           # [silent] في رسالة التعديل: نسخة جديدة للتحميل دون أن يُعرض التحديث على المستعملين الحاليين
           CODE=$GITHUB_RUN_NUMBER
           if git log -1 --pretty=%B | grep -qF '[silent]'; then
-            PREV=$(curl -sfL https://github.com/salawat2/salawat/releases/latest/download/version.json | jq -r .code) && [ -n "$PREV" ] && CODE=$PREV
+            T=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '[.[]|select(.tag_name|test("^v[0-9]+$"))][0].tag_name')
+            gh release download "$T" -p version.json -O prev.json && P=$(jq -r .code prev.json) && [ -n "$P" ] && CODE=$P
           fi
           echo "{\"code\": $CODE, \"notes\": $(git log -1 --pretty=%s | sed 's/ *\[silent\]//' | tr -d '\n' | jq -Rs .)}" > version.json
           gh release create "v$GITHUB_RUN_NUMBER" salawat.apk version.json --latest \
