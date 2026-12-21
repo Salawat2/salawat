@@ -45,9 +45,9 @@ object Updater {
 
     fun versionName(c: Context): String = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: ""
 
-    /** manual: من زر الإعدادات (يُبلغ بالنتيجة دائمًا). التلقائي: مرة كل 6 ساعات على الأكثر */
+    /** manual: من زر الإعدادات (يُبلغ بالنتيجة دائمًا). التلقائي: مرة كل 3 ساعات على الأكثر */
     fun check(a: Activity, manual: Boolean, report: (String) -> Unit = {}) {
-        if (!manual && System.currentTimeMillis() - Store.lastUpdateCheck(a) < 6 * 3600_000L) return
+        if (!manual && System.currentTimeMillis() - Store.lastUpdateCheck(a) < 3 * 3600_000L) return
         Thread {
             try {
                 val o = fetchVersion()
@@ -66,7 +66,7 @@ object Updater {
     /** فحص في الخلفية (من المنبّهات، والتطبيق مغلق): إن وُجد إصدار أحدث يصل إشعار مرة واحدة لكل إصدار */
     fun backgroundCheck(c: Context) {
         val p = c.getSharedPreferences("salawat", Context.MODE_PRIVATE)
-        if (System.currentTimeMillis() - p.getLong("upd_bg_at", 0) < 6 * 3600_000L) return
+        if (System.currentTimeMillis() - p.getLong("upd_bg_at", 0) < 3 * 3600_000L) return
         p.edit().putLong("upd_bg_at", System.currentTimeMillis()).apply()
         try {
             val o = fetchVersion()
