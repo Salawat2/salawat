@@ -51,9 +51,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # كل إصدار يُحفظ برقمه فتتراكم أعداد التحميل، ورابط releases/latest يشير دائمًا إلى أحدثها
           gh release delete latest --yes --cleanup-tag || true
           echo "{\"code\": $GITHUB_RUN_NUMBER, \"notes\": $(git log -1 --pretty=%s | tr -d '\n' | jq -Rs .)}" > version.json
-          gh release create latest salawat.apk version.json \
+          gh release create "v$GITHUB_RUN_NUMBER" salawat.apk version.json --latest \
             --target "$GITHUB_SHA" \
             --title "تطبيق أندرويد — إصدار $GITHUB_RUN_NUMBER" \
             --notes "حمّل salawat.apk على جوالك وثبّته. بعد التثبيت: اضغط مطولًا على الشاشة الرئيسية ← الأدوات (Widgets) ← «صلِّ على الحبيب» لإضافة الويدجت."
