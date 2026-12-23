@@ -707,8 +707,7 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 .sart .hill{fill:color-mix(in srgb,var(--gold) 22%,var(--card));stroke:var(--gold);stroke-width:1.2}.sart .dome{stroke:var(--gold);stroke-width:1.6;fill:color-mix(in srgb,var(--emerald) 30%,var(--card))}
 .sart .palm{stroke-width:2}.sart .ground{stroke:var(--gold);stroke-width:1.6}.sart .st{fill:var(--gold);opacity:.75}
 .sirahero .shamsa{position:absolute;top:13%;left:50%;width:15%;height:auto;aspect-ratio:1;margin:0 0 0 -7.5%}
-.sirahero h2{position:absolute;top:36%;left:0;right:0;margin:0;font-size:36px}
-.sirahero p{position:absolute;top:57%;left:0;right:0;margin:0}
+.sart .t1,.sart .t2{stroke:none}.sart .t1{font-family:"LaylaDiwani","Amiri",serif;font-size:36px;fill:var(--gold2)}.sart .t2{font-family:"Amiri",serif;font-size:14px;fill:var(--ink2)}
 .eramaps{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.eramaps::-webkit-scrollbar{display:none}
 .eramaps .mapcard{flex:0 0 46%;max-width:180px}.eramaps .mapcard svg{height:86px}.eramaps .mapcard b{font-size:11.5px;line-height:1.6}
 </style>
@@ -842,18 +841,18 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
   <!-- السيرة النبوية -->
   <section class="view sirabox" id="v-sira">
   <div class="sirahero">
-    <svg class="sart" viewBox="0 0 360 250" aria-hidden="true">
+    <svg class="sart" viewBox="0 0 360 250" role="img" aria-label="السيرة النبوية">
       <path class="arch" d="M38 232V112C38 58 118 46 180 12C242 46 322 58 322 112V232"/>
       <path class="arch in" d="M48 232V114C48 66 122 56 180 24C238 56 312 66 312 114V232"/>
       <path class="hill" d="M14 232L64 204L86 214L112 196L156 232Z"/>
       <g class="dome"><path d="M236 232V204H312V232M248 204C248 176 300 176 300 204M274 183V170M228 232V172L233 162L238 172V232M316 232V172L321 162L326 172V232M266 232V220A8 8 0 0 1 282 220V232"/></g>
       <g class="palm"><g transform="translate(204 206) scale(0.8)"><path d="M0 26 C2 12-2 2 1-10M1-10C-8-20-18-17-22-7M1-10C-4-24-14-25-20-21M1-10C4-24 14-25 20-20M1-10C10-20 19-17 23-6" style="stroke:var(--emerald)"/></g><g transform="translate(336 210) scale(0.7)"><path d="M0 26 C2 12-2 2 1-10M1-10C-8-20-18-17-22-7M1-10C-4-24-14-25-20-21M1-10C4-24 14-25 20-20M1-10C10-20 19-17 23-6" style="stroke:var(--emerald)"/></g><g transform="translate(28 212) scale(0.7)"><path d="M0 26 C2 12-2 2 1-10M1-10C-8-20-18-17-22-7M1-10C-4-24-14-25-20-21M1-10C4-24 14-25 20-20M1-10C10-20 19-17 23-6" style="stroke:var(--emerald)"/></g></g>
       <path class="ground" d="M8 232H352"/>
+      <text class="t1" x="180" y="126" text-anchor="middle" direction="rtl">السيرة النبوية</text>
+      <text class="t2" x="180" y="153" text-anchor="middle" direction="rtl">على صاحبها أفضل الصلاة وأتمّ التسليم</text>
       <path class="st" transform="translate(70 54) scale(0.7)" d="M0-10 2.5-2.500 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z"/><path class="st" transform="translate(292 48) scale(0.9)" d="M0-10 2.5-2.500 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z"/><path class="st" transform="translate(324 90) scale(0.5)" d="M0-10 2.5-2.500 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z"/><path class="st" transform="translate(34 98) scale(0.5)" d="M0-10 2.5-2.500 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z"/><path class="st" transform="translate(110 28) scale(0.4)" d="M0-10 2.5-2.500 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z"/><path class="st" transform="translate(254 22) scale(0.4)" d="M0-10 2.5-2.500 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z"/>
     </svg>
     <svg class="shamsa" viewBox="0 0 120 120" aria-hidden="true"><g id="shamsaG"></g></svg>
-    <h2>السيرة النبوية</h2>
-    <p>على صاحبها أفضل الصلاة وأتمّ التسليم</p>
   </div>
   <div class="wird">
     <div class="wtop"><span>وِردك اليوم</span><span id="wStreak"></span></div>
