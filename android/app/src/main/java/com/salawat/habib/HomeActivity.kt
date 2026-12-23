@@ -19,7 +19,7 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
 /** يعرض ملفات الموقع نفسها من داخل التطبيق (دون إنترنت)، ويربطها بالويدجت والتذكير */
-class MainActivity : Activity() {
+class HomeActivity : Activity() {
 
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -28,8 +28,8 @@ class MainActivity : Activity() {
     private var loaded = false
 
     companion object {
-        var current: MainActivity? = null
-        var live: MainActivity? = null
+        var current: HomeActivity? = null
+        var live: HomeActivity? = null
         private const val PICK_FILE = 7
         private const val SAVE_FILE = 8
         private const val HOST = "https://appassets.androidplatform.net/assets/www/index.html"
@@ -62,7 +62,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(Bridge(), "AndroidBridge")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
-                    if (r.url.toString().startsWith(SiraFiles.PREFIX)) SiraFiles.serve(this@MainActivity, r) else loader.shouldInterceptRequest(r.url)
+                    if (r.url.toString().startsWith(SiraFiles.PREFIX)) SiraFiles.serve(this@HomeActivity, r) else loader.shouldInterceptRequest(r.url)
 
                 override fun onPageFinished(v: WebView, url: String) { loaded = true; flushFeed(); flushOpen(); hideSplash() }
 
@@ -83,7 +83,7 @@ class MainActivity : Activity() {
         splash = android.widget.FrameLayout(this).apply {
             setBackgroundColor(pal.i(pal.bg))
             val d = resources.displayMetrics.density
-            addView(android.widget.ImageView(this@MainActivity).apply {
+            addView(android.widget.ImageView(this@HomeActivity).apply {
                 setImageResource(R.drawable.ic_fg); setColorFilter(pal.i(pal.gold))
             }, android.widget.FrameLayout.LayoutParams((200 * d).toInt(), (200 * d).toInt(), android.view.Gravity.CENTER))
         }
@@ -146,6 +146,7 @@ class MainActivity : Activity() {
     override fun onDestroy() { if (live === this) live = null; AudioService.stop(this); super.onDestroy() }
     override fun onResume() { super.onResume(); current = this; pullPending() }
     override fun onPause() { super.onPause(); if (current === this) current = null; StreakWidget.updateAll(this) }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) Icons.apply(this) }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
 
     @Deprecated("Deprecated in Java")
@@ -177,11 +178,11 @@ class MainActivity : Activity() {
 
     /** ما تستطيع الصفحة طلبه من أندرويد */
     inner class Bridge {
-        private val ctx get() = this@MainActivity
+        private val ctx get() = this@HomeActivity
 
         @JavascriptInterface
         fun sync(json: String) {
-            Store.sync(ctx, json); StreakWidget.updateAll(ctx); Reminder.quick(ctx)
+            Store.sync(ctx, json); StreakWidget.updateAll(ctx); Reminder.quick(ctx); Reminder.scheduleSunnah(ctx)
             val id = Store.themeId(ctx)
             runOnUiThread { applySplashTheme(id); val p = Themes.of(id); window.statusBarColor = p.i(p.bg); window.navigationBarColor = p.i(p.bg) }
         }
@@ -233,6 +234,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun takePending(): String = Store.takePending(ctx)
+
+        @JavascriptInterface
+        fun takeSunnah(): String = Store.takeSunnah(ctx)
+
+        @JavascriptInterface
+        fun setIcon(theme: String) = Icons.request(ctx, theme)
 
         @JavascriptInterface
         fun getReminder(): String = JSONObject()
@@ -375,12 +382,15 @@ class MainActivity : Activity() {
             val nm = ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("notes", "الأوسمة والمحطات", android.app.NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(true) })
             val open = android.app.PendingIntent.getActivity(ctx, 41,
-                Intent(ctx, MainActivity::class.java).putExtra("notes", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                Intent(ctx, HomeActivity::class.java).putExtra("notes", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
             @Suppress("DEPRECATION")
             val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(ctx, "notes") else android.app.Notification.Builder(ctx)
-            b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentTitle(title).setContentText(text)
+            b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(ctx)).setColor(0xFFD9B45F.toInt()).setContentTitle(title).setContentText(text)
                 .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
+                .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+            @Suppress("DEPRECATION")
+            b.addAction(android.app.Notification.Action.Builder(R.drawable.ic_notif, "افتح", open).build())
             nm.notify(7000 + (System.currentTimeMillis() % 1000).toInt(), b.build())
         }
     }

@@ -37,7 +37,7 @@ class StreakWidget : AppWidgetProvider() {
             if (n > 0) vibrate(c, (before + n) / 100 > before / 100)
             updateAll(c)
             Reminder.quick(c)
-            MainActivity.current?.pullPending()
+            HomeActivity.current?.pullPending()
         }
     }
 
@@ -61,7 +61,7 @@ class StreakWidget : AppWidgetProvider() {
             PendingIntent.getBroadcast(c, code, Intent(c, StreakWidget::class.java).setAction(ACTION_PLUS).putExtra("n", n), FLAGS)
 
         fun openIntent(c: Context, part: String? = null, code: Int = 2): PendingIntent {
-            val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val i = Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             if (part != null) i.putExtra("open", part)
             return PendingIntent.getActivity(c, code, i, FLAGS)
         }
@@ -93,6 +93,10 @@ class StreakWidget : AppWidgetProvider() {
             v.setInt(R.id.w_undo, "setBackgroundResource", t.wout); v.setTextColor(R.id.w_undo, t.i(t.gold2))
             v.setOnClickPendingIntent(R.id.w_undo, plusIntent(c, -1, 8))
             v.setOnClickPendingIntent(R.id.w_root, openIntent(c))
+            val sn = Store.sunnahs(c).firstOrNull()
+            v.setTextViewText(R.id.w_sn, if (sn == null) "سنن النبي ﷺ" else "○ سنّة: ${sn.title}")
+            v.setTextColor(R.id.w_sn, t.i(t.ink)); v.setInt(R.id.w_sn, "setBackgroundResource", t.wchip)
+            v.setOnClickPendingIntent(R.id.w_sn, if (sn == null) openIntent(c, "sunan", 6) else Reminder.sunnahDoneIntent(c, sn.id))
             return v
         }
 

@@ -40,7 +40,7 @@ function save() {
   if (typeof checkQuests === "function" && S.qdone) try { checkQuests(); } catch {}
   const full = JSON.stringify(S);
   localStorage.setItem(KEY, full);
-  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: dispGoal(), theme: S.set.theme, season: (seasonOf() || {}).short || "", emerg: Object.keys(S.emerg), full, niyya: todayNiyyat().map(x => x.ihda && S.niyya.ihda ? "إهداء إلى " + S.niyya.ihda : x.t), niyyaAll: NIYYAT.map(x => x.t), niyyaMode: S.niyya.mode })); } catch {}
+  if (NATIVE) try { NATIVE.sync(JSON.stringify({ sn: typeof snNative === "function" ? snNative() : null, days: S.days, thr: S.set.thr, goal: dispGoal(), theme: S.set.theme, season: (seasonOf() || {}).short || "", emerg: Object.keys(S.emerg), full, niyya: todayNiyyat().map(x => x.ihda && S.niyya.ihda ? "إهداء إلى " + S.niyya.ihda : x.t), niyyaAll: NIYYAT.map(x => x.t), niyyaMode: S.niyya.mode })); } catch {}
 }
 
 
@@ -650,7 +650,7 @@ $("goPray").onclick = () => go("home");
 $("chestBtn").onclick = () => {
   const k = todayKey();
   if (S.chests[k] || !questsFor(k).every(q => q.done)) return;
-  S.chests[k] = 1; S.light += 30; save();
+  S.chests[k] = 1; addLight(30);
   const r = TREASURES[Math.floor(Math.random() * TREASURES.length)];
   $("cText").textContent = r.t; $("cSrc").textContent = r.s;
   tick(true); sparks("chestBtn"); open("cSheet"); renderChallenges(); renderQuestChip();
@@ -710,11 +710,38 @@ $("chartTg").onclick = () => { const h = $("chartBox").hidden = !$("chartBox").h
 $("calPrev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); renderStreak(); };
 $("calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); renderStreak(); };
 
+// النور: يُجمع من هدية اليوم (30) وكل سنة جديدة (5) وإتمام منزلة (10)، وكل 100 تكشف جوهرة من أنوار الشمائل
+const anwarCount = () => Math.min(Math.floor((S.light || 0) / 100), SHAMAIL.length);
+function addLight(n) {
+  const b = anwarCount(); S.light = (S.light || 0) + n; save();
+  if (anwarCount() > b) { const x = SHAMAIL[anwarCount() - 1]; noteAdd("✨ نور جديد من الشمائل", x.h); setTimeout(() => toast("✨ انكشفت لك صفة من صفاته ﷺ: " + x.h), 1800); }
+  $("hLight").textContent = AR(S.light); checkBadges();
+}
+function openAnwar() {
+  const n = anwarCount(), L = $("anList"); L.innerHTML = "";
+  $("anSub").textContent = n < SHAMAIL.length ? `جمعتَ ${AR(n)} من ${AR(SHAMAIL.length)} · بقي ${AR(100 - (S.light % 100))} نور للجوهرة التالية` : "جمعتَ أنوار الشمائل كلها، صلّى الله عليه وسلم";
+  const items = SHAMAIL.slice(0, n).map(x => ({ c: "✨ من أنوار الشمائل", h: x.h, t: x.t, s: x.s }));
+  for (let i = n - 1; i >= 0; i--) { const b = document.createElement("button"); b.className = "gem"; b.innerHTML = "<span>💎</span><b></b>"; b.querySelector("b").textContent = SHAMAIL[i].h; b.onclick = () => { close($("anSheet")); openReader(items, i); }; L.appendChild(b); }
+  if (n < SHAMAIL.length) { const b = document.createElement("div"); b.className = "gem lock"; b.innerHTML = "<span>🔒</span><b></b>"; b.querySelector("b").textContent = `${AR(100 - (S.light % 100))} نور`; L.appendChild(b); }
+  open("anSheet");
+}
+$("gNur").onclick = openAnwar;
+$("gKnz").onclick = () => go("treasures");
+$("gSer").onclick = () => { document.querySelector('#stabs button[data-t="stats"]').click(); $("stabs").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("gGft").onclick = () => {
+  document.querySelector('#stabs button[data-t="today"]').click();
+  $("chestBtn").scrollIntoView({ behavior: "smooth", block: "center" });
+  toast(S.chests[todayKey()] ? "فتحتَ هدية اليوم، وغدًا هدية جديدة" : "أكمل تحديات وِرد اليوم الثلاثة لتفتح هديتك");
+};
 function checkBadges() {
   const st = streakInfo(), keys = Object.keys(S.days);
   const s = { total: total(), best: best(), longest: st.longest, sh: Object.assign({ t: 0, i: 0, v: 0 }, S.shares), wd: Object.keys(S.wd || {}).length,
     fridays: keys.filter(k => parseKey(k).getDay() === 5 && !S.emerg[k] && S.days[k] >= (S.goals[k] || 100) * 2).length,
     seasons: keys.filter(k => { const se = seasonOf(k); return se && se.id !== "friday" && !S.emerg[k] && S.days[k] >= (S.goals[k] || 100) * se.mult; }).length };
+  const done_ = typeof SN === "undefined" ? [] : SN.filter(x => ((S.sn || {})[x[0]] || {}).n);
+  s.sn = done_.length; s.rare = done_.filter(x => SN_RARE.has(x[0])).length;
+  s.bab = typeof SN === "undefined" ? 0 : SN_CH.filter((_, c) => { const it = SN.filter(x => x[1] === c); return it.length && it.every(x => ((S.sn || {})[x[0]] || {}).n); }).length;
+  s.st = (S.snw || {}).done || 0; s.tr = S.treasures; s.light = S.light;
   BADGES.forEach(b => {
     if (!S.badges.includes(b.id) && b.test(s)) {
       S.badges.push(b.id); noteAdd(`${b.icon} وسام جديد: ${b.name}`, b.desc); save();
@@ -851,7 +878,7 @@ function renderSettings() {
     const b = document.createElement("button"); b.className = "th" + (t.id === S.set.theme ? " on" : "");
     b.style.cssText = `background:linear-gradient(150deg,${t.card2},${t.bg});color:${t.ink};border-color:${t.id === S.set.theme ? t.gold2 : t.line}`;
     b.innerHTML = `<i style="background:linear-gradient(135deg,${t.gold},${t.gold2})"></i><i style="background:${t.emerald}"></i><span>${t.name}</span>`;
-    b.onclick = () => { S.set.theme = t.id; save(); applyTheme(); renderSettings(); renderAll(); };
+    b.onclick = () => { S.set.theme = t.id; save(); applyTheme(); renderSettings(); renderAll(); if (NATIVE && NATIVE.setIcon) { try { NATIVE.setIcon(String(t.id)); toast("تتغيّر أيقونة التطبيق حين تخرج منه"); } catch {} } };
     tl.appendChild(b);
   });
   seg($("thrSeg"), [1, 10, 33, 100, 300], S.set.thr, v => v === 1 ? "أي عدد" : AR(v), v => S.set.thr = v);
@@ -956,6 +983,7 @@ $("resetBtn").onclick = () => {
 // ما ضغطه المستخدم على الويدجت وهو خارج التطبيق يُضاف هنا، فتظهر مكافأة المئة كالمعتاد
 function pullPending() {
   if (!NATIVE) return;
+  if (typeof snPull === "function") snPull();
   let p = {}; try { p = JSON.parse(NATIVE.takePending() || "{}"); } catch {}
   const tk = todayKey(); let any = false;
   for (const [d, n] of Object.entries(p)) {
@@ -990,7 +1018,7 @@ window.onNativeBack = () => {
   return false;
 };
 // فتح قسم من خارج الصفحة (من الويدجت)
-window.openPart = w => { if (w === "niyya") { go("home"); renderNiyyat(); open("nSheet"); } else if (RENDER[w]) go(w); };
+window.openPart = w => { if (w === "sunan") { siraView = "sunan"; snView = "path"; snCh = null; $("sirTabs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.v === "sunan")); go("sira"); } else if (w === "niyya") { go("home"); renderNiyyat(); open("nSheet"); } else if (RENDER[w]) go(w); };
 function renderAll() { renderHome(); if (curView !== "home") RENDER[curView](); }
 
 // يتجدد العرض عند الرجوع للتطبيق أو بعد منتصف الليل
@@ -1101,25 +1129,6 @@ function renderSiraHome() {
   $("openSira").classList.toggle("done", done);
 }
 let siraView = "path";
-// مكان كل حلقة على الخريطة (بإحداثيات حقيقية)
-const SPL = { makka: [39.8262, 21.4225, "مكة"], badia: [40.4, 21.0, "بادية بني سعد"], abwa: [38.95, 23.08, "الأبواء"], busra: [36.48, 32.52, "بُصرى"], taif: [40.42, 21.27, "الطائف"],
-  shuayba: [39.38, 20.85, "الشُّعيبة: إلى الحبشة"], qudayd: [39.13, 22.33, "طريق الهجرة"], madina: [39.6111, 24.4672, "المدينة"], badr: [38.79, 23.78, "بدر"], hudaybiya: [39.62, 21.44, "الحديبية"],
-  khaybar: [39.29, 25.70, "خيبر"], muta: [35.70, 31.08, "مؤتة"], hunayn: [40.06, 21.54, "حنين"], tabuk: [36.57, 28.38, "تبوك"] };
-const EP_PL = ["makka", "makka", "badia", "abwa", "busra", "makka", "makka", "makka", "makka", "makka", "shuayba", "makka", "makka", "makka", "taif", "makka", "makka", "madina", "qudayd", "madina", "badr", "madina", "madina", "hudaybiya", "khaybar", "muta", "makka", "hunayn", "tabuk", "makka", "madina"];
-function siraMapEl(st, nx) {
-  const w = document.createElement("div"), seq = []; EP_PL.forEach(p => { if (seq[seq.length - 1] !== p) seq.push(p); });
-  const by = {}; SIRA.forEach((x, i) => (by[EP_PL[i]] = by[EP_PL[i]] || []).push(x));
-  const cfg = { t: "رحلة السيرة على الخريطة", box: [35.3, 20.3, 41.3, 32.8], h: 520, land: 1, src: "المواضع بإحداثيات حقيقية، والطريق بترتيب الحلقات",
-    routes: [{ p: seq.map(p => SPL[p].slice(0, 2)), c: "rgba(243,220,160,.45)", thin: 1 }],
-    pts: Object.keys(by).map(p => [SPL[p][0], SPL[p][1], by[p].length > 2 ? `${SPL[p][2]} (${AR(by[p].length)} حلقة)` : `${SPL[p][2]} (${by[p].map(x => AR(x.id)).join("، ")})`, by[p].some(x => x.id === nx.id) ? "camp" : "dot", p === "madina" || p === "khaybar" || p === "tabuk" ? "e" : "w", "#d9b45f"]) };
-  w.innerHTML = `<div class="mapbig">${geoMap(cfg, { hi: [] })}</div>`;
-  Object.keys(by).forEach(p => {
-    const g = document.createElement("div"); g.className = "plc"; g.innerHTML = "<b></b><div></div>"; g.querySelector("b").textContent = SPL[p][2];
-    by[p].forEach(x => { const b = document.createElement("button"); b.className = "pill" + (epDone(x, st) ? " done" : "") + (x.id === nx.id ? " gold" : ""); b.textContent = `${AR(x.id)} · ${x.h}`; b.onclick = () => openEp(x.id); g.querySelector("div").appendChild(b); });
-    w.appendChild(g);
-  });
-  return w;
-}
 function renderSira() {
   const st = siraSt(), m = wirdMin(), ws = wirdStreak(), nx = nextEp(), nd = SIRA.filter(x => epDone(x, st)).length;
   shamsa($("shamsaG"), 16, 50, 58, 60);
@@ -1130,16 +1139,16 @@ function renderSira() {
   document.querySelector(".wird").classList.toggle("done", m >= WIRD);
   $("wBook").style.width = (nd / SIRA.length * 100) + "%"; $("wBookT").textContent = `ختمت ${AR(nd)} من ${AR(SIRA.length)} حلقة`;
   fBox($("siraFaida"), fIdx != null ? SIRA_FAWAID[fIdx] : fOfDay(), true);
-  // المسار: الحلقات محطات على طريق بمراحله الأربع، أو على الخريطة في أماكنها
+  // المسار: الحلقات محطات على طريق بمراحله الأربع، ومع كل مرحلة خرائطها
   const L = $("siraList"); L.innerHTML = "";
   $("v-sira").classList.toggle("snmode", siraView === "sunan");
   if (siraView === "sunan") { renderSunan(L); return; }
-  if (siraView === "map") { L.appendChild(siraMapEl(st, nx)); return; }
   let k = 0;
   SIRA_ERAS.forEach(er => {
     const eps = SIRA.filter(x => x.era === er.id); if (!eps.length) return;
     const h = document.createElement("div"); h.className = "erahd"; h.innerHTML = "<b></b><small></small>";
     h.querySelector("b").textContent = er.t; h.querySelector("small").textContent = `ختمت ${AR(eps.filter(x => epDone(x, st)).length)} من ${AR(eps.length)}`; L.appendChild(h);
+    const em = eraMaps(er.id); if (em) L.appendChild(em);
     const path = document.createElement("div"); path.className = "spath";
     eps.forEach(x => {
       const e = document.createElement("button"), dn = epDone(x, st);
@@ -1150,7 +1159,6 @@ function renderSira() {
     });
     L.appendChild(path);
   });
-  renderMapGrid();
   renderSiraHome();
 }
 // الحلقة مختومة: بزر «ختمت الحلقة»، أو بمشاهدتها كاملة، أو بسماع كل ما يقابلها

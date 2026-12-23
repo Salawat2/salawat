@@ -44,7 +44,7 @@ android {
 // ملفات الموقع نفسها (من جذر المستودع) تُنسخ داخل التطبيق: مصدر واحد للويب وأندرويد
 val copyWeb by tasks.registering(Sync::class) {
     from(rootProject.file("..")) {
-        include("index.html", "app.js", "data.js", "sira.js", "sunan.js", "sunan-data.js", "icons/**", "fonts/**", "audio/**", "subs/**", "fx/**")
+        include("index.html", "app.js", "data.js", "sira.js", "sunan.js", "sunan-data.js", "sunan-how.js", "icons/**", "fonts/**", "audio/**", "subs/**", "fx/**")
     }
     into(layout.buildDirectory.dir("generated/web/www"))
 }

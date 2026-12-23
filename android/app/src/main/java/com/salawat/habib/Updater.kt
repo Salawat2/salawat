@@ -82,15 +82,17 @@ object Updater {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("updates", "تحديثات التطبيق", android.app.NotificationManager.IMPORTANCE_DEFAULT))
         val open = android.app.PendingIntent.getActivity(c, 40,
-            Intent(c, MainActivity::class.java).putExtra("update", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(c, HomeActivity::class.java).putExtra("update", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "updates") else android.app.Notification.Builder(c)
         val text = if (notes.isNotBlank()) notes else "اضغط لتحديث التطبيق — بياناتك تبقى كما هي"
-        b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt())
+        b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(c)).setColor(0xFFD9B45F.toInt())
             .setContentTitle("🎉 تحديث جديد لتطبيق صلوات (إصدار $code)")
             .setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText("$text\n\nاضغط هنا للتحديث."))
             .setContentIntent(open).setAutoCancel(true)
+        @Suppress("DEPRECATION")
+        b.addAction(android.app.Notification.Action.Builder(R.drawable.ic_notif, "حدّث الآن", open).build())
         nm.notify(6, b.build())
     }
 

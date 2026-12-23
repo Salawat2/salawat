@@ -21,6 +21,9 @@ object Reminder {
     const val NUDGE_ID = 2
     const val ACTION_FEED = "com.salawat.habib.FEED"
     const val ACTION_FRIDAY = "com.salawat.habib.FRIDAY"
+    const val ACTION_SUNNAH = "com.salawat.habib.SUNNAH"
+    const val ACTION_SN_DONE = "com.salawat.habib.SN_DONE"
+    const val SUNNAH_ID = 8
     const val QUICK_ID = 5
 
     /** إشعار ثابت للتسجيل السريع دون فتح التطبيق: عدد اليوم وأزرار 1 / 10 / 15 / 100 */
@@ -34,9 +37,9 @@ object Reminder {
             (Store.niyyaToday(c).takeIf { it.isNotEmpty() }?.let { " · نيتك: $it" } ?: "")
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "quick") else android.app.Notification.Builder(c).setPriority(android.app.Notification.PRIORITY_LOW)
-        val open = PendingIntent.getActivity(c, 31, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        val open = PendingIntent.getActivity(c, 31, Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open)
+        b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(c)).setColor(0xFFD9B45F.toInt()).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setAutoCancel(false)
         nm.notify(QUICK_ID, withButtons(c, b, title, text, QUICK_ID).build())
     }
@@ -92,13 +95,14 @@ object Reminder {
         val ch = channel(c, nm, "feed", "نفحات وفوائد")
         val body = o.optString("t") + (o.optString("s").takeIf { it.isNotBlank() }?.let { "\n— $it" } ?: "")
         val open = PendingIntent.getActivity(c, 30,
-            Intent(c, MainActivity::class.java).putExtra("feed", i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(c, HomeActivity::class.java).putExtra("feed", i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = builder(c, ch).setContentTitle("✨ " + o.optString("h")).setContentText(o.optString("t"))
             .setSubText(o.optString("c"))
             .setStyle(android.app.Notification.BigTextStyle().bigText(body).setSummaryText(o.optString("c")))
             .setContentIntent(open)
             .setColor(0xFF7A6CD9.toInt())
+            .addAction(android.app.Notification.Action.Builder(R.drawable.ic_notif, "اقرأها كاملة", open).build())
         nm.notify(3, b.build())
     }
 
@@ -150,6 +154,7 @@ object Reminder {
         scheduleNudge(c)
         scheduleFeed(c)
         scheduleFriday(c)
+        scheduleSunnah(c)
         quick(c)
     }
 
@@ -188,9 +193,9 @@ object Reminder {
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, ch)
                 else android.app.Notification.Builder(c).apply { setSound(Sounds.uri(c, Store.sound(c))) }
         val open = PendingIntent.getActivity(c, 3,
-            Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open).setAutoCancel(true)
+        return b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(c)).setColor(0xFFD9B45F.toInt()).setContentIntent(open).setAutoCancel(true)
     }
 
     private fun canNotify(c: Context) = Build.VERSION.SDK_INT < 33 ||
@@ -212,6 +217,43 @@ object Reminder {
             .setStyle(android.app.Notification.DecoratedCustomViewStyle())
             .setCustomContentView(views(R.layout.notif_small))
             .setCustomBigContentView(views(R.layout.notif_big))
+    }
+
+    fun scheduleSunnah(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val p = pi(c, ACTION_SUNNAH, 18)
+        val m = Store.sunnahAt(c)
+        if (m < 0) { am.cancel(p); return }
+        val t = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, m / 60); set(Calendar.MINUTE, m % 60)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis() + 1000) add(Calendar.DAY_OF_YEAR, 1)
+        }
+        at(am, t.timeInMillis, p)
+    }
+
+    fun sunnahDoneIntent(c: Context, id: String): PendingIntent = PendingIntent.getBroadcast(
+        c, 19, Intent(c, AlarmReceiver::class.java).setAction(ACTION_SN_DONE).putExtra("sid", id)
+            .setData(android.net.Uri.parse("salawat://sunnah/$id")),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    /** تذكير بسنن اليوم، وزر «عملتُ بها» للأولى منها */
+    fun sunnah(c: Context) {
+        if (!canNotify(c)) return
+        val list = Store.sunnahs(c).take(Store.sunnahPer(c))
+        if (list.isEmpty()) return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = channel(c, nm, "sunnah", "تذكير سنّة اليوم")
+        val open = PendingIntent.getActivity(c, 32,
+            Intent(c, HomeActivity::class.java).putExtra("open", "sunan").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val big = list.joinToString("\n\n") { "• ${it.title}\n${it.how}" }
+        @Suppress("DEPRECATION")
+        val done = android.app.Notification.Action.Builder(R.drawable.ic_notif, "عملتُ بالأولى ✓", sunnahDoneIntent(c, list[0].id)).build()
+        val b = builder(c, ch).setContentTitle("🌿 سنّة اليوم").setContentText(list.joinToString(" · ") { it.title })
+            .setStyle(android.app.Notification.BigTextStyle().bigText(big))
+            .setContentIntent(open).addAction(done)
+        nm.notify(SUNNAH_ID, b.build())
     }
 
     fun nudge(c: Context) {
@@ -257,12 +299,19 @@ class AlarmReceiver : BroadcastReceiver() {
             Reminder.ACTION_NUDGE -> { Reminder.nudge(c) }
             Reminder.ACTION_FEED -> { Reminder.feed(c) }
             Reminder.ACTION_FRIDAY -> { Reminder.friday(c) }
+            Reminder.ACTION_SUNNAH -> { Reminder.sunnah(c) }
+            Reminder.ACTION_SN_DONE -> {
+                Store.addSunnahDone(c, intent.getStringExtra("sid") ?: "")
+                (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(Reminder.SUNNAH_ID)
+                HomeActivity.current?.pullPending()
+                android.widget.Toast.makeText(c, "تقبّل الله ✓ حُسبت السنّة", android.widget.Toast.LENGTH_SHORT).show()
+            }
             Reminder.ACTION_ADD -> {
                 val n = intent.getIntExtra("n", 0)
                 if (n > 0) Store.addPending(c, n)
                 val nid = intent.getIntExtra("id", Reminder.NUDGE_ID)
                 if (nid != Reminder.QUICK_ID) (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(nid)
-                MainActivity.current?.pullPending()
+                HomeActivity.current?.pullPending()
                 android.widget.Toast.makeText(c, "تقبّل الله ✓ أُضيف $n", android.widget.Toast.LENGTH_SHORT).show()
             }
         }

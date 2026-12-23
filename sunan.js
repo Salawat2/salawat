@@ -5,7 +5,8 @@ const SN_IC = ["<path d='M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z'/>","<p
 "<path d='M3 18h18M7 18a5 5 0 0 1 10 0M12 5v3M5 10l2 2M19 10l-2 2'/>","<path d='M4 13c3 0 5 1 7 3h4a1.5 1.5 0 0 0 0-3h-3M4 20h9l7-4M14 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6'/>","<path d='M5 7h14v13H5zM5 11h14M9 7V4h6v3'/>","<path d='M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14'/>","<path d='M12 4v2M12 18v2M4 12h2M18 12h2M7 7l1 1M16 16l1 1M17 7l-1 1M8 16l-1 1'/><circle cx='12' cy='12' r='3'/>","<path d='M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z'/>","<path d='M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 1-2 1-4M14 7c0-2 1-2 1-4'/>","<path d='M8 4L3 8l3 3 2-1v10h8V10l2 1 3-3-5-4c-1 3-7 3-8 0z'/>","<path d='M3 11l9-7 9 7v9H3zM10 20v-6h4v6'/>","<circle cx='9' cy='8' r='3'/><circle cx='17' cy='10' r='2.500'/><path d='M3 20c0-4 3-6 6-6s6 2 6 6M15 15c3 0 6 1 6 5'/>","<path d='M4 5h16v11H9l-5 4z'/>","<path d='M5 21V9a7 7 0 0 1 14 0v12zM12 10v6M9 13h6'/>","<path d='M3 17l4-10h10l4 10zM6 21v-4M18 21v-4M5 13h14'/>","<path d='M12 21C6 17 4 13 4 8l8-4 8 4c0 5-2 9-8 13zM9 12l2 2 4-4'/>","<path d='M12 4v16M5 7h14M5 7l-3 6h6zM19 7l-3 6h6zM8 20h8'/>","<path d='M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5'/>"];
 const SN_SHORT = { "الاستسقاء والكسوف والمطر": "المطر والكسوف", "النوافل وقيام الليل": "قيام الليل والنوافل", "السلام والاستئذان والمجالس": "السلام والمجالس", "الوالدان والأرحام والجار": "الوالدان والجار" };
 const SN_SEASON = { ramadan: "رمضان", eid: "العيد وعشر ذي الحجة", hajj: "الحج", arafa: "يوم عرفة", ashura: "المحرم", shawwal: "شوال", friday: "الجمعة", event: "عند حدوث سببها" };
-let snCh = null, snQ = null, snView = "path";
+let snCh = null, snQ = null, snView = "path", snQuery = "";
+const snNorm = s => s.replace(/[\u064b-\u065f\u0670]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
 
 const snCount = id => ((S.sn || {})[id] || {}).n || 0;
 const snDone = () => SN.filter(x => snCount(x[0])).length;
@@ -24,7 +25,10 @@ function snMark(id) {
   S.sn = S.sn || {}; S.snm = S.snm || {};
   const r = S.sn[id] || (S.sn[id] = { n: 0, f: k }); r.n++;
   const m = S.snm[ym] || (S.snm[ym] = {}); m[id] = (m[id] || 0) + 1;
-  save(); toast(r.n === 1 ? "✓ تقبّل الله — سُنّة جديدة أقمتَها" : "✓ تقبّل الله"); snRefresh();
+  save(); toast(r.n === 1 ? "✓ تقبّل الله — سُنّة جديدة أقمتَها" : "✓ تقبّل الله");
+  // النور للسنة الجديدة مرة واحدة، ولو تراجع ثم أعاد
+  S.snl = S.snl || {}; if (!S.snl[id]) { S.snl[id] = 1; addLight(5); } else checkBadges();
+  snRefresh();
 }
 function snUndo(id) {
   const m = snMonth(), r = (S.sn || {})[id]; if (!r || !m[id]) return;
@@ -42,15 +46,17 @@ function snRefresh() {
   if (curView === "streak") snCards();
   if ($("snSheet").classList.contains("on")) snOpen($("snSheet").dataset.id);
 }
-const snText = x => `🌿 من سنن النبي ﷺ\n${x[3]}\n\n${x[5]}\n\n${x[4]}\n— من تطبيق صلوات`;
+const snText = x => `🌿 من سنن النبي ﷺ\n${x[3]}\n${SN_HOW[x[0]]}\n\nالدليل:\n${x[5]}\n\n${x[4]}\n— من تطبيق صلوات`;
 const snEl = (html, cls = "card sncard") => { const e = document.createElement("div"); e.className = cls; e.innerHTML = html; return e; };
 const snShamsa = (n, t) => { const N = 28, on = n ? Math.max(1, Math.round(n / t * N)) : 0; let p = ""; for (let k = 0; k < N; k++) p += `<path d="M60 4l4.500 8-4.500 8-4.500-8z" transform="rotate(${k * 360 / N} 60 60)" fill="${k < on ? "var(--gold)" : "var(--track)"}"/>`; return `<svg class="snsh" viewBox="0 0 120 120">${p}<text x="60" y="66" text-anchor="middle" class="n">${AR(n)}</text><text x="60" y="84" text-anchor="middle" class="t">من ${AR(t)}</text></svg>`; };
 const snIcon = (ci, f) => { const C = 2 * Math.PI * 26; return `<span class="snic"><svg viewBox="0 0 62 62" class="r"><circle cx="31" cy="31" r="26" class="bg"/>${f ? `<circle cx="31" cy="31" r="26" class="fg" stroke-dasharray="${C * f} ${C}"/>` : ""}</svg><svg viewBox="0 0 24 24" class="i">${SN_IC[ci] || SN_IC[5]}</svg></span>`; };
 
-function snRow(x) {
+function snRow(x, how) {
   const n = snCount(x[0]);
   const e = snEl(`<button class="snck${n ? " on" : ""}" aria-label="عملتُ بها">${n ? "✓" : ""}</button><button class="snt"><b></b><small></small></button>${n ? '<button class="pill snag">أعدتُها</button>' : ""}`, "card snrow");
   e.querySelector("b").textContent = x[3];
+  if (how) { const h_ = document.createElement("span"); h_.className = "snhow"; h_.textContent = SN_HOW[x[0]]; e.querySelector("b").after(h_); }
+  if (SN_RARE.has(x[0])) { const r_ = document.createElement("i"); r_.className = "snrare"; r_.textContent = "سنّة مهجورة"; e.querySelector("b").append(" ", r_); }
   e.querySelector("small").textContent = [n ? "عملتَ بها " + snTimes(n) : "", x[6] ? "موسمها: " + SN_SEASON[x[6]] : ""].filter(Boolean).join(" · ");
   e.querySelector(".snck").onclick = () => n ? snOpen(x[0]) : snMark(x[0]);
   e.querySelector(".snt").onclick = () => snOpen(x[0]);
@@ -61,10 +67,11 @@ function snOpen(id) {
   const x = SN_BY[id]; if (!x) return;
   const n = snCount(id), pinned = (S.snp || []).includes(id), B = $("snBody"), sh = $("snSheet"), fresh_ = !sh.classList.contains("on") || sh.dataset.id !== id;
   sh.dataset.id = id;
-  B.innerHTML = `<div class="rdtop"><span class="rdcat"></span><span class="rdno">${x[2] ? "قولي" : "فعلي"}</span></div><h3 class="sph"></h3><div class="card snhd"><p></p><small></small></div>
-    <button class="btn gold" id="snDo">${n ? `أعدتُها — عملتَ بها ${snTimes(n)}` : "عملتُ بها ✓"}</button><button class="btn" id="snSh">مشاركة نصًا ↗</button><button class="btn" id="snPn">${pinned ? "إزالة من «سُنني»" : "أنوي العمل بها"}</button>${snMonth()[id] ? '<button class="btn" id="snUn">تراجع عن آخر مرة</button>' : ""}`;
+  B.innerHTML = `<div class="rdtop"><span class="rdcat"></span><span class="rdno">${x[2] ? "قولي" : "فعلي"}</span></div><h3 class="sph"></h3>${SN_RARE.has(id) ? '<p class="snrarep"><i class="snrare">سنّة مهجورة</i> أحيِها، فلك أجر من تبعك</p>' : ""}<div class="card snsum"><p></p></div><details class="card snhd"><summary>📖 الدليل <small></small></summary><p></p></details>
+    <button class="btn gold" id="snDo">${n ? `أعدتُها — عملتَ بها ${snTimes(n)}` : "عملتُ بها ✓"}</button><button class="btn" id="snImg">مشاركة صورة 🖼</button><button class="btn" id="snSh">مشاركة نصًا ↗</button><button class="btn" id="snPn">${pinned ? "إزالة من «سُنني»" : "أنوي العمل بها"}</button>${snMonth()[id] ? '<button class="btn" id="snUn">تراجع عن آخر مرة</button>' : ""}`;
   B.querySelector(".rdcat").textContent = SN_CH[x[1]]; B.querySelector("h3").textContent = x[3];
-  B.querySelector("p").textContent = x[5]; B.querySelector("small").textContent = x[4];
+  B.querySelector(".snsum p").textContent = SN_HOW[id]; B.querySelector(".snhd p").textContent = x[5]; B.querySelector(".snhd small").textContent = x[4];
+  $("snImg").onclick = () => snShareImg(x);
   $("snDo").onclick = () => snMark(id); $("snSh").onclick = () => shareText(snText(x)); $("snPn").onclick = () => snPin(id);
   if ($("snUn")) $("snUn").onclick = () => snUndo(id);
   if (fresh_) sh.querySelector(".box").scrollTop = 0;
@@ -74,24 +81,33 @@ function snOpen(id) {
 // S.snw = {per, d: يوم المنزلة, ids: سننها, done: منازل تمّت, c: تمّت الحالية, skip: لا تنطبق الآن}
 const SN_FIRST = ["أذكار الاستيقاظ", "السواك عند القيام من الليل", "التسمية على الطعام والأكل مما يلي", "الأكل والشرب باليمين", "الحمد بعد الأكل والشرب", "إفشاء السلام", "السواك عند دخول البيت", "التيمن في الطهور والترجل والتنعل", "الشهادتان بعد الوضوء", "ترديد الأذان مع المؤذن", "الصلاة على النبي ﷺ بعد الأذان", "الاستغفار ثلاثا بعد السلام", "السنن الرواتب اثنتا عشرة ركعة"];
 const SN_ORDER = [12, 0, 1, 2, 3, 14, 18, 16, 17, 21, 15, 13, 11, 9, 4, 8, 22, 23];
+// المسار منوّع: نأخذ من كل باب سنةً بالدور، ونبدّل بين القولي والفعلي، فلا يطول المقام في باب واحد
 const SN_PATH = [];
-SN_ORDER.forEach(ci => { const it = SN.filter(x => x[1] === ci && !x[6]); SN_FIRST.forEach(t => { const x = it.find(y => y[3] === t); if (x) SN_PATH.push(x); }); it.forEach(x => { if (!SN_PATH.includes(x)) SN_PATH.push(x); }); });
+{ const Q = SN_ORDER.map(ci => { const it = SN.filter(x => x[1] === ci && !x[6]), first = SN_FIRST.map(t => it.find(y => y[3] === t)).filter(Boolean); return first.concat(it.filter(x => !first.includes(x))); });
+  for (let r = 0; Q.some(q => q.length); r++) Q.forEach((q, i) => { if (!q.length) return; const j = q.findIndex(x => x[2] === (r + i + 1) % 2); SN_PATH.push(q.splice(Math.max(0, j), 1)[0]); }); }
 // القائمة التالية: سنة موسمٍ حاضر أولًا (واحدة)، ثم ما لم تعمله من المسار
 function snNext(k, have, seasonal) {
   const skip = S.snw.skip || [], ok = x => !snCount(x[0]) && !have.includes(x[0]) && !skip.includes(x[0]);
   const L = seasonal ? SN.filter(x => x[6] && x[6] !== "event" && snInSeason(x) && ok(x)).slice(0, 1) : [];
-  SN_PATH.forEach(x => { if (ok(x)) L.push(x); });
-  return L.slice(0, k).map(x => x[0]);
+  // كل سنة من باب غير أبواب سنن اليوم، ومخالفة لنوع التي قبلها (قولي ثم فعلي) ما أمكن
+  const pool = SN_PATH.filter(ok), chs = have.map(id => SN_BY[id][1]).concat(L.map(x => x[1]));
+  let last = L.length ? L[L.length - 1][2] : have.length ? SN_BY[have[have.length - 1]][2] : 0;
+  while (L.length < k) {
+    const x = pool.find(y => !L.includes(y) && !chs.includes(y[1]) && y[2] !== last) || pool.find(y => !L.includes(y) && !chs.includes(y[1])) || pool.find(y => !L.includes(y));
+    if (!x) break; L.push(x); chs.push(x[1]); last = x[2];
+  }
+  return L.slice(0, Math.max(0, k)).map(x => x[0]);
 }
 function snStation() {
   const t = todayKey(), W = S.snw || (S.snw = { per: 2, d: "", ids: [], done: 0, skip: [] });
   W.ids = W.ids.filter(id => SN_BY[id]);
+  if (W.v !== 2) { W.v = 2; W.ids = W.ids.filter(snCount); if (!W.c) W.ids = W.ids.concat(snNext(W.per - W.ids.length, W.ids, true)); save(); }
   if (W.d !== t) {
     // لا تنتقل قبل أن تقيمها: ما بقي من أمس ينتظرك
     const left = W.c ? [] : W.ids.filter(id => !snCount(id)).slice(0, W.per);
     W.ids = left.concat(snNext(W.per - left.length, left, true)); W.d = t; W.c = false; save();
   }
-  if (!W.c && W.ids.length && W.ids.every(snCount)) { W.c = true; W.done++; save(); setTimeout(() => toast("✦ أتممتَ منزلة اليوم، تقبّل الله"), 2400); }
+  if (!W.c && W.ids.length && W.ids.every(snCount)) { W.c = true; W.done++; save(); setTimeout(() => addLight(10), 0); setTimeout(() => toast("✦ أتممتَ منزلة اليوم، تقبّل الله"), 2400); }
   return W;
 }
 function snPer(n) {
@@ -115,7 +131,7 @@ function snStationEls(host) {
   host.lastChild.querySelector("b").textContent = `المنزلة ${AR(n)}`;
   host.lastChild.querySelector("small").textContent = W.c ? "✦ أتممتَها — تُفتح التالية غدًا" : `أقمتَ ${AR(did)} من ${AR(W.ids.length)} · سنن اليوم`;
   W.ids.forEach(id => {
-    host.appendChild(snRow(SN_BY[id]));
+    host.appendChild(snRow(SN_BY[id], true));
     if (!snCount(id)) { const s_ = document.createElement("button"); s_.className = "snskip"; s_.textContent = "لا تتيسّر لي الآن — أعطني غيرها"; s_.onclick = () => snSkipOne(id); host.appendChild(s_); }
   });
   if (snNext(1, W.ids).length) { const m = snEl("+ زدني سنة", "btn"); m.setAttribute("role", "button"); m.onclick = snMore; host.appendChild(m); }
@@ -126,8 +142,8 @@ function snMapEl(W) {
   const N = SN_ORDER.length, STEP = 112, TOP = 205, H = TOP + N * STEP + 190 + 250;
   const XS = [200, 284, 298, 216, 116, 102], pos = i => [XS[i % XS.length], TOP + i * STEP];
   const stat = ci => { const it = SN.filter(x => x[1] === ci); return [it.filter(x => snCount(x[0])).length, it.length]; };
-  const todayId = W.ids.find(id => !snCount(id)), here = todayId ? SN_ORDER.indexOf(SN_BY[todayId][1]) : -1;
-  const cur = here >= 0 ? here : Math.max(0, SN_ORDER.findIndex(ci => { const [d, t] = stat(ci); return d < t; }));
+  const today = new Set(W.ids.filter(id => !snCount(id)).map(id => SN_BY[id][1]));
+  let cur = 0; while (cur < N) { const [d_, t_] = stat(SN_ORDER[cur]); if (d_ < t_) break; cur++; } // الأبواب المكتملة من أول الطريق
   const line = `fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
   // رسوم باليد: جبال، نخيل، كثبان، خيمة، بئر
   const mount = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 14 L-14-16 L-6-6 L6-24 L34 14Z" fill="#c9a06a" fill-opacity=".45" ${line}/><path d="M6-24 L2-8 L10-2 L8 8 M-14-16 L-18-2 L-12 6 M14-12 L20 4 M22-2 L26 10" ${line} stroke-width="1"/></g>`;
@@ -146,12 +162,12 @@ function snMapEl(W) {
   const d = n => "M" + P[0].join(" ") + P.slice(1, n).map((p, i) => seg(P[i], p)).join("");
   const stops = SN_ORDER.map((ci, i) => {
     const [x, y] = pos(i), [dn, t] = stat(ci), full = dn === t, C = 2 * Math.PI * 27, name = SN_SHORT[SN_CH[ci]] || SN_CH[ci], w = Math.max(84, name.length * 8.2 + 22);
-    return `<g class="snstop${full ? " full" : ""}" data-ci="${ci}" role="button" tabindex="0">${i === cur ? `<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="3 5"/>` : ""}
+    return `<g class="snstop${full ? " full" : ""}" data-ci="${ci}" role="button" tabindex="0">${today.has(ci) ? `<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="3 5"/>` : ""}
       <circle cx="${x}" cy="${y}" r="29" fill="${full ? "#e8c56a" : "#f6e8c4"}" stroke="${INK}" stroke-width="1.5"/>${dn && !full ? `<circle cx="${x}" cy="${y}" r="27" fill="none" stroke="${GOLD}" stroke-width="4" stroke-dasharray="${C * dn / t} ${C}" transform="rotate(-90 ${x} ${y})"/>` : ""}<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="${INK}" stroke-width=".7"/>
       <svg x="${x - 14}" y="${y - 14}" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SN_IC[ci]}</svg>
       <path d="M${x - w / 2} ${y + 34} h${w} l-7 11 7 11 h${-w} l7 -11Z" fill="#f3dfae" stroke="${INK}" stroke-width="1"/>
       <text x="${x}" y="${y + 50}" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">${name}</text>
-      <text x="${x}" y="${y + 69}" text-anchor="middle" font-size="12.5" fill="${RED}" stroke="#f0dcaa" stroke-width="4" paint-order="stroke">${full ? "✦ اكتمل" : `${AR(dn)} من ${AR(t)}`}${i === cur ? " · أنت هنا" : ""}</text></g>`;
+      <text x="${x}" y="${y + 69}" text-anchor="middle" font-size="12.5" fill="${RED}" stroke="#f0dcaa" stroke-width="4" paint-order="stroke">${full ? "✦ اكتمل" : `${AR(dn)} من ${AR(t)}`}${today.has(ci) ? " · اليوم" : ""}</text></g>`;
   }).join("");
   // واحات المواسم والأحوال: خارج الطريق، تُزار في وقتها
   const side = SN_CH.map((_, ci) => ci).filter(ci => !SN_ORDER.includes(ci)), OY = end[1] + 205;
@@ -174,7 +190,7 @@ function snMapEl(W) {
     <g transform="translate(200 108)"><path d="M-19-12 L0-19 L19-12 V18 H-19Z" fill="#33231a" stroke="${INK}"/><path d="M-19-4 L0-10 L19-4" fill="none" stroke="#d9ae4e" stroke-width="3"/></g>
     ${mount(330, 108, 1.2)}${palm(268, 122, .8)}${decor}
     <path d="${d(P.length)}" fill="none" stroke="${RED}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=".5 9"/>
-    ${cur > 0 ? `<path d="${d(cur + 2)}" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>` : ""}
+    ${cur > 0 ? `<path d="${d(cur + 1)}" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>` : ""}
     <g transform="translate(200 ${end[1] + 40})"><path d="M-44 30 V0 H44 V30Z" fill="#e8d3a0" ${line}/><path d="M-20 0 C-20-30 20-30 20 0Z" fill="#4f7a58" ${line}/><path d="M0-22 v-10 M-44 0 v-36 l6-8 6 8 V0 M32 0 v-36 l6-8 6 8 V0 M-8 30 v-12 a8 8 0 0 1 16 0 v12" ${line}/></g>
     <text x="200" y="${end[1] + 96}" text-anchor="middle" font-size="17" font-weight="700" fill="${INK}">المسجد النبوي</text>
     ${palm(100, end[1] + 62, 1)}${palm(302, end[1] + 62, 1)}
@@ -192,8 +208,61 @@ function renderSnPath(L) {
   if (L.lastChild.textContent.startsWith("✓ 0")) L.lastChild.remove();
   snStationEls(L);
   const r = snReview(W); if (r) { L.appendChild(snEl("↻ للتثبيت", "sec-title")); L.appendChild(snRow(r)); }
+  if (NATIVE && NATIVE.takeSunnah) L.appendChild(snRemindEl());
   L.appendChild(snMapEl(W));
 }
+// بطاقة الصورة: السنة ومختصرها وحديثها بمظهر التطبيق
+async function snImage(x) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g_ = c.getContext("2d"), cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim() || "#000";
+  try { await Promise.all(["700 60px Amiri", "400 40px Amiri", "400 90px LaylaDiwani", "700 30px Tajawal"].map(s => document.fonts.load(s, "ﷺ صلى"))); } catch {}
+  const bg = g_.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, v("--bg2")); bg.addColorStop(1, v("--bg")); g_.fillStyle = bg; g_.fillRect(0, 0, W, H);
+  const gold = v("--gold"), gold2 = v("--gold2");
+  g_.strokeStyle = gold; g_.globalAlpha = .55; g_.lineWidth = 3; g_.strokeRect(46, 46, W - 92, H - 92); g_.globalAlpha = .25; g_.strokeRect(64, 64, W - 128, H - 128); g_.globalAlpha = 1;
+  g_.direction = "rtl"; g_.textAlign = "center"; g_.textBaseline = "middle";
+  const block = (text, weight, max, min, room, lh) => { let size = max, lines; for (;;) { g_.font = `${weight} ${size}px Amiri, serif`; lines = wrapLines(g_, text, W - 220); if (lines.length * size * lh <= room || size <= min) return { size, lines, lh: size * lh }; size -= 2; } };
+  const draw = (b, top, color, weight) => { g_.font = `${weight} ${b.size}px Amiri, serif`; g_.fillStyle = color; b.lines.forEach((l, i) => g_.fillText(l, W / 2, top + i * b.lh + b.lh / 2)); return top + b.lines.length * b.lh; };
+  g_.font = "700 34px Tajawal, sans-serif"; g_.fillStyle = gold; g_.fillText("من سنن النبي ﷺ", W / 2, 130);
+  let y = draw(block(x[3], 700, 66, 44, 220, 1.6), 180, gold2, 700) + 24;
+  y = draw(block(SN_HOW[x[0]], 400, 46, 34, 240, 1.7), y, v("--ink"), 400) + 28;
+  g_.fillStyle = gold; g_.globalAlpha = .5; g_.fillRect(W / 2 - 120, y, 240, 2); g_.globalAlpha = 1; y += 26;
+  // الحديث كاملًا إن اتسع له المكان بخط مقروء، وإلا يُكتفى بتخريجه ولا يُقطع
+  const room = 1110 - y, h = block(x[5].replace(/\s+/g, " "), 400, 38, 26, room, 1.75);
+  if (h.lines.length * h.lh <= room) draw(h, y + (room - h.lines.length * h.lh) / 2, v("--ink2"), 400);
+  g_.font = "400 32px Amiri, serif"; g_.fillStyle = v("--mute"); g_.fillText(x[4], W / 2, 1145);
+  g_.font = "400 52px LaylaDiwani, Amiri, serif"; g_.fillStyle = gold2; g_.fillText("صلوات", W / 2, 1220);
+  return c;
+}
+async function snShareImg(x) {
+  shareCount("i"); toast("يُجهَّز التصميم…");
+  const c = await snImage(x), url = c.toDataURL("image/png");
+  if (NATIVE && NATIVE.shareImage) { NATIVE.shareImage(url.split(",")[1], snText(x)); return; }
+  try {
+    const blob = await new Promise(r => c.toBlob(r, "image/png")), file = new File([blob], "sunnah.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = url; a.download = "sunnah-salawat.png"; a.click(); toast("حُفظت الصورة");
+}
+// تذكير سنة اليوم (داخل تطبيق أندرويد)
+function snRemindEl() {
+  const at = S.set.snAt || "", e = snEl(`<span>⏰ تذكير بسُنّة اليوم</span><input type="time" value="${at || "09:00"}"><button class="pill${at ? " gold" : ""}">${at ? "مفعّل ✓" : "فعّله"}</button>`, "card snrem");
+  const t = e.querySelector("input");
+  e.querySelector("button").onclick = () => { S.set.snAt = S.set.snAt ? "" : t.value || "09:00"; save(); toast(S.set.snAt ? "سيصلك التذكير كل يوم" : "أُوقف التذكير"); renderSira(); };
+  t.onchange = () => { if (S.set.snAt) { S.set.snAt = t.value || "09:00"; save(); toast("حُفظ الوقت"); } };
+  return e;
+}
+// ما يحتاجه التذكير والويدجت: سنن اليوم الباقية ثم ما يليها من المسار
+function snNative() {
+  const W = snStation(), ids = W.ids.filter(id => !snCount(id));
+  return { at: S.set.snAt || "", per: W.per, list: ids.concat(snNext(30, W.ids)).map(id => [id, SN_BY[id][3], SN_HOW[id]]) };
+}
+function snPull() {
+  if (!NATIVE || !NATIVE.takeSunnah) return;
+  let L = []; try { L = JSON.parse(NATIVE.takeSunnah() || "[]"); } catch {}
+  L.forEach(id => { if (SN_BY[id] && !snCount(id)) snMark(id); });
+}
+setTimeout(() => { try { snPull(); save(); } catch {} }, 600);
+addEventListener("visibilitychange", () => { if (!document.hidden) try { snPull(); } catch {} });
 function renderSunan(L) {
   if (snCh == null) {
     const tg = snEl([["path", "مساري"], ["all", "الأبواب"]].map(([v, n]) => `<button data-v="${v}" class="${snView === v ? "on" : ""}">${n}</button>`).join(""), "stabs");
@@ -201,7 +270,16 @@ function renderSunan(L) {
     if (snView === "path") { renderSnPath(L); return; }
     const newM = Object.keys(snMonth()).filter(id => snYm((S.sn[id] || {}).f || "") === snYm()).length;
     L.appendChild(snEl(`${snShamsa(snDone(), SN.length)}<div class="m"><small>هذا الشهر</small><b>+${AR(newM)}</b><span>سنة جديدة أقمتَها</span></div>`, "card snhero"));
+    const q = document.createElement("input"); q.type = "search"; q.className = "snfind"; q.placeholder = "🔎 ابحث: نوم، سفر، طعام، مهجورة…"; q.value = snQuery; L.appendChild(q);
+    const found = snEl("", "snfound"); L.appendChild(found);
     const grid = snEl("", "sngrid"); L.appendChild(grid);
+    const find = () => {
+      snQuery = q.value; const w = snNorm(q.value).split(" ").filter(Boolean); found.innerHTML = ""; grid.hidden = !!w.length; if (!w.length) return;
+      const hit = SN.filter(x => { const t = snNorm(`${x[3]} ${SN_HOW[x[0]]} ${SN_CH[x[1]]} ${SN_RARE.has(x[0]) ? "مهجوره" : ""}`); return w.every(k => t.includes(k)); });
+      found.appendChild(snEl(hit.length ? `${AR(hit.length)} نتيجة` : "لا نتائج، جرّب كلمة أخرى", "note"));
+      hit.slice(0, 60).forEach(x => found.appendChild(snRow(x, true)));
+    };
+    q.oninput = find; find();
     SN_CH.forEach((c, ci) => {
       const it = SN.filter(x => x[1] === ci), d = it.filter(x => snCount(x[0])).length;
       const b = document.createElement("button"); b.className = "card sntile" + (d === it.length ? " full" : "");

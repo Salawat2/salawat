@@ -39,6 +39,7 @@ object Store {
             .putString("niyya_mode", o.optString("niyyaMode", prefs(c).getString("niyya_mode", "daily") ?: "daily"))
             .putString("theme", o.optString("theme", prefs(c).getString("theme", "1") ?: "1"))
             .putString("season", o.optString("season", ""))
+            .putString("sn", o.optJSONObject("sn")?.toString() ?: prefs(c).getString("sn", "{}"))
             .commit()
     }
 
@@ -59,6 +60,49 @@ object Store {
         p.keys().forEach { k -> days.put(k, days.optInt(k) + p.optInt(k)) }
         prefs(c).edit().putString("pending", "{}").putString("days", days.toString()).commit()
         return p.toString()
+    }
+
+    // ---------- سنّة اليوم: للتذكير والويدجت ----------
+    data class Sunnah(val id: String, val title: String, val how: String)
+
+    /** وقت التذكير بالدقائق من منتصف الليل، أو -1 إن كان موقوفًا */
+    fun sunnahAt(c: Context): Int {
+        val p = obj(c, "sn").optString("at").split(":")
+        val h = p.getOrNull(0)?.toIntOrNull() ?: return -1
+        val m = p.getOrNull(1)?.toIntOrNull() ?: return -1
+        return h * 60 + m
+    }
+
+    fun sunnahPer(c: Context) = obj(c, "sn").optInt("per", 2).coerceIn(1, 3)
+
+    /** السنن الباقية بترتيب المسار */
+    fun sunnahs(c: Context): List<Sunnah> {
+        val a = obj(c, "sn").optJSONArray("list") ?: return emptyList()
+        return (0 until a.length()).mapNotNull { i ->
+            a.optJSONArray(i)?.let { Sunnah(it.optString(0), it.optString(1), it.optString(2)) }
+        }
+    }
+
+    /** «عملتُ بها» من الإشعار أو الويدجت: تُحفظ حتى تأخذها الصفحة، وتخرج من القائمة */
+    @Synchronized
+    fun addSunnahDone(c: Context, id: String) {
+        val o = obj(c, "sn"); val a = o.optJSONArray("list") ?: return
+        val rest = org.json.JSONArray(); var found = false
+        for (i in 0 until a.length()) {
+            val x = a.optJSONArray(i) ?: continue
+            if (x.optString(0) == id) found = true else rest.put(x)
+        }
+        if (!found) return
+        o.put("list", rest)
+        val done = org.json.JSONArray(prefs(c).getString("sn_done", "[]")).put(id)
+        prefs(c).edit().putString("sn", o.toString()).putString("sn_done", done.toString()).commit()
+    }
+
+    @Synchronized
+    fun takeSunnah(c: Context): String {
+        val d = prefs(c).getString("sn_done", "[]") ?: "[]"
+        prefs(c).edit().putString("sn_done", "[]").commit()
+        return d
     }
 
     fun count(c: Context, key: String) = obj(c, "days").optInt(key) + obj(c, "pending").optInt(key)

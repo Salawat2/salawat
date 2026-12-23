@@ -567,13 +567,16 @@ function mapFor(key, text) {
   const hi = text ? (c.pts || []).map(p => p[2]).filter(n => n.split(/[ (—]/).some(w => w.length > 2 && text.includes(w))) : [];
   return geoMap(c, { hi });
 }
-function renderMapGrid() {
-  const G = $("mapGrid"); if (!G) return; G.innerHTML = "";
-  MAP_ORDER.forEach(k => {
+// خرائط كل مرحلة داخل المسار، بحسب أول حلقة في الخريطة
+function eraMaps(era) {
+  const ks = MAP_ORDER.filter(k => (SIRA.find(e => e.id === MAPS[k].eps[0]) || {}).era === era); if (!ks.length) return null;
+  const G = document.createElement("div"); G.className = "eramaps";
+  ks.forEach(k => {
     const c = MAPS[k], e = document.createElement("button"); e.className = "mapcard";
     e.innerHTML = `${geoMap(c)}<b></b><small></small>`; e.querySelector("b").textContent = c.t; e.querySelector("small").textContent = `${AR(c.eps.length)} ${c.eps.length > 10 ? "حلقة" : "حلقات"}`;
     e.onclick = () => openMap(k); G.appendChild(e);
   });
+  return G;
 }
 function openMap(k, hiText) {
   const c = MAPS[k]; $("mpT").textContent = "🗺 " + c.t; $("mpSvg").innerHTML = mapFor(k, hiText); $("mpD").textContent = c.d;
