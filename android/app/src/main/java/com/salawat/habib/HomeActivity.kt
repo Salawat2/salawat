@@ -388,6 +388,9 @@ class HomeActivity : Activity() {
             val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(ctx, "notes") else android.app.Notification.Builder(ctx)
             b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(ctx)).setColor(0xFFD9B45F.toInt()).setContentTitle(title).setContentText(text)
                 .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
+                .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+            @Suppress("DEPRECATION")
+            b.addAction(android.app.Notification.Action.Builder(R.drawable.ic_notif, "افتح", open).build())
             nm.notify(7000 + (System.currentTimeMillis() % 1000).toInt(), b.build())
         }
     }

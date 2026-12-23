@@ -91,6 +91,8 @@ object Updater {
             .setContentTitle("🎉 تحديث جديد لتطبيق صلوات (إصدار $code)")
             .setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText("$text\n\nاضغط هنا للتحديث."))
             .setContentIntent(open).setAutoCancel(true)
+        @Suppress("DEPRECATION")
+        b.addAction(android.app.Notification.Action.Builder(R.drawable.ic_notif, "حدّث الآن", open).build())
         nm.notify(6, b.build())
     }
 

@@ -102,6 +102,7 @@ object Reminder {
             .setStyle(android.app.Notification.BigTextStyle().bigText(body).setSummaryText(o.optString("c")))
             .setContentIntent(open)
             .setColor(0xFF7A6CD9.toInt())
+            .addAction(android.app.Notification.Action.Builder(R.drawable.ic_notif, "اقرأها كاملة", open).build())
         nm.notify(3, b.build())
     }
 
