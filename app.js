@@ -40,7 +40,7 @@ function save() {
   if (typeof checkQuests === "function" && S.qdone) try { checkQuests(); } catch {}
   const full = JSON.stringify(S);
   localStorage.setItem(KEY, full);
-  if (NATIVE) try { NATIVE.sync(JSON.stringify({ days: S.days, thr: S.set.thr, goal: dispGoal(), theme: S.set.theme, season: (seasonOf() || {}).short || "", emerg: Object.keys(S.emerg), full, niyya: todayNiyyat().map(x => x.ihda && S.niyya.ihda ? "إهداء إلى " + S.niyya.ihda : x.t), niyyaAll: NIYYAT.map(x => x.t), niyyaMode: S.niyya.mode })); } catch {}
+  if (NATIVE) try { NATIVE.sync(JSON.stringify({ sn: typeof snNative === "function" ? snNative() : null, days: S.days, thr: S.set.thr, goal: dispGoal(), theme: S.set.theme, season: (seasonOf() || {}).short || "", emerg: Object.keys(S.emerg), full, niyya: todayNiyyat().map(x => x.ihda && S.niyya.ihda ? "إهداء إلى " + S.niyya.ihda : x.t), niyyaAll: NIYYAT.map(x => x.t), niyyaMode: S.niyya.mode })); } catch {}
 }
 
 
@@ -956,6 +956,7 @@ $("resetBtn").onclick = () => {
 // ما ضغطه المستخدم على الويدجت وهو خارج التطبيق يُضاف هنا، فتظهر مكافأة المئة كالمعتاد
 function pullPending() {
   if (!NATIVE) return;
+  if (typeof snPull === "function") snPull();
   let p = {}; try { p = JSON.parse(NATIVE.takePending() || "{}"); } catch {}
   const tk = todayKey(); let any = false;
   for (const [d, n] of Object.entries(p)) {
@@ -990,7 +991,7 @@ window.onNativeBack = () => {
   return false;
 };
 // فتح قسم من خارج الصفحة (من الويدجت)
-window.openPart = w => { if (w === "niyya") { go("home"); renderNiyyat(); open("nSheet"); } else if (RENDER[w]) go(w); };
+window.openPart = w => { if (w === "sunan") { siraView = "sunan"; snView = "path"; snCh = null; $("sirTabs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.v === "sunan")); go("sira"); } else if (w === "niyya") { go("home"); renderNiyyat(); open("nSheet"); } else if (RENDER[w]) go(w); };
 function renderAll() { renderHome(); if (curView !== "home") RENDER[curView](); }
 
 // يتجدد العرض عند الرجوع للتطبيق أو بعد منتصف الليل

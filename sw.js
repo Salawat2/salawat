@@ -1,6 +1,6 @@
 // يحفظ التطبيق على الجهاز ليعمل دون إنترنت
-const CACHE = "salawat-v60";
-const CORE = ["./", "index.html", "app.js", "data.js", "sira.js", "sunan.js", "sunan-data.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "fonts/fonts.css", "fonts/LaylaDiwani.ttf", "audio/salli.mp3", "audio/salli2.mp3", "audio/fahad.mp3", "audio/ahmad.mp3", "audio/mohamed.mp3", "audio/faisal.mp3",
+const CACHE = "salawat-v61";
+const CORE = ["./", "index.html", "app.js", "data.js", "sira.js", "sunan.js", "sunan-data.js", "sunan-how.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "fonts/fonts.css", "fonts/LaylaDiwani.ttf", "audio/salli.mp3", "audio/salli2.mp3", "audio/fahad.mp3", "audio/ahmad.mp3", "audio/mohamed.mp3", "audio/faisal.mp3",
   // النصوص المتزامنة والمؤثرات: تُحفظ مع التطبيق لتعمل المشاهدة دون إنترنت
   "subs/1.json", "subs/2.json", "subs/3.json", "subs/4.json", "subs/5.json", "subs/6.json", "subs/7.json", "subs/8.json", "subs/9.json", "subs/10.json", "subs/11.json", "subs/12.json", "subs/13.json", "subs/14.json", "subs/15.json", "subs/16.json", "subs/17.json", "subs/18.json", "subs/19.json", "subs/20.json", "subs/21.json", "subs/22.json", "subs/23.json", "subs/24.json", "subs/25.json", "subs/26.json", "subs/27.json", "subs/28.json", "subs/29.json", "subs/30.json", "subs/31.json",
   "fx/wind.mp3", "fx/rain.mp3", "fx/sea.mp3", "fx/fire.mp3", "fx/night.mp3", "fx/birds.mp3", "fx/sheep.mp3", "fx/water.mp3", "fx/desert.mp3",

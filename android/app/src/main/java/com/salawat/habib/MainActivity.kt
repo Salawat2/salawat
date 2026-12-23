@@ -181,7 +181,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun sync(json: String) {
-            Store.sync(ctx, json); StreakWidget.updateAll(ctx); Reminder.quick(ctx)
+            Store.sync(ctx, json); StreakWidget.updateAll(ctx); Reminder.quick(ctx); Reminder.scheduleSunnah(ctx)
             val id = Store.themeId(ctx)
             runOnUiThread { applySplashTheme(id); val p = Themes.of(id); window.statusBarColor = p.i(p.bg); window.navigationBarColor = p.i(p.bg) }
         }
@@ -233,6 +233,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun takePending(): String = Store.takePending(ctx)
+
+        @JavascriptInterface
+        fun takeSunnah(): String = Store.takeSunnah(ctx)
 
         @JavascriptInterface
         fun getReminder(): String = JSONObject()

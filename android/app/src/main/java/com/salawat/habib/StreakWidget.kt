@@ -93,6 +93,10 @@ class StreakWidget : AppWidgetProvider() {
             v.setInt(R.id.w_undo, "setBackgroundResource", t.wout); v.setTextColor(R.id.w_undo, t.i(t.gold2))
             v.setOnClickPendingIntent(R.id.w_undo, plusIntent(c, -1, 8))
             v.setOnClickPendingIntent(R.id.w_root, openIntent(c))
+            val sn = Store.sunnahs(c).firstOrNull()
+            v.setTextViewText(R.id.w_sn, if (sn == null) "سنن النبي ﷺ" else "○ سنّة: ${sn.title}")
+            v.setTextColor(R.id.w_sn, t.i(t.ink)); v.setInt(R.id.w_sn, "setBackgroundResource", t.wchip)
+            v.setOnClickPendingIntent(R.id.w_sn, if (sn == null) openIntent(c, "sunan", 6) else Reminder.sunnahDoneIntent(c, sn.id))
             return v
         }
 
