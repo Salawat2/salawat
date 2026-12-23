@@ -120,8 +120,27 @@ function snStationEls(host) {
   });
   if (snNext(1, W.ids).length) { const m = snEl("+ زدني سنة", "btn"); m.setAttribute("role", "button"); m.onclick = snMore; host.appendChild(m); }
 }
+// خريطة المسار: طريق الهجرة من مكة إلى المدينة، تتقدّم عليه بكل سنة جديدة تقيمها
+const SN_AT = [0, 10, 40, 80, 130, 190, 260, 330, 400, 460, 501]; // عدد السنن عند كل نقطة من الطريق
+const SN_STOPS = [[10, "غار ثور"], [130, "قُديد"], [460, "قباء"], [501, "المدينة المنورة"]];
+function snMapEl(done) {
+  const M = MAPS.hijra, R = M.routes[0].p;
+  let i = 0; while (i < R.length - 2 && done >= SN_AT[i + 1]) i++;
+  const f = Math.min(1, Math.max(0, (done - SN_AT[i]) / (SN_AT[i + 1] - SN_AT[i])));
+  const here = [R[i][0] + (R[i + 1][0] - R[i][0]) * f, R[i][1] + (R[i + 1][1] - R[i][1]) * f];
+  const gone = R.slice(0, i + 1).concat([here]);
+  const cfg = { t: "مسارك على طريق الهجرة", box: M.box, h: M.h, land: 1, mts: M.mts, src: M.src,
+    routes: [{ p: R, c: "rgba(243,220,160,.35)" }].concat(done ? [{ p: gone, c: "#3fd39a" }] : []),
+    pts: M.pts.concat([[here[0], here[1], "أنت هنا", "dot", "w"]]) };
+  const next = SN_STOPS.find(x => x[0] > done);
+  const e = snEl(`<div class="mapbig snmap">${geoMap(cfg, { hi: ["أنت هنا"] })}</div><div class="snmcap"><b></b><small></small></div>`, "snmapw");
+  e.querySelector("b").textContent = `${AR(done)} من ${AR(SN.length)} سنة`;
+  e.querySelector("small").textContent = next ? `بقي ${AR(next[0] - done)} سنة لتبلغ ${next[1]}` : "✦ بلغتَ المدينة المنورة، الحمد لله";
+  return e;
+}
 function renderSnPath(L) {
   const W = snStation();
+  L.appendChild(snMapEl(snDone()));
   const per = snEl(`<span>سنن كل يوم</span>${[1, 2, 3].map(n => `<button data-n="${n}" class="${W.per === n ? "on" : ""}">${n}</button>`).join("")}`, "seg snper");
   per.onclick = e => { const b = e.target.closest("button"); if (b) snPer(+b.dataset.n); }; L.appendChild(per);
   const cur = W.done + (W.c ? 0 : 1);
@@ -135,9 +154,9 @@ function renderSunan(L) {
   if (snCh == null) {
     const tg = snEl([["path", "مساري"], ["all", "الأبواب"]].map(([v, n]) => `<button data-v="${v}" class="${snView === v ? "on" : ""}">${n}</button>`).join(""), "stabs");
     tg.onclick = e => { const b = e.target.closest("button"); if (b) { snView = b.dataset.v; renderSira(); } }; L.appendChild(tg);
+    if (snView === "path") { renderSnPath(L); return; }
     const newM = Object.keys(snMonth()).filter(id => snYm((S.sn[id] || {}).f || "") === snYm()).length;
     L.appendChild(snEl(`${snShamsa(snDone(), SN.length)}<div class="m"><small>هذا الشهر</small><b>+${AR(newM)}</b><span>سنة جديدة أقمتَها</span></div>`, "card snhero"));
-    if (snView === "path") { renderSnPath(L); return; }
     const grid = snEl("", "sngrid"); L.appendChild(grid);
     SN_CH.forEach((c, ci) => {
       const it = SN.filter(x => x[1] === ci), d = it.filter(x => snCount(x[0])).length;
