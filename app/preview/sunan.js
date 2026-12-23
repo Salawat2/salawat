@@ -25,7 +25,10 @@ function snMark(id) {
   S.sn = S.sn || {}; S.snm = S.snm || {};
   const r = S.sn[id] || (S.sn[id] = { n: 0, f: k }); r.n++;
   const m = S.snm[ym] || (S.snm[ym] = {}); m[id] = (m[id] || 0) + 1;
-  save(); toast(r.n === 1 ? "✓ تقبّل الله — سُنّة جديدة أقمتَها" : "✓ تقبّل الله"); snRefresh();
+  save(); toast(r.n === 1 ? "✓ تقبّل الله — سُنّة جديدة أقمتَها" : "✓ تقبّل الله");
+  // النور للسنة الجديدة مرة واحدة، ولو تراجع ثم أعاد
+  S.snl = S.snl || {}; if (!S.snl[id]) { S.snl[id] = 1; addLight(5); } else checkBadges();
+  snRefresh();
 }
 function snUndo(id) {
   const m = snMonth(), r = (S.sn || {})[id]; if (!r || !m[id]) return;
@@ -104,7 +107,7 @@ function snStation() {
     const left = W.c ? [] : W.ids.filter(id => !snCount(id)).slice(0, W.per);
     W.ids = left.concat(snNext(W.per - left.length, left, true)); W.d = t; W.c = false; save();
   }
-  if (!W.c && W.ids.length && W.ids.every(snCount)) { W.c = true; W.done++; save(); setTimeout(() => toast("✦ أتممتَ منزلة اليوم، تقبّل الله"), 2400); }
+  if (!W.c && W.ids.length && W.ids.every(snCount)) { W.c = true; W.done++; save(); setTimeout(() => addLight(10), 0); setTimeout(() => toast("✦ أتممتَ منزلة اليوم، تقبّل الله"), 2400); }
   return W;
 }
 function snPer(n) {
