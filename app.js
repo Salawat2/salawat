@@ -727,6 +727,12 @@ function openAnwar() {
 }
 $("gNur").onclick = openAnwar;
 $("gKnz").onclick = () => go("treasures");
+$("gSer").onclick = () => { document.querySelector('#stabs button[data-t="stats"]').click(); $("stabs").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("gGft").onclick = () => {
+  document.querySelector('#stabs button[data-t="today"]').click();
+  $("chestBtn").scrollIntoView({ behavior: "smooth", block: "center" });
+  toast(S.chests[todayKey()] ? "فتحتَ هدية اليوم، وغدًا هدية جديدة" : "أكمل تحديات وِرد اليوم الثلاثة لتفتح هديتك");
+};
 function checkBadges() {
   const st = streakInfo(), keys = Object.keys(S.days);
   const s = { total: total(), best: best(), longest: st.longest, sh: Object.assign({ t: 0, i: 0, v: 0 }, S.shares), wd: Object.keys(S.wd || {}).length,
