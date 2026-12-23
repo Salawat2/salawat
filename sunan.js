@@ -120,7 +120,7 @@ function snStationEls(host) {
   });
   if (snNext(1, W.ids).length) { const m = snEl("+ زدني سنة", "btn"); m.setAttribute("role", "button"); m.onclick = snMore; host.appendChild(m); }
 }
-// خريطة المسار: مخطوطة عتيقة مرسومة (غير جغرافية)، كل محطة على طريقها المنقّط باب من السنن
+// خريطة المسار: مخطوطة مرسومة (غير جغرافية) تتلوّن بمظهر التطبيق (الألوان تُستبدل في index.html)، كل محطة على طريقها المنقّط باب من السنن
 function snMapEl(W) {
   const INK = "#5a3517", SOFT = "#8a6236", RED = "#9c3b1e", GOLD = "#b8862b";
   const N = SN_ORDER.length, STEP = 112, TOP = 205, H = TOP + N * STEP + 190 + 250;
@@ -146,7 +146,7 @@ function snMapEl(W) {
   const d = n => "M" + P[0].join(" ") + P.slice(1, n).map((p, i) => seg(P[i], p)).join("");
   const stops = SN_ORDER.map((ci, i) => {
     const [x, y] = pos(i), [dn, t] = stat(ci), full = dn === t, C = 2 * Math.PI * 27, name = SN_SHORT[SN_CH[ci]] || SN_CH[ci], w = Math.max(84, name.length * 8.2 + 22);
-    return `<g class="snstop" data-ci="${ci}" role="button" tabindex="0">${i === cur ? `<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="3 5"/>` : ""}
+    return `<g class="snstop${full ? " full" : ""}" data-ci="${ci}" role="button" tabindex="0">${i === cur ? `<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="3 5"/>` : ""}
       <circle cx="${x}" cy="${y}" r="29" fill="${full ? "#e8c56a" : "#f6e8c4"}" stroke="${INK}" stroke-width="1.5"/>${dn && !full ? `<circle cx="${x}" cy="${y}" r="27" fill="none" stroke="${GOLD}" stroke-width="4" stroke-dasharray="${C * dn / t} ${C}" transform="rotate(-90 ${x} ${y})"/>` : ""}<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="${INK}" stroke-width=".7"/>
       <svg x="${x - 14}" y="${y - 14}" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SN_IC[ci]}</svg>
       <path d="M${x - w / 2} ${y + 34} h${w} l-7 11 7 11 h${-w} l7 -11Z" fill="#f3dfae" stroke="${INK}" stroke-width="1"/>
@@ -157,7 +157,7 @@ function snMapEl(W) {
   const side = SN_CH.map((_, ci) => ci).filter(ci => !SN_ORDER.includes(ci)), OY = end[1] + 205;
   const oases = side.map((ci, k) => {
     const x = [320, 200, 80][k % 3], y = OY + Math.floor(k / 3) * 112, [dn, t] = stat(ci), name = SN_SHORT[SN_CH[ci]] || SN_CH[ci];
-    return `<g class="snstop" data-ci="${ci}" role="button" tabindex="0"><circle cx="${x}" cy="${y}" r="27" fill="${dn === t ? "#e8c56a" : "#f6e8c4"}" stroke="${INK}" stroke-width="1.3" stroke-dasharray="4 3"/>
+    return `<g class="snstop${dn === t ? " full" : ""}" data-ci="${ci}" role="button" tabindex="0"><circle cx="${x}" cy="${y}" r="27" fill="${dn === t ? "#e8c56a" : "#f6e8c4"}" stroke="${INK}" stroke-width="1.3" stroke-dasharray="4 3"/>
       <svg x="${x - 13}" y="${y - 13}" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SN_IC[ci]}</svg>
       <text x="${x}" y="${y + 46}" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">${name}</text><text x="${x}" y="${y + 62}" text-anchor="middle" font-size="11.5" fill="${RED}">${AR(dn)} من ${AR(t)}</text></g>`;
   }).join("");
@@ -165,7 +165,7 @@ function snMapEl(W) {
   const svg = `<svg viewBox="0 0 400 ${H}" font-family="Amiri,serif" direction="rtl">
     <defs><radialGradient id="snpg" cx="50%" cy="50%" r="72%"><stop offset="0" stop-color="#f5e6c0"/><stop offset=".7" stop-color="#e6cc94"/><stop offset="1" stop-color="#b98f56"/></radialGradient>
     <filter id="snnz" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .24  0 0 0 0 .08  0 0 0 .55 -.18"/></filter></defs>
-    <rect width="400" height="${H}" fill="url(#snpg)"/><rect width="400" height="${H}" filter="url(#snnz)" opacity=".75"/>
+    <rect width="400" height="${H}" fill="url(#snpg)"/><rect width="400" height="${H}" filter="url(#snnz)" opacity=".3"/>
     <rect x="9" y="9" width="382" height="${H - 18}" fill="none" stroke="${INK}" stroke-width="2.5"/><rect x="15" y="15" width="370" height="${H - 30}" fill="none" stroke="${INK}" stroke-width=".8" stroke-dasharray="2 3"/>
     ${[[15, 15], [385, 15], [15, H - 15], [385, H - 15]].map(([x, y]) => star(x, y, 11)).join("")}
     <text x="200" y="52" text-anchor="middle" font-size="27" font-weight="700" fill="${INK}">مسار السنن</text>
