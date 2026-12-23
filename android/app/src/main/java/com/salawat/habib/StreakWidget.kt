@@ -37,7 +37,7 @@ class StreakWidget : AppWidgetProvider() {
             if (n > 0) vibrate(c, (before + n) / 100 > before / 100)
             updateAll(c)
             Reminder.quick(c)
-            MainActivity.current?.pullPending()
+            HomeActivity.current?.pullPending()
         }
     }
 
@@ -61,7 +61,7 @@ class StreakWidget : AppWidgetProvider() {
             PendingIntent.getBroadcast(c, code, Intent(c, StreakWidget::class.java).setAction(ACTION_PLUS).putExtra("n", n), FLAGS)
 
         fun openIntent(c: Context, part: String? = null, code: Int = 2): PendingIntent {
-            val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val i = Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             if (part != null) i.putExtra("open", part)
             return PendingIntent.getActivity(c, code, i, FLAGS)
         }

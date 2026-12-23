@@ -37,7 +37,7 @@ object Reminder {
             (Store.niyyaToday(c).takeIf { it.isNotEmpty() }?.let { " · نيتك: $it" } ?: "")
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "quick") else android.app.Notification.Builder(c).setPriority(android.app.Notification.PRIORITY_LOW)
-        val open = PendingIntent.getActivity(c, 31, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        val open = PendingIntent.getActivity(c, 31, Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setAutoCancel(false)
@@ -95,7 +95,7 @@ object Reminder {
         val ch = channel(c, nm, "feed", "نفحات وفوائد")
         val body = o.optString("t") + (o.optString("s").takeIf { it.isNotBlank() }?.let { "\n— $it" } ?: "")
         val open = PendingIntent.getActivity(c, 30,
-            Intent(c, MainActivity::class.java).putExtra("feed", i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(c, HomeActivity::class.java).putExtra("feed", i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = builder(c, ch).setContentTitle("✨ " + o.optString("h")).setContentText(o.optString("t"))
             .setSubText(o.optString("c"))
@@ -192,7 +192,7 @@ object Reminder {
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, ch)
                 else android.app.Notification.Builder(c).apply { setSound(Sounds.uri(c, Store.sound(c))) }
         val open = PendingIntent.getActivity(c, 3,
-            Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open).setAutoCancel(true)
     }
@@ -244,7 +244,7 @@ object Reminder {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val ch = channel(c, nm, "sunnah", "تذكير سنّة اليوم")
         val open = PendingIntent.getActivity(c, 32,
-            Intent(c, MainActivity::class.java).putExtra("open", "sunan").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(c, HomeActivity::class.java).putExtra("open", "sunan").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val big = list.joinToString("\n\n") { "• ${it.title}\n${it.how}" }
         @Suppress("DEPRECATION")
@@ -302,7 +302,7 @@ class AlarmReceiver : BroadcastReceiver() {
             Reminder.ACTION_SN_DONE -> {
                 Store.addSunnahDone(c, intent.getStringExtra("sid") ?: "")
                 (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(Reminder.SUNNAH_ID)
-                MainActivity.current?.pullPending()
+                HomeActivity.current?.pullPending()
                 android.widget.Toast.makeText(c, "تقبّل الله ✓ حُسبت السنّة", android.widget.Toast.LENGTH_SHORT).show()
             }
             Reminder.ACTION_ADD -> {
@@ -310,7 +310,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (n > 0) Store.addPending(c, n)
                 val nid = intent.getIntExtra("id", Reminder.NUDGE_ID)
                 if (nid != Reminder.QUICK_ID) (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(nid)
-                MainActivity.current?.pullPending()
+                HomeActivity.current?.pullPending()
                 android.widget.Toast.makeText(c, "تقبّل الله ✓ أُضيف $n", android.widget.Toast.LENGTH_SHORT).show()
             }
         }

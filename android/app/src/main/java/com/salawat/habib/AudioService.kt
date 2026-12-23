@@ -33,8 +33,8 @@ class AudioService : Service() {
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         when (i?.action) {
-            TOGGLE -> { MainActivity.live?.js("typeof auToggle==='function' && auToggle()"); return START_NOT_STICKY }
-            STOP -> { MainActivity.live?.js("typeof AU!=='undefined' && (window.auNoNative=1, AU.pause())"); stopSelf(); return START_NOT_STICKY }
+            TOGGLE -> { HomeActivity.live?.js("typeof auToggle==='function' && auToggle()"); return START_NOT_STICKY }
+            STOP -> { HomeActivity.live?.js("typeof AU!=='undefined' && (window.auNoNative=1, AU.pause())"); stopSelf(); return START_NOT_STICKY }
         }
         val playing = i?.getBooleanExtra("p", true) ?: true
         val n = build(i?.getStringExtra("t") ?: "سيرة النبي ﷺ", i?.getStringExtra("s") ?: "", playing)
@@ -50,7 +50,7 @@ class AudioService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "تشغيل السيرة", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false); setSound(null, null) })
         val fl = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), fl)
+        val open = PendingIntent.getActivity(this, 0, Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), fl)
         val tog = PendingIntent.getService(this, 1, Intent(this, AudioService::class.java).setAction(TOGGLE), fl)
         val stp = PendingIntent.getService(this, 2, Intent(this, AudioService::class.java).setAction(STOP), fl)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH) else @Suppress("DEPRECATION") Notification.Builder(this)

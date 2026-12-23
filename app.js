@@ -872,7 +872,7 @@ function renderSettings() {
     const b = document.createElement("button"); b.className = "th" + (t.id === S.set.theme ? " on" : "");
     b.style.cssText = `background:linear-gradient(150deg,${t.card2},${t.bg});color:${t.ink};border-color:${t.id === S.set.theme ? t.gold2 : t.line}`;
     b.innerHTML = `<i style="background:linear-gradient(135deg,${t.gold},${t.gold2})"></i><i style="background:${t.emerald}"></i><span>${t.name}</span>`;
-    b.onclick = () => { S.set.theme = t.id; save(); applyTheme(); renderSettings(); renderAll(); };
+    b.onclick = () => { S.set.theme = t.id; save(); applyTheme(); renderSettings(); renderAll(); if (NATIVE && NATIVE.setIcon) { try { NATIVE.setIcon(String(t.id)); toast("تتغيّر أيقونة التطبيق حين تخرج منه"); } catch {} } };
     tl.appendChild(b);
   });
   seg($("thrSeg"), [1, 10, 33, 100, 300], S.set.thr, v => v === 1 ? "أي عدد" : AR(v), v => S.set.thr = v);
