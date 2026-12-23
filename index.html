@@ -293,6 +293,7 @@ header h1 small{display:block;font-family:"Tajawal";font-size:12px;color:var(--m
 .treasure .tx{font-family:"Amiri",serif;font-size:19px;line-height:2;margin:4px 0 6px}
 .treasure .src{font-size:12px;color:var(--gold)}
 .treasure .nt{font-size:13px;color:var(--ink2);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);line-height:1.7}
+.treasure .share{color:var(--gold2);border-color:var(--gold);font-size:13.5px;padding:7px 14px}
 .treasure.locked{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13.5px}
 .treasure.locked .lk{font-size:22px}
 .share{display:block;width:fit-content;margin:8px auto -4px 0;font-size:12px;color:var(--mute);padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
@@ -659,6 +660,20 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 .aulib{border:1px solid var(--line);border-radius:18px;margin:12px 0;background:var(--card);overflow:hidden}
 .aulib>summary{padding:14px;cursor:pointer;list-style:none;font-weight:700;color:var(--gold2)}.aulib>summary small{font-weight:400;color:var(--mute);font-size:12px;margin-inline-start:6px}
 .aulib>.ausrc{margin:0 10px 8px;width:calc(100% - 20px)}
+/* السنن */
+#v-sira.snmode>:not(#sirTabs):not(#siraList){display:none}
+.snhero{display:flex;align-items:center;gap:14px;margin-top:8px;border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+.snhero .m{flex:1;border-inline-start:1px solid var(--line);padding-inline-start:14px}.snhero .m small{display:block;color:var(--mute)}.snhero .m b{display:block;font-size:40px;color:var(--gold);line-height:1.3}.snhero .m span{font-size:13.5px}
+.snsh{width:112px;height:112px;flex:none}.snsh .n{font-size:32px;font-weight:800;fill:var(--gold)}.snsh .t{font-size:11px;fill:var(--mute)}
+.sngold{display:flex;align-items:center;gap:8px;margin-top:8px;padding:12px 14px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:var(--ongold);border:0}
+.sngold .snt{flex:1;text-align:start;color:inherit}.sngold .snt small{display:block;font-size:12px}.sngold .snt b{font-size:15px}
+.sngold .go,.sngold .more{border:1px solid var(--ongold);color:var(--ongold);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap}.sngold .more{border:0;padding:7px 2px;font-weight:400}
+.sngrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.sntile{padding:12px 8px;text-align:center}.sntile b{display:block;font-size:13.5px;margin-top:8px}.sntile small{color:var(--mute);font-size:12.5px}.sntile.full{border-color:var(--gold)}
+.snic{display:block;position:relative;width:62px;height:62px;margin:auto}.snic svg{position:absolute;fill:none;stroke:var(--gold);stroke-linecap:round;stroke-linejoin:round}.snic .r{inset:0;width:62px;height:62px;transform:rotate(-90deg)}.snic .r .bg{stroke:var(--track);stroke-width:4;fill:color-mix(in srgb,var(--gold) 7%,transparent)}.snic .r .fg{stroke-width:4}.snic .i{left:17px;top:17px;width:28px;height:28px;stroke-width:1.6}
+.snrow{display:flex;align-items:center;gap:10px;margin-top:8px;padding:12px}.snck{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--gold);color:var(--ongold);font-weight:800}.snck.on{background:var(--gold)}.snrow .snt{flex:1;text-align:start;min-width:0}.snrow .snt b{display:block;font-weight:500;font-size:14px}.snrow .snt small{color:var(--mute);font-size:12px}.snag{padding:6px 10px}
+.snback{display:block;font-weight:700;font-size:17px;margin:10px 2px 0}
+.snhd{text-align:center}.snhd p{font-family:"Amiri",serif;font-size:19px;line-height:2.1;white-space:pre-line;margin:0 0 8px}.snhd small{color:var(--gold)}
+.snharv{text-align:center}.snharv .big{font-size:34px;color:var(--gold)}.snharv small{display:block;color:var(--mute);margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -747,6 +762,8 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     <div class="path" id="path"></div>
     <button class="gobtn" id="goPray">📿 صلِّ الآن</button>
 
+    <div id="snWird"></div>
+
     <div class="sec-title">🎯 وِرد اليوم <span class="qleft" id="qLeft"></span></div>
     <div class="card quests">
       <div id="qList"></div>
@@ -762,6 +779,7 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 
     </div>
     <div class="stab" data-t="stats">
+    <div id="snStats"></div>
     <div class="sec-title">إحصاءاتك</div>
     <div class="stats">
       <div class="card stat"><b id="sCur">0</b><span>🔥 السلسلة الحالية</span></div>
@@ -801,7 +819,7 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     <div class="wbook"><div class="qbar"><i id="wBook"></i></div><span id="wBookT"></span></div>
   </div>
   <div class="sera">📖 رحلة السيرة</div>
-  <div class="stabs" id="sirTabs"><button data-v="path" class="on">المسار</button><button data-v="map">🗺 على الخريطة</button></div>
+  <div class="stabs" id="sirTabs"><button data-v="path" class="on">المسار</button><button data-v="map">الخريطة</button><button data-v="sunan">السنن</button></div>
   <p class="note" style="margin:-2px 4px 8px">في كل حلقة: 🎬 شاهد · 📖 اقرأ · 🎧 استمع — من النسب الشريف إلى الرفيق الأعلى ﷺ</p>
   <div id="siraList"></div>
   <div class="sera">🗺 خرائط السيرة</div>
@@ -910,8 +928,11 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
   <div class="tx" id="rTx"></div>
   <div class="src" id="rSrc"></div>
   <div class="nt" id="rNt"></div>
+  <button class="btn" id="rSh">مشاركة نص الحديث ↗</button>
   <button class="btn gold" data-close>اللهم صلِّ وسلّم عليه ﷺ</button>
 </div></div>
+
+<div class="sheet" id="snSheet"><div class="box"><div id="snBody"></div></div></div>
 
 <!-- السيرة النبوية -->
 <!-- حلقة السيرة: اقرأ / شاهد -->
@@ -1092,6 +1113,8 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 
 <script src="data.js"></script>
 <script src="sira.js"></script>
+<script src="sunan-data.js"></script>
 <script src="app.js"></script>
+<script src="sunan.js"></script>
 </body>
 </html>
