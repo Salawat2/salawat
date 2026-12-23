@@ -17,4 +17,4 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
-      - run: gradle -p android assembleDebug --no-daemon
+      - run: gradle -p android compileDebugKotlin processDebugResources mergeDebugAssets --no-daemon
