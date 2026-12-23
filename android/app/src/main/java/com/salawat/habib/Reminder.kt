@@ -39,7 +39,7 @@ object Reminder {
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "quick") else android.app.Notification.Builder(c).setPriority(android.app.Notification.PRIORITY_LOW)
         val open = PendingIntent.getActivity(c, 31, Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open)
+        b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(c)).setColor(0xFFD9B45F.toInt()).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setAutoCancel(false)
         nm.notify(QUICK_ID, withButtons(c, b, title, text, QUICK_ID).build())
     }
@@ -194,7 +194,7 @@ object Reminder {
         val open = PendingIntent.getActivity(c, 3,
             Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt()).setContentIntent(open).setAutoCancel(true)
+        return b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(c)).setColor(0xFFD9B45F.toInt()).setContentIntent(open).setAutoCancel(true)
     }
 
     private fun canNotify(c: Context) = Build.VERSION.SDK_INT < 33 ||

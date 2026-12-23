@@ -87,7 +87,7 @@ object Updater {
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "updates") else android.app.Notification.Builder(c)
         val text = if (notes.isNotBlank()) notes else "اضغط لتحديث التطبيق — بياناتك تبقى كما هي"
-        b.setSmallIcon(R.drawable.ic_notif).setColor(0xFFD9B45F.toInt())
+        b.setSmallIcon(R.drawable.ic_notif).setLargeIcon(Icons.logo(c)).setColor(0xFFD9B45F.toInt())
             .setContentTitle("🎉 تحديث جديد لتطبيق صلوات (إصدار $code)")
             .setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText("$text\n\nاضغط هنا للتحديث."))
             .setContentIntent(open).setAutoCancel(true)

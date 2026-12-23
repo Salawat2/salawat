@@ -10,6 +10,20 @@ object Icons {
     private val ALIASES = listOf("MainActivity") + (1..8).map { "Icon$it" }
     private fun prefs(c: Context) = c.getSharedPreferences("salawat", Context.MODE_PRIVATE)
 
+    /** شعار التطبيق بألوان المظهر، صورةً على الإشعارات */
+    fun logo(c: Context): android.graphics.Bitmap {
+        val t = Store.theme(c); val size = 192
+        val b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        p.color = t.i(t.bg); cv.drawCircle(96f, 96f, 96f, p)
+        val fg = android.graphics.BitmapFactory.decodeResource(c.resources, R.drawable.ic_fg) ?: return b
+        // الصورة الأصلية فيها هامش الأيقونة المتكيفة: نأخذ وسطها فقط
+        val m = fg.width * 99 / 432
+        p.colorFilter = android.graphics.PorterDuffColorFilter(t.i(t.gold2), android.graphics.PorterDuff.Mode.SRC_IN)
+        cv.drawBitmap(fg, android.graphics.Rect(m, m, fg.width - m, fg.height - m), android.graphics.Rect(6, 6, size - 6, size - 6), p)
+        return b
+    }
+
     fun request(c: Context, theme: String) {
         if (theme.toIntOrNull() in 1..8) prefs(c).edit().putString("icon_want", "Icon$theme").apply()
     }
