@@ -664,6 +664,7 @@ function level(c, k) {
 }
 function renderStreak() {
   renderChallenges();
+  if (typeof snCards === "function") snCards();
   const st = streakInfo();
   $("sCur").textContent = AR(st.cur); $("sLong").textContent = AR(st.longest);
   $("sTotal").textContent = AR(total()); $("sBest").textContent = AR(best());
@@ -1131,6 +1132,8 @@ function renderSira() {
   fBox($("siraFaida"), fIdx != null ? SIRA_FAWAID[fIdx] : fOfDay(), true);
   // المسار: الحلقات محطات على طريق بمراحله الأربع، أو على الخريطة في أماكنها
   const L = $("siraList"); L.innerHTML = "";
+  $("v-sira").classList.toggle("snmode", siraView === "sunan");
+  if (siraView === "sunan") { renderSunan(L); return; }
   if (siraView === "map") { L.appendChild(siraMapEl(st, nx)); return; }
   let k = 0;
   SIRA_ERAS.forEach(er => {
