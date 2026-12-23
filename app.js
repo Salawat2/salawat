@@ -309,6 +309,7 @@ function removeEntry(k, i) {
 
 function showReward(milestone, idx, count = 1, isToday = true) {
   const r = TREASURES[idx % TREASURES.length], firstRound = idx < TREASURES.length;
+  $("rSh").onclick = () => shareTreasure(r);
   $("rMedal").textContent = milestone >= 1000 ? "👑" : milestone % 500 === 0 ? "🌟" : "📜";
   $("rTitle").textContent = `ما شاء الله! ${AR(milestone)} صلاة ${isToday ? "اليوم" : "أمس"}`;
   $("rSub").textContent = !firstRound ? "جمعتَ كل الكنوز — وهذا تذكير من كنوزك"
@@ -722,6 +723,7 @@ function checkBadges() {
 }
 
 // ---------- الكنوز ----------
+function shareTreasure(r) { shareText(`${r.t}\n${r.s}\n\nاللهم صلِّ وسلّم على نبينا محمد ﷺ\n— من تطبيق صلوات`); }
 function renderTreasures() {
   const opened = Math.min(S.treasures, TREASURES.length);
   $("tOpen").textContent = AR(opened); $("tAll").textContent = AR(TREASURES.length);
@@ -732,7 +734,7 @@ function renderTreasures() {
     e.innerHTML = `<span class="no">#${AR(i + 1)}</span><div class="tx"></div><div class="src"></div>${r.n ? '<div class="nt"></div>' : ""}<button class="share">مشاركة ↗</button>`;
     e.querySelector(".tx").textContent = r.t; e.querySelector(".src").textContent = r.s;
     if (r.n) e.querySelector(".nt").textContent = r.n;
-    e.querySelector(".share").onclick = () => shareText(`${r.t}\n${r.s}\n\nاللهم صلِّ وسلّم على نبينا محمد ﷺ`);
+    e.querySelector(".share").onclick = () => shareTreasure(r);
     L.appendChild(e);
   }
   if (opened < TREASURES.length) {
