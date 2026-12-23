@@ -716,6 +716,9 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 .snsum p{margin:0;text-align:center;font-size:16px;line-height:1.9}details.snhd{margin-top:10px}details.snhd summary{cursor:pointer;font-weight:700;text-align:start}details.snhd summary small{float:left;font-weight:400}details.snhd[open] summary{margin-bottom:8px}
 .snfind{width:100%;margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}.sngrid[hidden]{display:none}
 .snrem{display:flex;align-items:center;gap:8px;margin-top:10px;padding:12px}.snrem span{flex:1;font-size:13.5px}.snrem input{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px;font:inherit}
+.gtop .jewel small{display:block;width:100%;text-align:center;font-size:11px;color:var(--ink2);font-weight:400;margin-top:2px}
+.gtop .jewel{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 4px;min-width:64px;font:inherit;color:inherit;cursor:pointer;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:14px;padding:2px 10px;background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.gems{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.gem{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;border:1px solid var(--gold);background:var(--card);font:inherit;color:var(--ink);cursor:pointer;text-align:center}.gem b{font-size:12px;font-weight:500;line-height:1.6}.gem span{font-size:22px}.gem.lock{border-style:dashed;border-color:var(--line);color:var(--mute);cursor:default}
 </style>
 </head>
 <body>
@@ -791,9 +794,9 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
     <!-- مسار الأيام: كل يوم محطة، والصناديق على الطريق -->
     <div class="gtop">
       <span title="السلسلة">🔥 <b id="hDays">0</b><small>السلسلة</small></span>
-      <span title="الكنوز">💎 <b id="gTr">0</b><small>الكنوز</small></span>
+      <button id="gKnz" class="jewel" title="الكنوز">💎 <b id="gTr">0</b><small>الكنوز</small></button>
       <span title="الهدايا">🎁 <b id="gCh">0</b><small>الهدايا</small></span>
-      <span title="نور: تجمعه من هدايا الوِرد">✨ <b id="hLight">0</b><small>النور</small></span>
+      <button id="gNur" class="jewel" title="أنوار الشمائل">✨ <b id="hLight">0</b><small>النور</small></button>
     </div>
     <div class="xp"><i id="xpBar"></i></div>
     <div class="xpt" id="xpTxt"></div>
@@ -979,6 +982,13 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
   <div class="nt" id="rNt"></div>
   <button class="btn" id="rSh">مشاركة نص الحديث ↗</button>
   <button class="btn gold" data-close>اللهم صلِّ وسلّم عليه ﷺ</button>
+</div></div>
+
+<div class="sheet" id="anSheet"><div class="box">
+  <h2>✨ أنوار الشمائل</h2>
+  <p class="note" id="anSub"></p>
+  <div class="gems" id="anList"></div>
+  <p class="note">النور من: هدية وِرد اليوم (30)، وكل سنّة جديدة (5)، وإتمام منزلة السنن (10). وكل 100 نور تكشف صفة من صفاته ﷺ.</p>
 </div></div>
 
 <div class="sheet" id="snSheet"><div class="box"><div id="snBody"></div></div></div>

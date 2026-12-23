@@ -650,7 +650,7 @@ $("goPray").onclick = () => go("home");
 $("chestBtn").onclick = () => {
   const k = todayKey();
   if (S.chests[k] || !questsFor(k).every(q => q.done)) return;
-  S.chests[k] = 1; S.light += 30; save();
+  S.chests[k] = 1; addLight(30);
   const r = TREASURES[Math.floor(Math.random() * TREASURES.length)];
   $("cText").textContent = r.t; $("cSrc").textContent = r.s;
   tick(true); sparks("chestBtn"); open("cSheet"); renderChallenges(); renderQuestChip();
@@ -710,11 +710,32 @@ $("chartTg").onclick = () => { const h = $("chartBox").hidden = !$("chartBox").h
 $("calPrev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); renderStreak(); };
 $("calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); renderStreak(); };
 
+// النور: يُجمع من هدية اليوم (30) وكل سنة جديدة (5) وإتمام منزلة (10)، وكل 100 تكشف جوهرة من أنوار الشمائل
+const anwarCount = () => Math.min(Math.floor((S.light || 0) / 100), SHAMAIL.length);
+function addLight(n) {
+  const b = anwarCount(); S.light = (S.light || 0) + n; save();
+  if (anwarCount() > b) { const x = SHAMAIL[anwarCount() - 1]; noteAdd("✨ نور جديد من الشمائل", x.h); setTimeout(() => toast("✨ انكشفت لك صفة من صفاته ﷺ: " + x.h), 1800); }
+  $("hLight").textContent = AR(S.light); checkBadges();
+}
+function openAnwar() {
+  const n = anwarCount(), L = $("anList"); L.innerHTML = "";
+  $("anSub").textContent = n < SHAMAIL.length ? `جمعتَ ${AR(n)} من ${AR(SHAMAIL.length)} · بقي ${AR(100 - (S.light % 100))} نور للجوهرة التالية` : "جمعتَ أنوار الشمائل كلها، صلّى الله عليه وسلم";
+  const items = SHAMAIL.slice(0, n).map(x => ({ c: "✨ من أنوار الشمائل", h: x.h, t: x.t, s: x.s }));
+  for (let i = n - 1; i >= 0; i--) { const b = document.createElement("button"); b.className = "gem"; b.innerHTML = "<span>💎</span><b></b>"; b.querySelector("b").textContent = SHAMAIL[i].h; b.onclick = () => { close($("anSheet")); openReader(items, i); }; L.appendChild(b); }
+  if (n < SHAMAIL.length) { const b = document.createElement("div"); b.className = "gem lock"; b.innerHTML = "<span>🔒</span><b></b>"; b.querySelector("b").textContent = `${AR(100 - (S.light % 100))} نور`; L.appendChild(b); }
+  open("anSheet");
+}
+$("gNur").onclick = openAnwar;
+$("gKnz").onclick = () => go("treasures");
 function checkBadges() {
   const st = streakInfo(), keys = Object.keys(S.days);
   const s = { total: total(), best: best(), longest: st.longest, sh: Object.assign({ t: 0, i: 0, v: 0 }, S.shares), wd: Object.keys(S.wd || {}).length,
     fridays: keys.filter(k => parseKey(k).getDay() === 5 && !S.emerg[k] && S.days[k] >= (S.goals[k] || 100) * 2).length,
     seasons: keys.filter(k => { const se = seasonOf(k); return se && se.id !== "friday" && !S.emerg[k] && S.days[k] >= (S.goals[k] || 100) * se.mult; }).length };
+  const done_ = typeof SN === "undefined" ? [] : SN.filter(x => ((S.sn || {})[x[0]] || {}).n);
+  s.sn = done_.length; s.rare = done_.filter(x => SN_RARE.has(x[0])).length;
+  s.bab = typeof SN === "undefined" ? 0 : SN_CH.filter((_, c) => { const it = SN.filter(x => x[1] === c); return it.length && it.every(x => ((S.sn || {})[x[0]] || {}).n); }).length;
+  s.st = (S.snw || {}).done || 0; s.tr = S.treasures; s.light = S.light;
   BADGES.forEach(b => {
     if (!S.badges.includes(b.id) && b.test(s)) {
       S.badges.push(b.id); noteAdd(`${b.icon} وسام جديد: ${b.name}`, b.desc); save();
