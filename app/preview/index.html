@@ -720,6 +720,8 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 .gtop .jewel small{display:block;width:100%;text-align:center;font-size:11px;color:var(--ink2);font-weight:400;margin-top:2px}
 .gtop .jewel{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 4px;min-width:64px;font:inherit;color:inherit;cursor:pointer;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:14px;padding:2px 10px;background:color-mix(in srgb,var(--gold) 8%,transparent)}
 .gems{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.gem{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;border:1px solid var(--gold);background:var(--card);font:inherit;color:var(--ink);cursor:pointer;text-align:center}.gem b{font-size:12px;font-weight:500;line-height:1.6}.gem span{font-size:22px}.gem.lock{border-style:dashed;border-color:var(--line);color:var(--mute);cursor:default}
+header .logo{width:44px;height:44px;flex:none;border-radius:13px;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);position:relative;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+header .logo i{position:absolute;inset:1px;background:var(--gold2);-webkit-mask:url(app/preview/word.png) center/contain no-repeat;mask:url(app/preview/word.png) center/contain no-repeat}
 </style>
 </head>
 <body>
@@ -728,7 +730,7 @@ html[data-font=diwani] :is(.ar,.formula,h2,.fcard b,.sep b,#spT,.cep,#cTitle,.tr
 <div class="app">
   <div style="text-align:center;font-size:12px;padding:6px;border-radius:10px;border:1px dashed var(--gold);color:var(--gold);margin-bottom:8px">نسخة تجربة قبل التحديث</div>
   <header>
-    <div class="brand"><img src="icons/icon-192.png" alt="" width="44" height="44"><h1><span class="dw">صلوات</span><small id="dateLine"></small></h1></div>
+    <div class="brand"><span class="logo" aria-hidden="true"><i></i></span><h1><span class="dw">صلوات</span><small id="dateLine"></small></h1></div>
     <div class="hright"><button class="schip nbell" id="nBell" aria-label="الإشعارات">🔔<i id="nDot" hidden></i></button><button class="schip" id="streakChip" aria-label="السلسلة">🔥 <b id="wDays">0</b></button>
     <button class="iconbtn" id="openSettings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </header>
