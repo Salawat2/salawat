@@ -1101,25 +1101,6 @@ function renderSiraHome() {
   $("openSira").classList.toggle("done", done);
 }
 let siraView = "path";
-// مكان كل حلقة على الخريطة (بإحداثيات حقيقية)
-const SPL = { makka: [39.8262, 21.4225, "مكة"], badia: [40.4, 21.0, "بادية بني سعد"], abwa: [38.95, 23.08, "الأبواء"], busra: [36.48, 32.52, "بُصرى"], taif: [40.42, 21.27, "الطائف"],
-  shuayba: [39.38, 20.85, "الشُّعيبة: إلى الحبشة"], qudayd: [39.13, 22.33, "طريق الهجرة"], madina: [39.6111, 24.4672, "المدينة"], badr: [38.79, 23.78, "بدر"], hudaybiya: [39.62, 21.44, "الحديبية"],
-  khaybar: [39.29, 25.70, "خيبر"], muta: [35.70, 31.08, "مؤتة"], hunayn: [40.06, 21.54, "حنين"], tabuk: [36.57, 28.38, "تبوك"] };
-const EP_PL = ["makka", "makka", "badia", "abwa", "busra", "makka", "makka", "makka", "makka", "makka", "shuayba", "makka", "makka", "makka", "taif", "makka", "makka", "madina", "qudayd", "madina", "badr", "madina", "madina", "hudaybiya", "khaybar", "muta", "makka", "hunayn", "tabuk", "makka", "madina"];
-function siraMapEl(st, nx) {
-  const w = document.createElement("div"), seq = []; EP_PL.forEach(p => { if (seq[seq.length - 1] !== p) seq.push(p); });
-  const by = {}; SIRA.forEach((x, i) => (by[EP_PL[i]] = by[EP_PL[i]] || []).push(x));
-  const cfg = { t: "رحلة السيرة على الخريطة", box: [35.3, 20.3, 41.3, 32.8], h: 520, land: 1, src: "المواضع بإحداثيات حقيقية، والطريق بترتيب الحلقات",
-    routes: [{ p: seq.map(p => SPL[p].slice(0, 2)), c: "rgba(243,220,160,.45)", thin: 1 }],
-    pts: Object.keys(by).map(p => [SPL[p][0], SPL[p][1], by[p].length > 2 ? `${SPL[p][2]} (${AR(by[p].length)} حلقة)` : `${SPL[p][2]} (${by[p].map(x => AR(x.id)).join("، ")})`, by[p].some(x => x.id === nx.id) ? "camp" : "dot", p === "madina" || p === "khaybar" || p === "tabuk" ? "e" : "w", "#d9b45f"]) };
-  w.innerHTML = `<div class="mapbig">${geoMap(cfg, { hi: [] })}</div>`;
-  Object.keys(by).forEach(p => {
-    const g = document.createElement("div"); g.className = "plc"; g.innerHTML = "<b></b><div></div>"; g.querySelector("b").textContent = SPL[p][2];
-    by[p].forEach(x => { const b = document.createElement("button"); b.className = "pill" + (epDone(x, st) ? " done" : "") + (x.id === nx.id ? " gold" : ""); b.textContent = `${AR(x.id)} · ${x.h}`; b.onclick = () => openEp(x.id); g.querySelector("div").appendChild(b); });
-    w.appendChild(g);
-  });
-  return w;
-}
 function renderSira() {
   const st = siraSt(), m = wirdMin(), ws = wirdStreak(), nx = nextEp(), nd = SIRA.filter(x => epDone(x, st)).length;
   shamsa($("shamsaG"), 16, 50, 58, 60);
@@ -1130,16 +1111,16 @@ function renderSira() {
   document.querySelector(".wird").classList.toggle("done", m >= WIRD);
   $("wBook").style.width = (nd / SIRA.length * 100) + "%"; $("wBookT").textContent = `ختمت ${AR(nd)} من ${AR(SIRA.length)} حلقة`;
   fBox($("siraFaida"), fIdx != null ? SIRA_FAWAID[fIdx] : fOfDay(), true);
-  // المسار: الحلقات محطات على طريق بمراحله الأربع، أو على الخريطة في أماكنها
+  // المسار: الحلقات محطات على طريق بمراحله الأربع، ومع كل مرحلة خرائطها
   const L = $("siraList"); L.innerHTML = "";
   $("v-sira").classList.toggle("snmode", siraView === "sunan");
   if (siraView === "sunan") { renderSunan(L); return; }
-  if (siraView === "map") { L.appendChild(siraMapEl(st, nx)); return; }
   let k = 0;
   SIRA_ERAS.forEach(er => {
     const eps = SIRA.filter(x => x.era === er.id); if (!eps.length) return;
     const h = document.createElement("div"); h.className = "erahd"; h.innerHTML = "<b></b><small></small>";
     h.querySelector("b").textContent = er.t; h.querySelector("small").textContent = `ختمت ${AR(eps.filter(x => epDone(x, st)).length)} من ${AR(eps.length)}`; L.appendChild(h);
+    const em = eraMaps(er.id); if (em) L.appendChild(em);
     const path = document.createElement("div"); path.className = "spath";
     eps.forEach(x => {
       const e = document.createElement("button"), dn = epDone(x, st);
@@ -1150,7 +1131,6 @@ function renderSira() {
     });
     L.appendChild(path);
   });
-  renderMapGrid();
   renderSiraHome();
 }
 // الحلقة مختومة: بزر «ختمت الحلقة»، أو بمشاهدتها كاملة، أو بسماع كل ما يقابلها
