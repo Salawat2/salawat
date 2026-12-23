@@ -99,7 +99,7 @@ function renderSunan(L) {
       b.onclick = () => { snCh = ci; snQ = null; renderSira(); scrollTo(0, 0); };
       grid.appendChild(b);
     });
-    L.appendChild(snEl("الأحاديث من صحيحي البخاري ومسلم بنصها، وصياغة السنن وتقسيمها اجتهاد يحتاج مراجعة طالب علم.", "note"));
+    L.appendChild(snEl("الأحاديث من صحيحي البخاري ومسلم بنصها.", "note"));
     return;
   }
   const it = SN.filter(x => x[1] === snCh), has = q => it.some(x => x[2] === q);
