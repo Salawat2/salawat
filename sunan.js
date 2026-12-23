@@ -72,10 +72,10 @@ function snOpen(id) {
 }
 // ---------- مسار السنن: منزلة كل يوم، من سنة إلى ثلاث، ولمن شاء أن يزيد ----------
 // S.snw = {per, d: يوم المنزلة, ids: سننها, done: منازل تمّت, c: تمّت الحالية, skip: لا تنطبق الآن}
-const SN_FIRST = ["أذكار الاستيقاظ", "السواك عند القيام من الليل", "التسمية على الطعام والأكل مما يلي", "الأكل والشرب باليمين", "الحمد بعد الأكل والشرب", "إفشاء السلام", "السواك عند دخول البيت", "التيمن في الطهور والترجل والتنعل", "الشهادتان بعد الوضوء", "ترديد الأذان مع المؤذن", "الصلاة على النبي ﷺ بعد الأذان", "الاستغفار ثلاثا بعد السلام", "السنن الرواتب اثنتا عشرة ركعة", "النوم على الشق الأيمن", "أذكار النوم: باسمك أموت وأحيا"];
+const SN_FIRST = ["أذكار الاستيقاظ", "السواك عند القيام من الليل", "التسمية على الطعام والأكل مما يلي", "الأكل والشرب باليمين", "الحمد بعد الأكل والشرب", "إفشاء السلام", "السواك عند دخول البيت", "التيمن في الطهور والترجل والتنعل", "الشهادتان بعد الوضوء", "ترديد الأذان مع المؤذن", "الصلاة على النبي ﷺ بعد الأذان", "الاستغفار ثلاثا بعد السلام", "السنن الرواتب اثنتا عشرة ركعة"];
 const SN_ORDER = [12, 0, 1, 2, 3, 14, 18, 16, 17, 21, 15, 13, 11, 9, 4, 8, 22, 23];
-const SN_PATH = [...SN_FIRST.map(t => SN.find(x => x[3] === t)).filter(Boolean)];
-SN_ORDER.forEach(ci => SN.filter(x => x[1] === ci && !x[6] && !SN_PATH.includes(x)).forEach(x => SN_PATH.push(x)));
+const SN_PATH = [];
+SN_ORDER.forEach(ci => { const it = SN.filter(x => x[1] === ci && !x[6]); SN_FIRST.forEach(t => { const x = it.find(y => y[3] === t); if (x) SN_PATH.push(x); }); it.forEach(x => { if (!SN_PATH.includes(x)) SN_PATH.push(x); }); });
 // القائمة التالية: سنة موسمٍ حاضر أولًا (واحدة)، ثم ما لم تعمله من المسار
 function snNext(k, have, seasonal) {
   const skip = S.snw.skip || [], ok = x => !snCount(x[0]) && !have.includes(x[0]) && !skip.includes(x[0]);
@@ -120,35 +120,79 @@ function snStationEls(host) {
   });
   if (snNext(1, W.ids).length) { const m = snEl("+ زدني سنة", "btn"); m.setAttribute("role", "button"); m.onclick = snMore; host.appendChild(m); }
 }
-// خريطة المسار: طريق الهجرة من مكة إلى المدينة، تتقدّم عليه بكل سنة جديدة تقيمها
-const SN_AT = [0, 10, 40, 80, 130, 190, 260, 330, 400, 460, 501]; // عدد السنن عند كل نقطة من الطريق
-const SN_STOPS = [[10, "غار ثور"], [130, "قُديد"], [460, "قباء"], [501, "المدينة المنورة"]];
-function snMapEl(done) {
-  const M = MAPS.hijra, R = M.routes[0].p;
-  let i = 0; while (i < R.length - 2 && done >= SN_AT[i + 1]) i++;
-  const f = Math.min(1, Math.max(0, (done - SN_AT[i]) / (SN_AT[i + 1] - SN_AT[i])));
-  const here = [R[i][0] + (R[i + 1][0] - R[i][0]) * f, R[i][1] + (R[i + 1][1] - R[i][1]) * f];
-  const gone = R.slice(0, i + 1).concat([here]);
-  const cfg = { t: "مسارك على طريق الهجرة", box: M.box, h: M.h, land: 1, mts: M.mts, src: M.src,
-    routes: [{ p: R, c: "rgba(243,220,160,.35)" }].concat(done ? [{ p: gone, c: "#3fd39a" }] : []),
-    pts: M.pts.concat([[here[0], here[1], "أنت هنا", "dot", "w"]]) };
-  const next = SN_STOPS.find(x => x[0] > done);
-  const e = snEl(`<div class="mapbig snmap">${geoMap(cfg, { hi: ["أنت هنا"] })}</div><div class="snmcap"><b></b><small></small></div>`, "snmapw");
-  e.querySelector("b").textContent = `${AR(done)} من ${AR(SN.length)} سنة`;
-  e.querySelector("small").textContent = next ? `بقي ${AR(next[0] - done)} سنة لتبلغ ${next[1]}` : "✦ بلغتَ المدينة المنورة، الحمد لله";
+// خريطة المسار: مخطوطة عتيقة مرسومة (غير جغرافية)، كل محطة على طريقها المنقّط باب من السنن
+function snMapEl(W) {
+  const INK = "#5a3517", SOFT = "#8a6236", RED = "#9c3b1e", GOLD = "#b8862b";
+  const N = SN_ORDER.length, STEP = 112, TOP = 205, H = TOP + N * STEP + 190 + 250;
+  const XS = [200, 284, 298, 216, 116, 102], pos = i => [XS[i % XS.length], TOP + i * STEP];
+  const stat = ci => { const it = SN.filter(x => x[1] === ci); return [it.filter(x => snCount(x[0])).length, it.length]; };
+  const todayId = W.ids.find(id => !snCount(id)), here = todayId ? SN_ORDER.indexOf(SN_BY[todayId][1]) : -1;
+  const cur = here >= 0 ? here : Math.max(0, SN_ORDER.findIndex(ci => { const [d, t] = stat(ci); return d < t; }));
+  const line = `fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
+  // رسوم باليد: جبال، نخيل، كثبان، خيمة، بئر
+  const mount = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 14 L-14-16 L-6-6 L6-24 L34 14Z" fill="#c9a06a" fill-opacity=".45" ${line}/><path d="M6-24 L2-8 L10-2 L8 8 M-14-16 L-18-2 L-12 6 M14-12 L20 4 M22-2 L26 10" ${line} stroke-width="1"/></g>`;
+  const palm = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 22 C2 10 -2 0 1-10" ${line} stroke-width="2.6"/><path d="M1-10 C-8-20 -18-18 -22-8 M1-10 C-4-24 -14-26 -20-22 M1-10 C4-24 14-26 20-21 M1-10 C10-20 19-17 23-7 M1-10 C1-20 3-26 8-29" ${line} stroke="#4f6b2c" stroke-width="2"/><circle cx="-2" cy="-7" r="2" fill="${RED}"/><circle cx="4" cy="-6" r="2" fill="${RED}"/><path d="M-12 23 Q0 19 13 23" ${line}/></g>`;
+  const dune = (x, y) => `<path d="M${x - 30} ${y} q16 -13 32 0 M${x - 6} ${y + 7} q18 -12 36 0 M${x - 24} ${y + 13} h10 M${x + 8} ${y + 16} h14" ${line} stroke="${SOFT}" stroke-width="1.2"/>`;
+  const tent = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-18 10 L0-14 L18 10Z" fill="#b5673a" fill-opacity=".5" ${line}/><path d="M0-14 L-5 10 M0-14 L5 10 M-24 10 H24" ${line} stroke-width="1"/></g>`;
+  const well = (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="6" rx="13" ry="6" fill="#6f98a0" fill-opacity=".6" ${line}/><path d="M-13 6 v-18 M13 6 v-18 M-15-12 h30 M0-12 v10" ${line}/></g>`;
+  let decor = "";
+  for (let i = 0; i < N; i++) {
+    const [x, y] = pos(i), side = x > 200 ? 62 : 338, far = x > 200 ? 112 : 290;
+    decor += [() => mount(side, y, 1.1), () => palm(side, y - 6, 1) + palm(side + 24, y + 6, .7), () => dune(side, y), () => mount(side, y + 4, .8) + dune(far, y + 38), () => tent(side, y), () => well(side, y) + palm(side + 28, y, .65)][(i * 5 + 1) % 6]();
+  }
+  // الطريق: منحنيات بين المحطات، منقّطة، وما قطعتَه منها بالذهبي
+  const seg = (a, b) => ` C${a[0]} ${a[1] + 62} ${b[0]} ${b[1] - 62} ${b[0]} ${b[1]}`;
+  const start = [200, 120], end = [200, TOP + N * STEP + 25], P = [start].concat(SN_ORDER.map((_, i) => pos(i)), [end]);
+  const d = n => "M" + P[0].join(" ") + P.slice(1, n).map((p, i) => seg(P[i], p)).join("");
+  const stops = SN_ORDER.map((ci, i) => {
+    const [x, y] = pos(i), [dn, t] = stat(ci), full = dn === t, C = 2 * Math.PI * 27, name = SN_SHORT[SN_CH[ci]] || SN_CH[ci], w = Math.max(84, name.length * 8.2 + 22);
+    return `<g class="snstop" data-ci="${ci}" role="button" tabindex="0">${i === cur ? `<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="3 5"/>` : ""}
+      <circle cx="${x}" cy="${y}" r="29" fill="${full ? "#e8c56a" : "#f6e8c4"}" stroke="${INK}" stroke-width="1.5"/>${dn && !full ? `<circle cx="${x}" cy="${y}" r="27" fill="none" stroke="${GOLD}" stroke-width="4" stroke-dasharray="${C * dn / t} ${C}" transform="rotate(-90 ${x} ${y})"/>` : ""}<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="${INK}" stroke-width=".7"/>
+      <svg x="${x - 14}" y="${y - 14}" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SN_IC[ci]}</svg>
+      <path d="M${x - w / 2} ${y + 34} h${w} l-7 11 7 11 h${-w} l7 -11Z" fill="#f3dfae" stroke="${INK}" stroke-width="1"/>
+      <text x="${x}" y="${y + 50}" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">${name}</text>
+      <text x="${x}" y="${y + 69}" text-anchor="middle" font-size="12.5" fill="${RED}" stroke="#f0dcaa" stroke-width="4" paint-order="stroke">${full ? "✦ اكتمل" : `${AR(dn)} من ${AR(t)}`}${i === cur ? " · أنت هنا" : ""}</text></g>`;
+  }).join("");
+  // واحات المواسم والأحوال: خارج الطريق، تُزار في وقتها
+  const side = SN_CH.map((_, ci) => ci).filter(ci => !SN_ORDER.includes(ci)), OY = end[1] + 205;
+  const oases = side.map((ci, k) => {
+    const x = [320, 200, 80][k % 3], y = OY + Math.floor(k / 3) * 112, [dn, t] = stat(ci), name = SN_SHORT[SN_CH[ci]] || SN_CH[ci];
+    return `<g class="snstop" data-ci="${ci}" role="button" tabindex="0"><circle cx="${x}" cy="${y}" r="27" fill="${dn === t ? "#e8c56a" : "#f6e8c4"}" stroke="${INK}" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <svg x="${x - 13}" y="${y - 13}" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SN_IC[ci]}</svg>
+      <text x="${x}" y="${y + 46}" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">${name}</text><text x="${x}" y="${y + 62}" text-anchor="middle" font-size="11.5" fill="${RED}">${AR(dn)} من ${AR(t)}</text></g>`;
+  }).join("");
+  const star = (x, y, r) => `<path transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10 2.9-2.9 10 0 2.9 2.9 0 10 -2.9 2.9 -10 0 -2.9-2.9Z M-7-7 H7 V7 H-7Z" fill="${GOLD}" fill-opacity=".8" stroke="${INK}" stroke-width=".8"/>`;
+  const svg = `<svg viewBox="0 0 400 ${H}" font-family="Amiri,serif" direction="rtl">
+    <defs><radialGradient id="snpg" cx="50%" cy="50%" r="72%"><stop offset="0" stop-color="#f5e6c0"/><stop offset=".7" stop-color="#e6cc94"/><stop offset="1" stop-color="#b98f56"/></radialGradient>
+    <filter id="snnz" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .24  0 0 0 0 .08  0 0 0 .55 -.18"/></filter></defs>
+    <rect width="400" height="${H}" fill="url(#snpg)"/><rect width="400" height="${H}" filter="url(#snnz)" opacity=".75"/>
+    <rect x="9" y="9" width="382" height="${H - 18}" fill="none" stroke="${INK}" stroke-width="2.5"/><rect x="15" y="15" width="370" height="${H - 30}" fill="none" stroke="${INK}" stroke-width=".8" stroke-dasharray="2 3"/>
+    ${[[15, 15], [385, 15], [15, H - 15], [385, H - 15]].map(([x, y]) => star(x, y, 11)).join("")}
+    <text x="200" y="52" text-anchor="middle" font-size="27" font-weight="700" fill="${INK}">مسار السنن</text>
+    <path d="M110 66 Q155 58 200 66 T290 66" ${line}/>${star(200, 66, 6)}
+    <g transform="translate(58 112)"><circle r="22" fill="none" stroke="${INK}"/><path d="M0-30 5-5 30 0 5 5 0 30 -5 5 -30 0 -5-5Z" fill="#c9a06a" stroke="${INK}"/><text y="-35" text-anchor="middle" font-size="11" fill="${INK}">ش</text></g>
+    <g transform="translate(200 108)"><path d="M-19-12 L0-19 L19-12 V18 H-19Z" fill="#33231a" stroke="${INK}"/><path d="M-19-4 L0-10 L19-4" fill="none" stroke="#d9ae4e" stroke-width="3"/></g>
+    ${mount(330, 108, 1.2)}${palm(268, 122, .8)}${decor}
+    <path d="${d(P.length)}" fill="none" stroke="${RED}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=".5 9"/>
+    ${cur > 0 ? `<path d="${d(cur + 2)}" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>` : ""}
+    <g transform="translate(200 ${end[1] + 40})"><path d="M-44 30 V0 H44 V30Z" fill="#e8d3a0" ${line}/><path d="M-20 0 C-20-30 20-30 20 0Z" fill="#4f7a58" ${line}/><path d="M0-22 v-10 M-44 0 v-36 l6-8 6 8 V0 M32 0 v-36 l6-8 6 8 V0 M-8 30 v-12 a8 8 0 0 1 16 0 v12" ${line}/></g>
+    <text x="200" y="${end[1] + 96}" text-anchor="middle" font-size="17" font-weight="700" fill="${INK}">المسجد النبوي</text>
+    ${palm(100, end[1] + 62, 1)}${palm(302, end[1] + 62, 1)}
+    <path d="M40 ${OY - 74} H360" ${line} stroke-dasharray="6 5"/><text x="200" y="${OY - 46}" text-anchor="middle" font-size="18" font-weight="700" fill="${INK}">واحات المواسم والأحوال</text>
+    ${stops}${oases}</svg>`;
+  const e = snEl(svg, "snparch");
+  e.querySelectorAll(".snstop").forEach(g => { const go_ = () => { snCh = +g.dataset.ci; snQ = null; renderSira(); scrollTo(0, 0); }; g.onclick = go_; g.onkeydown = v => { if (v.key === "Enter") go_(); }; });
   return e;
 }
 function renderSnPath(L) {
   const W = snStation();
-  L.appendChild(snMapEl(snDone()));
   const per = snEl(`<span>سنن كل يوم</span>${[1, 2, 3].map(n => `<button data-n="${n}" class="${W.per === n ? "on" : ""}">${n}</button>`).join("")}`, "seg snper");
   per.onclick = e => { const b = e.target.closest("button"); if (b) snPer(+b.dataset.n); }; L.appendChild(per);
-  const cur = W.done + (W.c ? 0 : 1);
   if (W.done) L.appendChild(snEl(`✓ ${AR(W.c ? W.done - 1 : W.done)} منازل سبقت`, "snpast"));
   if (L.lastChild.textContent.startsWith("✓ 0")) L.lastChild.remove();
   snStationEls(L);
   const r = snReview(W); if (r) { L.appendChild(snEl("↻ للتثبيت", "sec-title")); L.appendChild(snRow(r)); }
-  L.appendChild(snEl(`🔒 المنزلة ${AR(cur + 1)}`, "card snlock"));
+  L.appendChild(snMapEl(W));
 }
 function renderSunan(L) {
   if (snCh == null) {
